@@ -359,23 +359,46 @@ def main(argv: list[str] | None = None) -> int:
             completed_steps=completed + ["agent_pipeline preflight refused run"],
             exit_code=4,
         )
+        if args.check_delivery:
+            from scripts.core.delivery_contract import validate_delivery
+
+            rep = validate_delivery(output_dir)
+            (output_dir / "DELIVERY.md").write_text(rep.to_markdown(), encoding="utf-8")
         return 4
 
     if not result.success:
+        qreports = getattr(result, "quality_reports", None) or {}
+        pre_gate = qreports.get("writing_pre_gate") if isinstance(qreports, dict) else None
+        is_pre_gate_block = isinstance(pre_gate, dict) and pre_gate.get("passed") is False
+        skip_name = "writing_pre_gate" if is_pre_gate_block else "agent_pipeline"
+        fix_hint = (
+            "Resolve the blocked writing pre-gate / empirical_package.json errors and re-run."
+            if is_pre_gate_block
+            else "Inspect output/fin-manuscript and re-run with LLM configured."
+        )
         write_blocked_run(
             topic=topic,
             output_dir=output_dir,
             skipped=[
                 SkipItem(
-                    name="agent_pipeline",
+                    name=skip_name,
                     reason="; ".join(result.errors[:5]) or "pipeline returned success=False",
-                    fix_hint="Inspect output/fin-manuscript and re-run with LLM configured.",
+                    fix_hint=fix_hint,
                 )
             ]
             + context_skips,
-            completed_steps=completed + ["agent_pipeline started but did not fully succeed"],
+            completed_steps=completed + [
+                "writing_pre_gate blocked delivery"
+                if is_pre_gate_block
+                else "agent_pipeline started but did not fully succeed"
+            ],
             exit_code=1,
         )
+        if args.check_delivery:
+            from scripts.core.delivery_contract import validate_delivery
+
+            rep = validate_delivery(output_dir)
+            (output_dir / "DELIVERY.md").write_text(rep.to_markdown(), encoding="utf-8")
         return 1
 
     from scripts.core.agent_host_report import HostRunReport, write_host_reports

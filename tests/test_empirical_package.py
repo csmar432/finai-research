@@ -469,3 +469,56 @@ def test_writing_pre_gate_blocks_when_package_fails(tmp_path: Path):
     ep = result.quality_reports["writing_pre_gate/empirical_package"]
     assert ep["passed"] is False
     assert result.quality_reports["writing_pre_gate"]["passed"] is False
+
+
+def test_write_gate_rejects_nan_inf_out_of_range_and_bool_main_p():
+    for bad_p in (float("nan"), float("inf"), -0.01, 1.5, True, "NaN"):
+        pkg = empty_package(mode="gold", unit="firm")
+        pkg["main_p"] = bad_p
+        codes = {f.code for f in write_gate(pkg) if f.severity == "error"}
+        assert "main_p" in codes, f"Expected main_p error for {bad_p!r}, got {codes}"
+
+
+def test_write_gate_handles_non_numeric_figure_gate_and_invalid_clusters():
+    pkg = empty_package(mode="core", unit="firm")
+    pkg["main_p"] = 0.01
+    pkg["figure_gate"] = {"event_post_n": "TBD", "event_post_cross0_n": float("inf")}
+    pkg["inference"] = {
+        "staggered": False,
+        "treated_clusters": -5,
+        "few_cluster": "wild_cluster_bootstrap",
+        "pretrend_sensitivity": "honest_did",
+    }
+    findings = write_gate(pkg)
+    codes = {f.code for f in findings if f.severity == "error"}
+    assert "figure_gate" in codes
+    assert "treated_clusters" in codes
+
+    pkg["figure_gate"] = {"event_post_n": float("nan"), "event_post_cross0_n": 0}
+    pkg["inference"]["treated_clusters"] = True
+    codes_bool = {f.code for f in write_gate(pkg) if f.severity == "error"}
+    assert "treated_clusters" in codes_bool
+    assert "figure_gate" in codes_bool
+
+
+def test_validate_package_catches_affix_laundered_mechanism_overlap():
+    pkg = empty_package(mode="core", unit="firm")
+    pkg["y_construct"] = "企业绿色专利申请对数"
+    pkg["x_construct"] = "碳排放权交易试点政策"
+    pkg["battery"] = ["贷款余额", "资产规模", "企业年龄"]
+    pkg["mechanism_channels"] = ["贷款存量", "融资约束水平"]
+    codes = {f.code for f in validate_package(pkg) if f.severity == "error"}
+    assert "mechanism_overlap" in codes
+
+
+def test_audit_manuscript_catches_doi_in_bibliography_and_cli_missing_file(tmp_path: Path):
+    text = "# Intro\nText.\n\nBibliography\nSmith (2020) https://doi.org/10.1257/aer.20200001\n"
+    codes = {f.code for f in audit_manuscript(text) if f.severity == "error"}
+    assert "bib_doi" in codes
+
+    from scripts.core.empirical_package import _cli
+
+    pkg_file = tmp_path / "empirical_package.json"
+    pkg_file.write_text("{}", encoding="utf-8")
+    rc = _cli(["audit", str(pkg_file), "--manuscript", str(tmp_path / "missing.md")])
+    assert rc == 2

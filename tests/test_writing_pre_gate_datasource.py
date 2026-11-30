@@ -176,3 +176,67 @@ def test_writing_pre_gate_uses_correct_import_path():
 
     assert called.get("ok") is True
     assert result.quality_reports["writing_pre_gate"]["passed"] is True
+
+
+def test_writing_pre_gate_runs_negative_result_even_when_manuscript_quality_fails():
+    cfg = AgentPipelineConfig(topic="t")
+    pipeline = AgentPipeline(cfg)
+    result = AgentPipelineResult(
+        config=cfg,
+        success=True,
+        writing={"p": 0.42, "coef": 0.01, "did_type": "twfe"},
+    )
+    called = {}
+
+    def _assess(**kwargs):
+        called.update(kwargs)
+        return DataSourceGateReport(passed=False, summary_message="insignificant baseline")
+
+    with patch(
+        "scripts.research_framework.manuscript_quality_gate.check_manuscript",
+        return_value=DataSourceGateReport(passed=False, summary_message="mq failed"),
+    ), patch(
+        "scripts.research_framework.reference_validator.validate_references",
+        return_value=DataSourceGateReport(passed=True, summary_message="ref ok"),
+    ), patch(
+        "scripts.data_source_checker.check_data_sources",
+        return_value=DataSourceGateReport(passed=True, summary_message="ds ok"),
+    ), patch(
+        "scripts.research_framework.negative_result_handler.assess_result",
+        side_effect=_assess,
+    ):
+        passed = pipeline._run_writing_pre_gate(result, "草稿")
+
+    assert passed is False
+    assert called.get("baseline_p") == 0.42
+    assert "writing_pre_gate/negative_result_handler" in result.quality_reports
+    assert result.quality_reports["writing_pre_gate/negative_result_handler"]["passed"] is False
+
+
+def test_writing_pre_gate_searches_output_dir_kwarg_and_parent(tmp_path):
+    """When run(output_dir=out/fin-manuscript) is called, parent out/ must be searched."""
+    (tmp_path / "empirical_package.json").write_text(
+        '{"mode":"core","unit":"firm","y_construct":"Y","x_construct":"X",'
+        '"battery":["a","b","c"],"slots":{},"main_col":"1","main_p":0.8}',
+        encoding="utf-8",
+    )
+    cfg = AgentPipelineConfig(topic="t")
+    pipeline = AgentPipeline(cfg)
+    result = AgentPipelineResult(config=cfg, success=True)
+    with patch(
+        "scripts.research_framework.manuscript_quality_gate.check_manuscript",
+        return_value=DataSourceGateReport(passed=True, summary_message="mq"),
+    ), patch(
+        "scripts.research_framework.reference_validator.validate_references",
+        return_value=DataSourceGateReport(passed=True, summary_message="ref"),
+    ), patch(
+        "scripts.data_source_checker.check_data_sources",
+        return_value=DataSourceGateReport(passed=True, summary_message="ds"),
+    ):
+        passed = pipeline._run_writing_pre_gate(
+            result, "理论综述。", output_dir=tmp_path / "fin-manuscript"
+        )
+
+    assert passed is False
+    assert result.quality_reports["writing_pre_gate/empirical_package"]["passed"] is False
+    assert result.quality_reports["writing_pre_gate"]["passed"] is False

@@ -26,7 +26,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
+import sys
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -312,7 +314,8 @@ def _same_construct(a: str, b: str) -> bool:
                 return True
     strip = r"(增长率|对数|份额|占比|增速|比重|存量|规模|余额|深度|水平|人均|率)$"
     sa, sb = re.sub(strip, "", na), re.sub(strip, "", nb)
-    return bool(sa and sb and len(sa) >= 4 and sa == sb)
+    min_len = 2 if re.search(r"[\u4e00-\u9fff]", sa) else 4
+    return bool(sa and sb and len(sa) >= min_len and sa == sb)
 
 
 def _dropped_slots(pkg: Mapping[str, Any]) -> dict[str, str]:
@@ -450,9 +453,17 @@ def validate_package(pkg: Mapping[str, Any]) -> list[PackageFinding]:
         )
 
     channels = [str(c).strip() for c in (pkg.get("mechanism_channels") or []) if str(c).strip()]
-    lock = {_norm(str(x)) for x in (pkg.get("mechanism_lock") or [])}
+    lock_raw = [str(x).strip() for x in (pkg.get("mechanism_lock") or []) if str(x).strip()]
+    lock = {_norm(x) for x in lock_raw}
     battery_norm = {_norm(x) for x in battery}
-    overlap = [_norm(c) for c in channels if _norm(c) in battery_norm or _norm(c) in lock]
+    overlap = [
+        _norm(c)
+        for c in channels
+        if _norm(c) in battery_norm
+        or _norm(c) in lock
+        or any(_same_construct(c, b) for b in battery)
+        or any(_same_construct(c, lk) for lk in lock_raw)
+    ]
     if overlap:
         findings.append(
             PackageFinding(
@@ -644,9 +655,9 @@ def _validate_inference(pkg: Mapping[str, Any]) -> list[PackageFinding]:
                     "异质稳健估计量须作为基准表的一列（共主栏），不能只当诊断",
                 )
             )
-    try:
-        clusters = int(inf.get("treated_clusters"))
-    except (TypeError, ValueError):
+    raw_clusters = inf.get("treated_clusters")
+    clusters = _safe_nonneg_int(raw_clusters) if raw_clusters not in (None, "") else None
+    if clusters is None:
         findings.append(
             PackageFinding("error", "treated_clusters", "inference.treated_clusters 须是非负整数")
         )
@@ -688,6 +699,20 @@ def _validate_inference(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     return findings
 
 
+def _safe_nonneg_int(val: Any) -> int | None:
+    if val is None or val == "":
+        return 0
+    if isinstance(val, bool):
+        return None
+    if isinstance(val, float) and (not math.isfinite(val) or not val.is_integer()):
+        return None
+    try:
+        n = int(val)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if n >= 0 else None
+
+
 def write_gate(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     """Five-way conjunction. Passing one door is not enough."""
     findings = validate_package(pkg)
@@ -696,13 +721,23 @@ def write_gate(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     main_p = pkg.get("main_p")
     if main_p is None:
         findings.append(PackageFinding("error", "main_p", "交主结果必须记录 main_p"))
+    elif isinstance(main_p, bool):
+        findings.append(PackageFinding("error", "main_p", "main_p 无法转为浮点数"))
     else:
         try:
             pval = float(main_p)
         except (TypeError, ValueError):
             findings.append(PackageFinding("error", "main_p", "main_p 无法转为浮点数"))
         else:
-            if pval > 0.10 and not null_effect:
+            if not math.isfinite(pval) or pval < 0.0 or pval > 1.0:
+                findings.append(
+                    PackageFinding(
+                        "error",
+                        "main_p",
+                        f"main_p={pval} 必须在 [0, 1] 区间内且为有限数值",
+                    )
+                )
+            elif pval > 0.10 and not null_effect:
                 findings.append(
                     PackageFinding(
                         "error",
@@ -714,11 +749,19 @@ def write_gate(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     fig = pkg.get("figure_gate") if isinstance(pkg.get("figure_gate"), Mapping) else {}
     dropped = _dropped_slots(pkg)
     if mode == "core" and not null_effect:
-        post_n = int(fig.get("event_post_n") or 0)
-        cross0 = int(fig.get("event_post_cross0_n") or 0)
+        post_n = _safe_nonneg_int(fig.get("event_post_n"))
+        cross0 = _safe_nonneg_int(fig.get("event_post_cross0_n"))
         outside = fig.get("placebo_true_outside_mass")
         event0_job = str(fig.get("event0_job") or "").strip()
-        if post_n <= 0:
+        if post_n is None or cross0 is None:
+            findings.append(
+                PackageFinding(
+                    "error",
+                    "figure_gate",
+                    "figure_gate.event_post_n 与 event_post_cross0_n 须是非负整数",
+                )
+            )
+        elif post_n <= 0:
             findings.append(
                 PackageFinding(
                     "error",
@@ -781,7 +824,9 @@ def audit_manuscript(text: str, pkg: Mapping[str, Any] | None = None) -> list[Pa
         if marker in body:
             bib = body[body.find(marker) :]
             break
-    if _DOI_IN_BIB.search(bib) and ("参考文献" in body or "References" in body):
+    if _DOI_IN_BIB.search(bib) and any(
+        m in body for m in ("参考文献", "References", "Bibliography")
+    ):
         findings.append(
             PackageFinding(
                 "error",
@@ -839,9 +884,9 @@ def audit_manuscript(text: str, pkg: Mapping[str, Any] | None = None) -> list[Pa
                 )
     if _STILL_HOLDS.search(body) and pkg is not None:
         fig = pkg.get("figure_gate") if isinstance(pkg.get("figure_gate"), Mapping) else {}
-        cross0 = int(fig.get("event_post_cross0_n") or 0)
+        cross0 = _safe_nonneg_int(fig.get("event_post_cross0_n"))
         outside = fig.get("placebo_true_outside_mass")
-        if cross0 > 0 or outside is False:
+        if cross0 is None or cross0 > 0 or outside is False:
             findings.append(
                 PackageFinding(
                     "error",
@@ -1084,7 +1129,11 @@ def _cli(argv: list[str] | None = None) -> int:
 
     manuscript = ""
     if args.manuscript:
-        manuscript = Path(args.manuscript).read_text(encoding="utf-8")
+        m_path = Path(args.manuscript)
+        if not m_path.is_file():
+            print(f"ERROR: manuscript file not found: {m_path}", file=sys.stderr)
+            return 2
+        manuscript = m_path.read_text(encoding="utf-8")
     report = check_empirical_package(package_path=args.package, manuscript=manuscript or None)
     print(report.summary_message)
     for finding in report.findings:

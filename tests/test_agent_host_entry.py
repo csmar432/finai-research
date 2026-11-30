@@ -115,3 +115,39 @@ def test_agent_pipeline_exit4_writes_skip_reports(tmp_path: Path, monkeypatch: p
     assert code == 4
     assert (tmp_path / "SKIPPED_CONFIG.md").is_file()
     assert (tmp_path / "FINAL.md").is_file()
+
+
+def test_agent_host_entry_write_gate_block_writes_reports_and_delivery(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.chdir(tmp_path)
+    from scripts.agent_host_entry import main
+    from scripts.agent_pipeline import AgentPipelineConfig, AgentPipelineResult
+
+    mock_pipeline = MagicMock()
+    mock_pipeline.run.return_value = AgentPipelineResult(
+        config=AgentPipelineConfig(topic="t"),
+        success=False,
+        errors=["[writing_pre_gate/empirical_package] blocked (3 errors)"],
+        quality_reports={"writing_pre_gate": {"passed": False, "summary_message": "blocked"}},
+    )
+
+    with patch("scripts.health_check.run_diagnostic") as diag, patch(
+        "scripts.agent_pipeline.AgentPipeline", return_value=mock_pipeline
+    ):
+        diag.return_value = MagicMock(llm_available=True, llm_status="ok")
+        code = main(
+            [
+                "--topic",
+                "carbon trading",
+                "--output-dir",
+                str(tmp_path / "out"),
+                "--check-delivery",
+            ]
+        )
+
+    assert code == 1
+    skipped = (tmp_path / "out" / "SKIPPED_CONFIG.md").read_text(encoding="utf-8")
+    assert "writing_pre_gate" in skipped
+    assert (tmp_path / "out" / "FINAL.md").is_file()
+    assert (tmp_path / "out" / "DELIVERY.md").is_file()
