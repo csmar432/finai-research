@@ -2295,41 +2295,26 @@ def oster_bounds(
     r2_max_options: list[float] | None = None,
     bound_method: str = "oster",
     cluster_var: str | None = None,
+    fe_cols: list[str] | None = None,
+    beta_target: float = 0.0,
 ) -> dict:
-    """Oster (2019) Sensitivity Analysis for Selection on Unobservables.
+    """Oster (2019, JBES) Sensitivity Analysis for Selection on Unobservables.
 
-    Implements Oster's bounding technique for the treatment effect under
-    different assumptions about the maximum R-squared achievable with
-    all controls (including unobservables).
+    Implements Oster's (2019) coefficient stability bounds:
+      - ``delta*`` (selection ratio needed to drive ``beta = beta_target``):
+        ``delta* = (beta_full - beta_target) * (R2_full - R2_restricted)
+                   / ((beta_restricted - beta_full) * (R2_max - R2_full))``
+      - Bias-adjusted treatment effect at ``delta = 1``:
+        ``beta*(R2_max, delta=1) = beta_full - (beta_restricted - beta_full)
+                                   * (R2_max - R2_full) / (R2_full - R2_restricted)``
+      - Canonical Oster rule of thumb ``R2_max = min(1.3 * R2_full, 1.0)``
+        returned in ``result["oster_13"]``.
 
-    The key insight: if selection on observed variables is informative about
-    selection on unobserved variables, we can bound the treatment effect.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Panel data.
-    y_var : str
-        Outcome variable.
-    treatment_var : str
-        Treatment (DID) variable.
-    x_vars : list[str]
-        Control variables in restricted regression (y on treatment + x).
-    control_vars : list[str]
-        Additional control variables to add incrementally.
-    r2_max_options : list[float] | None
-        Assumptions about R²_max. Defaults to [0.5, 0.7, 0.9, 1.0].
-        - 0.5/0.7: Conservative (based on Rothendahl 2022 recommendations)
-        - 0.9/1.0: Standard Oster recommendation
-    bound_method : str
-        "oster" (default) or "brow" (Browning-Carcillo-Johannes).
-    cluster_var : str | None
-        Two-way clustering variable.
-
-    Returns
-    -------
-    dict
-        Oster bounds results with delta values and conclusions.
+    Robustness criterion (Oster 2019):
+      - ``|delta*| >= 1`` (or ``delta* < 0``, i.e. adding controls moves ``beta``
+        away from ``beta_target``) indicates robustness to omitted variable bias.
+      - ``0 <= delta* < 1`` indicates fragility (unobservables weaker than
+        observables could explain away the estimate).
     """
     import statsmodels.api as sm
 
@@ -2337,89 +2322,132 @@ def oster_bounds(
         r2_max_options = [0.5, 0.7, 0.9, 1.0]
 
     # Clean data
-    cols = [y_var, treatment_var] + x_vars + control_vars
-    if cluster_var:
+    cols = [y_var, treatment_var] + list(x_vars) + list(control_vars)
+    if cluster_var and cluster_var not in cols:
         cols.append(cluster_var)
+    if fe_cols:
+        for fc in fe_cols:
+            if fc not in cols:
+                cols.append(fc)
     df_sub = df.dropna(subset=cols).copy()
 
-    # Step 1: Run restricted regression (y on treatment + x_vars)
-    X_restricted = sm.add_constant(df_sub[[treatment_var] + x_vars])
-    model_restricted = sm.OLS(df_sub[y_var], X_restricted).fit()
-    beta_restricted = model_restricted.params[treatment_var]
-    r2_restricted = model_restricted.rsquared
+    # Optional fixed-effect absorption (within transformation)
+    work = df_sub[[y_var, treatment_var] + list(x_vars) + list(control_vars)].astype(float).copy()
+    if fe_cols:
+        from scripts.research_framework.gold_tables import _absorb_twoway
 
-    # Step 2: Run full regression (y on treatment + x_vars + control_vars)
-    X_full = sm.add_constant(df_sub[[treatment_var] + x_vars + control_vars])
-    model_full = sm.OLS(df_sub[y_var], X_full).fit()
-    beta_full = model_full.params[treatment_var]
-    r2_full = model_full.rsquared
+        u_grp = df_sub[fe_cols[0]] if len(fe_cols) >= 1 else None
+        t_grp = df_sub[fe_cols[1]] if len(fe_cols) >= 2 else None
+        work = _absorb_twoway(work, list(work.columns), u_grp, t_grp)
+        if len(fe_cols) > 2:
+            for extra_fe in fe_cols[2:]:
+                means = work.groupby(df_sub[extra_fe], observed=True).transform("mean")
+                work = work - means
 
-    # Step 3: Run full regression with treatment removed (to get R²_y~X without treatment)
-    X_no_treat = sm.add_constant(df_sub[x_vars + control_vars])
-    model_no_treat = sm.OLS(df_sub[y_var], X_no_treat).fit()
-    r2_without_treatment = model_no_treat.rsquared
+    # Step 1: Restricted regression (y on treatment + x_vars)
+    X_restricted = sm.add_constant(work[[treatment_var] + list(x_vars)], has_constant="add")
+    model_restricted = sm.OLS(work[y_var], X_restricted).fit()
+    beta_restricted = float(model_restricted.params[treatment_var])
+    r2_restricted = float(model_restricted.rsquared)
 
-    results = {
-        "beta_restricted": float(beta_restricted),
-        "beta_full": float(beta_full),
-        "r2_restricted": float(r2_restricted),
-        "r2_full": float(r2_full),
-        "r2_without_treatment": float(r2_without_treatment),
+    # Step 2: Full regression (y on treatment + x_vars + control_vars)
+    all_controls = list(x_vars) + list(control_vars)
+    X_full = sm.add_constant(work[[treatment_var] + all_controls], has_constant="add")
+    model_full = sm.OLS(work[y_var], X_full).fit()
+    beta_full = float(model_full.params[treatment_var])
+    r2_full = float(model_full.rsquared)
+
+    # Step 3: Auxiliary R² without treatment
+    if all_controls:
+        X_no_treat = sm.add_constant(work[all_controls], has_constant="add")
+        r2_without_treatment = float(sm.OLS(work[y_var], X_no_treat).fit().rsquared)
+    else:
+        r2_without_treatment = 0.0
+
+    def _compute_for_r2_max(r2_max: float) -> tuple[dict, str]:
+        d_r2 = r2_full - r2_restricted
+        d_beta = beta_restricted - beta_full  # positive if adding controls shrinks positive beta
+
+        if r2_max <= r2_full:
+            delta_val: float | str = "inf"
+            beta_adj = beta_full
+            passes = True
+            interp = "No unobservable R2 room remaining (R2_full >= R2_max); estimate unchanged"
+        elif d_r2 <= 1e-12:
+            delta_val = "inf"
+            beta_adj = beta_full
+            passes = True
+            interp = "Controls did not increase R2 (R2_full == R2_restricted); delta undefined/inf"
+        elif abs(d_beta) <= 1e-12:
+            delta_val = "inf"
+            beta_adj = beta_full
+            passes = True
+            interp = "Robust: coefficient completely invariant to adding controls (|delta*| = inf)"
+        else:
+            r2_ratio = (r2_max - r2_full) / d_r2
+            delta_num = (beta_full - beta_target) / (d_beta * r2_ratio)
+            beta_adj = beta_full - d_beta * r2_ratio
+            delta_val = float(delta_num)
+            if delta_num < 0:
+                passes = True
+                interp = (
+                    f"Robust (delta={delta_num:.2f} < 0): adding controls moved beta away from "
+                    f"{beta_target}; unobservables would need opposite-sign selection"
+                )
+            elif delta_num >= 2.0:
+                passes = True
+                interp = (
+                    f"Very strong robustness (delta={delta_num:.2f} >= 2): unobservables would "
+                    f"need {delta_num:.1f}x observable selection to explain away effect"
+                )
+            elif delta_num >= 1.0:
+                passes = True
+                interp = (
+                    f"Robust (delta={delta_num:.2f} >= 1): passes Oster (2019) threshold; "
+                    f"unobservables must exceed observable selection"
+                )
+            else:
+                passes = False
+                interp = (
+                    f"Fragile (0 <= delta={delta_num:.2f} < 1): unobservables weaker than "
+                    f"observables could explain away the treatment effect"
+                )
+
+        id_low = float(min(beta_full, beta_adj))
+        id_high = float(max(beta_full, beta_adj))
+        excludes_zero = bool((id_low > 0.0) or (id_high < 0.0))
+        entry = {
+            "delta": delta_val,
+            "adjusted_beta": float(beta_adj),
+            "r2_max": float(r2_max),
+            "identified_set": [id_low, id_high],
+            "excludes_zero": excludes_zero,
+            "passes_delta_1": passes,
+        }
+        return entry, interp
+
+    results: dict = {
+        "beta_restricted": beta_restricted,
+        "beta_full": beta_full,
+        "r2_restricted": r2_restricted,
+        "r2_full": r2_full,
+        "r2_without_treatment": r2_without_treatment,
         "delta_values": {},
         "interpretation": {},
     }
 
-    # Step 4: Compute delta for each R²_max assumption
-    # Delta = (R²_max - R²_full) / (R²_full - R²_restricted) * (beta_full - beta_restricted) + beta_full
-    # Simplified Oster (2019) formula:
-    # beta* = beta_full - delta * (beta_full - beta_restricted) / (1 - R²_full / R²_max)
-
     for r2_max in r2_max_options:
-        if r2_max <= r2_full:
-            delta = float("inf")
-            bound = float("nan")
-        else:
-            # Oster's delta formula
-            # delta = (beta_full - beta_restricted) / (r2_full - r2_restricted) * (r2_max - r2_full)
-            # Then adjusted treatment effect:
-            # beta_adj = beta_full - delta / (1 - r2_full/r2_max)
-            try:
-                delta = (r2_max - r2_full) / (r2_full - r2_restricted + 1e-10)
-                # Adjusted treatment effect using selection ratio
-                # beta* = beta_full - delta * (beta_full - beta_restricted) / (1 + delta)
-                beta_adj = beta_full - delta * (beta_full - beta_restricted) / (1 + delta)
-                # Alternative: simple proportional adjustment
-                # beta* = beta_full * (1 - r2_full / r2_max) / (r2_full - r2_restricted + 1e-10)
-                beta_adj_alt = beta_full * (r2_max - r2_without_treatment) / (r2_full - r2_without_treatment + 1e-10)
-                # Take the more conservative (closer to zero) bound
-                bound = min(beta_adj, beta_adj_alt, key=abs)
-            except (ZeroDivisionError, FloatingPointError):
-                delta = float("inf")
-                bound = float("nan")
-
-        results["delta_values"][str(r2_max)] = {
-            "delta": float(delta) if not np.isinf(delta) else "inf",
-            "adjusted_beta": float(bound) if not np.isnan(bound) else float(beta_full),
-            "r2_max": r2_max,
-        }
-
-        # Interpretation: delta > 1 means unobservables would need to explain more than
-        # observables to fully explain away the treatment effect
-        if not np.isinf(delta):
-            if delta < 1:
-                interp = "Strong: unobservables would need <100% of observable selection"
-            elif delta < 2:
-                interp = "Moderate: unobservables would need <200% of observable selection"
-            elif delta < 3:
-                interp = "Weak: unobservables would need 200-300% of observable selection"
-            else:
-                interp = "Very strong: unobservables would need >300% of observable selection"
-        else:
-            interp = "No selection adjustment possible (R2_full >= R2_max)"
-
+        entry, interp = _compute_for_r2_max(float(r2_max))
+        results["delta_values"][str(r2_max)] = entry
         results["interpretation"][str(r2_max)] = interp
 
-    # Compute relative stability: how much does beta change from restricted to full?
+    # Canonical Oster (2019) benchmark: R_max = min(1.3 * R2_full, 1.0)
+    r2_max_13 = min(1.3 * r2_full, 1.0)
+    oster_13_entry, oster_13_interp = _compute_for_r2_max(r2_max_13)
+    oster_13_entry["interpretation"] = oster_13_interp
+    results["oster_13"] = oster_13_entry
+
+    # Compute relative stability metrics
     results["beta_change_pct"] = float(
         abs(beta_full - beta_restricted) / (abs(beta_restricted) + 1e-10)
     )
