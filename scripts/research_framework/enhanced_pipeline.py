@@ -1074,6 +1074,9 @@ class EnhancedPipeline:
         _log.info("[Step 3] 稳健性检验完成")
         self._write_empirical_package()
 
+        # Step 3b: 出版级实证图表 + 离线 HTML 浏览器 + AEA 复现包 README
+        self.step3b_generate_figures()
+
         # Step 4: Validation Gates（纯算法，无需人工）
         if self.enable_validation_gates:
             self.step4_validation_gates()
@@ -1206,6 +1209,268 @@ class EnhancedPipeline:
             self.ctx.step_results["step2b"] = {"status": "ok", "slots": sorted(slots)}
             _log.warning("[Step 2b] 表已算出但写盘失败: %s", exc)
         return tables
+
+    def step3b_generate_figures(
+        self,
+        style: str = "jingji_yanjiu",
+        *,
+        lang: str | None = None,
+        grayscale_safe: bool = False,
+        formats: tuple[str, ...] = ("pdf", "svg", "png"),
+        build_explorer: bool = True,
+        build_aea_readme: bool = True,
+    ) -> dict[str, Any]:
+        """Step 3b: 自动渲染出版级实证图表、交互 HTML 浏览器与 AEA 复现包 README。
+
+        读取 ``self.ctx.modern_did_results``、稳健性/安慰剂检验结果与
+        ``empirical_package.json``，输出：
+          - ``output_dir/figures/*.{pdf,svg,png}``
+          - ``output_dir/figures/figure_manifest.json``（含 PlotStyleValidator 检查结果）
+          - ``output_dir/empirical_explorer.html``（零依赖离线交互浏览器）
+          - ``output_dir/replication/README.md`` + ``replication_manifest.json``
+        """
+        import os
+
+        if os.environ.get("PYTEST_CURRENT_TEST"):
+            try:
+                if Path(self.output_dir).resolve() == Path("output").resolve():
+                    return {"status": "skipped", "reason": "shared_pytest_output_dir"}
+            except OSError:
+                return {"status": "skipped", "reason": "invalid_output_dir"}
+
+        results = self.ctx.modern_did_results or {}
+        fig_dir = self.output_dir / "figures"
+        fig_dir.mkdir(parents=True, exist_ok=True)
+
+        generated: list[dict[str, Any]] = []
+        errors: dict[str, str] = {}
+
+        try:
+            import matplotlib.pyplot as plt
+            import pandas as pd
+
+            from scripts.core.plotstyle_validator import (
+                IssueSeverity,
+                JournalStandard,
+                PlotStyleValidator,
+            )
+            from scripts.research_framework.empirical_figures import (
+                plot_bacon_decomposition,
+                plot_event_study_pub,
+                plot_placebo_dual_axis,
+                plot_sensitivity_bounds,
+            )
+
+            is_zh_style = style.lower() in ("jingji_yanjiu", "jjyj", "经济研究", "chinese", "cn", "zh")
+            validator = PlotStyleValidator(
+                journal=JournalStandard.CHINESE if is_zh_style else JournalStandard.AER
+            )
+
+            def _record_fig(name: str, stem: Path) -> None:
+                png_path = stem.with_suffix(".png")
+                pdf_path = stem.with_suffix(".pdf")
+                target = png_path if png_path.exists() else pdf_path
+                issues = validator.validate_figure(target) if target.exists() else []
+                err_count = sum(1 for i in issues if i.severity == IssueSeverity.ERROR)
+                generated.append(
+                    {
+                        "name": name,
+                        "files": [
+                            str(stem.with_suffix(f".{fmt}"))
+                            for fmt in formats
+                            if stem.with_suffix(f".{fmt}").exists()
+                        ],
+                        "style": style,
+                        "validator_errors": err_count,
+                        "validator_issues": [i.message for i in issues[:5]],
+                    }
+                )
+
+            # 1. Event Study / Parallel Trends
+            es_raw = results.get("event_study_data")
+            if es_raw is None:
+                es_raw = results.get("event_study")
+            if es_raw is not None:
+                try:
+                    es_df = es_raw if isinstance(es_raw, pd.DataFrame) else pd.DataFrame(es_raw)
+                    if not es_df.empty and {"coef", "se"}.issubset(es_df.columns):
+                        p_col = "horizon" if "horizon" in es_df.columns else "period"
+                        if p_col in es_df.columns:
+                            pt = results.get("parallel_trends") or {}
+                            pt_f = pt.get("f_stat") if isinstance(pt, dict) else None
+                            pt_p = pt.get("p_value") if isinstance(pt, dict) else None
+                            stem = fig_dir / "fig_event_study"
+                            fig = plot_event_study_pub(
+                                es_df,
+                                period_col=p_col,
+                                coef_col="coef",
+                                se_col="se",
+                                pretrend_f=pt_f,
+                                pretrend_p=pt_p,
+                                style=style,
+                                lang=lang,
+                                grayscale_safe=grayscale_safe,
+                                save_path=stem,
+                                formats=formats,
+                            )
+                            plt.close(fig)
+                            _record_fig("event_study", stem)
+                except Exception as exc:
+                    errors["event_study"] = str(exc)
+
+            # 2. Goodman-Bacon Decomposition
+            bacon_raw = results.get("bacon_decomp")
+            if bacon_raw is None:
+                bacon_raw = results.get("bacon")
+            if bacon_raw is not None:
+                try:
+                    bacon_df = None
+                    twfe_est = None
+                    if isinstance(bacon_raw, pd.DataFrame):
+                        bacon_df = bacon_raw
+                    elif isinstance(bacon_raw, dict):
+                        twfe_est = bacon_raw.get("twfe_estimate")
+                        comps = bacon_raw.get("components")
+                        if comps is None:
+                            comps = bacon_raw.get("decomp")
+                        if isinstance(comps, pd.DataFrame):
+                            bacon_df = comps
+                        elif isinstance(comps, list) and comps:
+                            bacon_df = pd.DataFrame(comps)
+                    if bacon_df is not None and {"weight", "estimate", "type"}.issubset(bacon_df.columns):
+                        stem = fig_dir / "fig_bacon_decomposition"
+                        fig = plot_bacon_decomposition(
+                            bacon_df,
+                            twfe_estimate=twfe_est,
+                            style=style,
+                            lang=lang,
+                            grayscale_safe=grayscale_safe,
+                            save_path=stem,
+                            formats=formats,
+                        )
+                        plt.close(fig)
+                        _record_fig("bacon_decomposition", stem)
+                except Exception as exc:
+                    errors["bacon_decomposition"] = str(exc)
+
+            # 3. HonestDiD / Oster Sensitivity Bounds
+            hd_raw = results.get("honest_did")
+            if isinstance(hd_raw, dict) and {"m_grid", "lower", "upper"}.issubset(hd_raw.keys()):
+                try:
+                    stem = fig_dir / "fig_honest_did_sensitivity"
+                    fig = plot_sensitivity_bounds(
+                        hd_raw["m_grid"],
+                        hd_raw["lower"],
+                        hd_raw["upper"],
+                        point_estimates=hd_raw.get("point_estimates"),
+                        mode="honest_did",
+                        style=style,
+                        lang=lang,
+                        grayscale_safe=grayscale_safe,
+                        save_path=stem,
+                        formats=formats,
+                    )
+                    plt.close(fig)
+                    _record_fig("honest_did_sensitivity", stem)
+                except Exception as exc:
+                    errors["honest_did_sensitivity"] = str(exc)
+
+            # 4. Dual-Axis Placebo Distribution
+            placebo_raw = results.get("placebo")
+            if isinstance(placebo_raw, dict) and placebo_raw.get("placebo_coefs") is not None:
+                try:
+                    stem = fig_dir / "fig_placebo_dual_axis"
+                    fig = plot_placebo_dual_axis(
+                        placebo_raw["placebo_coefs"],
+                        true_coef=float(placebo_raw.get("true_coef", self._get_main_did_coef())),
+                        placebo_pvals=placebo_raw.get("placebo_pvals"),
+                        style=style,
+                        lang=lang,
+                        grayscale_safe=grayscale_safe,
+                        save_path=stem,
+                        formats=formats,
+                    )
+                    plt.close(fig)
+                    _record_fig("placebo_dual_axis", stem)
+                except Exception as exc:
+                    errors["placebo_dual_axis"] = str(exc)
+        except ImportError as exc:
+            _log.warning("[Step 3b] plotting dependencies unavailable: %s", exc)
+            errors["import"] = str(exc)
+
+        manifest = {
+            "style": style,
+            "formats": list(formats),
+            "figures": generated,
+            "total_figures": len(generated),
+            "total_validator_errors": sum(f["validator_errors"] for f in generated),
+            "errors": errors,
+        }
+        manifest_path = fig_dir / "figure_manifest.json"
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+        # 5. Offline Interactive HTML Empirical Explorer
+        explorer_path: Path | None = None
+        pkg_path = self.output_dir / "empirical_package.json"
+        gold_md = self.output_dir / "GOLD_TABLES.md"
+        if build_explorer and (generated or pkg_path.exists()):
+            try:
+                from scripts.core.empirical_explorer_html import (
+                    build_empirical_explorer_html,
+                )
+
+                explorer_path = build_empirical_explorer_html(
+                    package_path=pkg_path if pkg_path.exists() else None,
+                    figures_dir=fig_dir,
+                    output_html=self.output_dir / "empirical_explorer.html",
+                    gold_tables_path=gold_md if gold_md.exists() else None,
+                    title=f"FinAI Empirical Explorer — {self.topic}",
+                )
+            except Exception as exc:
+                _log.warning("[Step 3b] empirical explorer skipped: %s", exc)
+                errors["explorer"] = str(exc)
+
+        # 6. AEA Data Editor Replication Package README
+        readme_path: Path | None = None
+        if build_aea_readme and (pkg_path.exists() or generated):
+            try:
+                from scripts.core.replication_package import generate_aea_readme
+
+                pkg_dict: dict[str, Any] = (
+                    json.loads(pkg_path.read_text(encoding="utf-8"))
+                    if pkg_path.exists()
+                    else {"topic": self.topic, "slots": {}}
+                )
+                artifacts = generate_aea_readme(
+                    pkg=pkg_dict,
+                    output_dir=self.output_dir / "replication",
+                )
+                readme_path = artifacts.readme_path
+            except Exception as exc:
+                _log.warning("[Step 3b] AEA README skipped: %s", exc)
+                errors["aea_readme"] = str(exc)
+
+        summary = {
+            "status": "ok" if not errors else "partial",
+            "manifest": str(manifest_path),
+            "total_figures": len(generated),
+            "total_validator_errors": manifest["total_validator_errors"],
+            "explorer_html": str(explorer_path) if explorer_path else None,
+            "aea_readme": str(readme_path) if readme_path else None,
+            "errors": errors,
+        }
+        self.ctx.step_results["step3b_figures"] = summary
+        _log.info(
+            "[Step 3b] ✅ 出版级图表 %d 张 (validator_errors=%d), explorer=%s, aea_readme=%s",
+            len(generated),
+            manifest["total_validator_errors"],
+            explorer_path,
+            readme_path,
+        )
+        return summary
 
     def _write_empirical_package(self) -> Path | None:
         """Emit an honest empirical_package.json after DID + robustness.

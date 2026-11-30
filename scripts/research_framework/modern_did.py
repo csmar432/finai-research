@@ -2470,9 +2470,16 @@ class ModernDiDEngine:
         horizons: list | None = None,
         estimator: str = "did_2x2",
         save_path: str | Path | None = None,
+        *,
+        style: str = "aer",
+        lang: str | None = None,
+        dual_ci: bool = True,
+        grayscale_safe: bool = False,
+        footnote: str | None = None,
+        formats: tuple[str, ...] | None = None,
     ) -> Any:
         """
-        绘制事件研究图。
+        绘制出版级事件研究图（委托给 ``plot_event_study_pub``）。
 
         Parameters
         ----------
@@ -2481,7 +2488,19 @@ class ModernDiDEngine:
         estimator : str
             估计器。
         save_path : str | Path | None
-            保存路径（.png）。
+            保存路径（如 ``.png`` / ``.pdf`` 或无后缀路径前缀）。
+        style : str
+            期刊样式预设（``"aer"``, ``"jingji_yanjiu"``, ``"jf"``, ``"grayscale"``）。
+        lang : str | None
+            语言覆盖（``"en"`` / ``"zh"``），默认跟随 ``style``。
+        dual_ci : bool
+            是否同时绘制 90%（粗线）与 95%（细线）双置信区间。
+        grayscale_safe : bool
+            是否启用黑白印刷安全配色与标记。
+        footnote : str | None
+            图底注释。
+        formats : tuple[str, ...] | None
+            输出格式列表；未指定时按 ``save_path`` 后缀自动推断。
 
         Returns
         -------
@@ -2493,41 +2512,42 @@ class ModernDiDEngine:
             return None
 
         try:
-            import matplotlib.pyplot as plt
-            fig, ax = plt.subplots(figsize=(8, 5))
-
-            ax.axhline(y=0, color="gray", linestyle="--", linewidth=0.8)
-            ax.axvline(x=-0.5, color="gray", linestyle="--", linewidth=0.8)
-
-            ax.errorbar(
-                data["horizon"], data["coef"],
-                yerr=1.96 * data["se"],
-                fmt="o", color="steelblue", capsize=4,
-                linewidth=1.5, markersize=6,
+            from scripts.research_framework.empirical_figures import (
+                plot_event_study_pub,
             )
 
-            ax.fill_between(
-                data["horizon"],
-                data["ci_lower"], data["ci_upper"],
-                alpha=0.15, color="steelblue",
+            out_stem: Path | None = None
+            out_formats: tuple[str, ...] = formats or ("png",)
+            if save_path is not None:
+                sp = Path(save_path)
+                sp.parent.mkdir(parents=True, exist_ok=True)
+                if sp.suffix.lower() in (".png", ".pdf", ".svg"):
+                    if formats is None:
+                        out_formats = (sp.suffix.lower().lstrip("."),)
+                    out_stem = sp.with_suffix("")
+                else:
+                    out_stem = sp
+
+            title_str: str | None = None
+            if (lang or ("zh" if style in ("jingji_yanjiu", "经济研究", "jjyj") else "en")) != "zh":
+                title_str = f"Event Study: {estimator.upper()} (95% CI)"
+
+            fig = plot_event_study_pub(
+                data,
+                period_col="horizon",
+                coef_col="coef",
+                se_col="se",
+                dual_ci=dual_ci,
+                style=style,
+                lang=lang,
+                grayscale_safe=grayscale_safe,
+                title=title_str,
+                footnote=footnote,
+                save_path=out_stem,
+                formats=out_formats,
             )
-
-            ax.set_xlabel("Relative Time (Years)", fontsize=12)
-            ax.set_ylabel("Estimated Effect", fontsize=12)
-            ax.set_title(
-                f"Event Study: {estimator.upper()} (95% CI)",
-                fontsize=13, fontweight="bold",
-            )
-            ax.set_xticks(data["horizon"])
-            ax.grid(True, alpha=0.3)
-
-            plt.tight_layout()
-
             if save_path:
-                Path(save_path).parent.mkdir(parents=True, exist_ok=True)
-                plt.savefig(save_path, dpi=300, bbox_inches="tight")
-                _log.info(f"[ModernDiD] Event study saved: {save_path}")
-
+                _log.info("[ModernDiD] Event study saved: %s", save_path)
             return fig
 
         except ImportError:
