@@ -1,0 +1,247 @@
+%!TEX TS-program = pdflatex
+%!TEX encoding = UTF-8
+% American Economic Review (AER) Submission & Online Appendix LaTeX Template
+% Conforms to AEA manuscript formatting, JEL classification, booktabs/threeparttable
+% regression tables, author/acknowledgement conventions, and Online Appendix scaffold.
+%
+% Compile: pdflatex -> bibtex -> pdflatex -> pdflatex (or tectonic)
+
+\documentclass[12pt, letterpaper]{article}
+
+% ── Page Geometry & Spacing (AEA Submission Standard) ────────────────────────
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% ── Typography & Math ────────────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+% ── Tables & Figures (AER / AEA Booktabs + Threeparttable) ───────────────────
+\usepackage{booktabs}
+\usepackage{threeparttable}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{labelfont=bf, font=small, skip=6pt}
+
+% ── Citations & Hyperlinks (AEA Author-Year Style) ───────────────────────────
+\usepackage[authoryear, round]{natbib}
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
+
+% ── Theorems & Propositions ──────────────────────────────────────────────────
+\newtheorem{proposition}{Proposition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{lemma}{Lemma}
+
+% ── Title, Authors & AEA Acknowledgements ────────────────────────────────────
+\title{Paper Title: Causal Evidence from a Natural Experiment\thanks{%
+We thank the Editor, anonymous referees, and seminar participants for helpful comments.
+Author One: Department of Economics, University A (email: author1@university.edu).
+Author Two: School of Economics, University B (email: author2@university.edu).
+Financial support from Grant No. XXXX is gratefully acknowledged.
+This study is exempt from IRB review / registered at the AEA RCT Registry (if applicable).
+All replication code and data availability documentation follow the AEA Data and Code Availability Policy.
+The authors declare that they have no relevant or material financial interests that relate to the research described in this paper.}}
+
+\author{Author One \and Author Two}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+% ── Abstract (AER limit: 100 words) ──────────────────────────────────────────
+\begin{abstract}
+\noindent
+This paper estimates the causal effect of Policy $X$ on Outcome $Y$ using a staggered
+difference-in-differences design across firms from 2010 to 2022. We find that the policy
+increases $Y$ by 0.042 units ($p < 0.01$), equivalent to 8.4\% of the pre-treatment mean
+(0.28 standard deviations). Event-study estimates confirm parallel pre-trends, and
+heterogeneity-robust estimators (Sun-Abraham, Callaway-Sant'Anna, and imputation) yield
+consistent magnitudes. Mechanism tests identify two independent channels.
+
+\medskip
+\noindent\textbf{JEL Classification:} D22, G32, Q58
+
+\noindent\textbf{Keywords:} Causal Inference; Difference-in-Differences; Economic Magnitude; Policy Evaluation
+\end{abstract}
+
+\newpage
+\setcounter{page}{1}
+
+% ═════════════════════════════════════════════════════════════════════════════
+% I. Introduction
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Introduction}
+\label{sec:intro}
+
+This section states the first-order economic question, summarizes the empirical strategy
+and headline economic magnitude, and clarifies the marginal contribution relative to the
+existing literature. Section~\ref{sec:data} describes the institutional setting and data.
+Section~\ref{sec:strategy} presents the empirical strategy. Section~\ref{sec:results}
+reports the main results and economic magnitudes. Section~\ref{sec:mechanisms} examines
+mechanisms and heterogeneity. Section~\ref{sec:robustness} presents robustness and
+falsification tests. Section~\ref{sec:conclusion} concludes.
+
+% ═════════════════════════════════════════════════════════════════════════════
+% II. Institutional Background and Data
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Institutional Background and Data}
+\label{sec:data}
+
+Describe the policy shock, eligibility criteria, timing across cohorts, data sources,
+and sample construction. Full sample attrition steps are documented in Online Appendix
+Table~\ref{tab:app_sample}.
+
+% ═════════════════════════════════════════════════════════════════════════════
+% III. Empirical Strategy
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Empirical Strategy}
+\label{sec:strategy}
+
+To identify the causal effect of treatment $D_{it}$ on outcome $Y_{it}$, we estimate:
+\begin{equation}
+\label{eq:baseline}
+Y_{it} = \beta D_{it} + \mathbf{X}_{it}'\boldsymbol{\gamma} + \mu_i + \lambda_t + \varepsilon_{it},
+\end{equation}
+where $\mu_i$ and $\lambda_t$ denote unit and year fixed effects, $\mathbf{X}_{it}$ is a
+vector of pre-determined or exogenous controls, and standard errors are clustered at the
+unit level. To address potential negative weighting under staggered adoption, we also
+estimate heterogeneity-robust cohort-specific ATTs alongside equation~\eqref{eq:baseline}.
+
+% ═════════════════════════════════════════════════════════════════════════════
+% IV. Main Results
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Main Results}
+\label{sec:results}
+
+Table~\ref{tab:baseline} presents the baseline stepwise regression estimates and compares
+TWFE with heterogeneity-robust staggered DID estimation.
+
+\begin{table}[htbp]
+\centering
+\caption{Baseline Effect of Policy on Outcome}
+\label{tab:baseline}
+\begin{threeparttable}
+\begin{tabular}{lcccc}
+\toprule
+ & (1) & (2) & (3) & (4) \\
+ & TWFE & + Controls & + Industry$\times$Year & Staggered ATT \\
+\midrule
+Treatment ($D_{it}$) & 0.048*** & 0.042*** & 0.039*** & 0.041*** \\
+ & (0.014) & (0.013) & (0.013) & (0.014) \\
+\midrule
+Controls & No & Yes & Yes & Yes \\
+Unit FE & Yes & Yes & Yes & Yes \\
+Year FE & Yes & Yes & No & Yes \\
+Industry $\times$ Year FE & No & No & Yes & No \\
+\midrule
+Pre-Treatment Mean & 0.500 & 0.500 & 0.500 & 0.500 \\
+Economic Magnitude (\% of Mean) & 9.6\% & 8.4\% & 7.8\% & 8.2\% \\
+Observations & 12,480 & 12,480 & 12,480 & 12,480 \\
+Adjusted $R^2$ & 0.412 & 0.438 & 0.461 & --- \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Standard errors clustered at the firm level are reported in parentheses.
+Column (4) reports the heterogeneity-robust staggered DID estimator (Sun and Abraham, 2021).
+Economic magnitude is expressed as a percentage of the pre-treatment sample mean of $Y_{it}$.
+*** $p < 0.01$, ** $p < 0.05$, * $p < 0.10$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+% ═════════════════════════════════════════════════════════════════════════════
+% V. Mechanisms and Heterogeneity
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Mechanisms and Heterogeneity}
+\label{sec:mechanisms}
+
+We test economic channels using two-step regressions of candidate mediators $M_{it}$ on
+treatment $D_{it}$ (avoiding post-treatment bad controls) and pre-treatment baseline
+moderation specifications, adjusting multi-channel $p$-values for multiple hypothesis testing.
+
+% ═════════════════════════════════════════════════════════════════════════════
+% VI. Robustness and Falsification
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Robustness and Falsification}
+\label{sec:robustness}
+
+We conduct joint pre-trend $F$-tests, pre-trend power and HonestDiD sensitivity analyses,
+in-time and permutation placebo tests, Oster (2019) selection-on-unobservables bounds,
+and wild cluster bootstrap inference.
+
+% ═════════════════════════════════════════════════════════════════════════════
+% VII. Conclusion
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Conclusion}
+\label{sec:conclusion}
+
+Summarize the main findings, economic significance, external validity boundaries, and
+policy implications.
+
+% ── References ───────────────────────────────────────────────────────────────
+\bibliographystyle{aer}
+\bibliography{references}
+
+% ═════════════════════════════════════════════════════════════════════════════
+% Online Appendix (For Online Publication Only)
+% ═════════════════════════════════════════════════════════════════════════════
+\clearpage
+\appendix
+\setcounter{page}{1}
+\setcounter{table}{0}
+\setcounter{figure}{0}
+\renewcommand{\thetable}{A\arabic{table}}
+\renewcommand{\thefigure}{A\arabic{figure}}
+\renewcommand{\thesection}{Appendix \Alph{section}}
+
+\begin{center}
+{\Large\bfseries Online Appendix (For Online Publication)}\\[0.5em]
+{\large Supplemental Tables, Sample Construction, and Replication Notes}
+\end{center}
+\bigskip
+
+\section{Sample Construction and Data Provenance}
+\label{app:sample}
+
+Table~\ref{tab:app_sample} documents each filtering step from the raw universe to the
+final estimation panel.
+
+\begin{table}[htbp]
+\centering
+\caption{Sample Construction and Attrition}
+\label{tab:app_sample}
+\begin{threeparttable}
+\begin{tabular}{lcc}
+\toprule
+Filtering Step & Remaining Obs. & Remaining Units \\
+\midrule
+Raw merged panel (2010--2022) & 18,950 & 1,820 \\
+Exclude financial and utility industries & 16,420 & 1,580 \\
+Require non-missing outcome and baseline controls & 13,110 & 1,290 \\
+Drop singleton fixed-effect groups & 12,480 & 1,210 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item \textit{Notes:} Continuous variables are winsorized at the 1st and 99th percentiles.
+Full data provenance and replication scripts are listed in the AEA replication \texttt{README.md}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\section{Additional Robustness and Sensitivity Checks}
+\label{app:robust}
+
+Include event-study coefficient tables, HonestDiD breakdown values ($\bar{M}$),
+Oster $\delta^*$ bounds, and wild cluster bootstrap $p$-values here.
+
+\end{document}

@@ -1,110 +1,87 @@
 %!TEX TS-program = xelatex
 %!TEX encoding = UTF-8
-% 经济研究（Economic Research Journal）格式模板
-% 参考来源：http://www.erjw.cn/
-% 适用于经济金融领域实证论文
-% CTeX 中文格式，使用XeLaTeX编译
+% 《经济研究》（Economic Research Journal）LaTeX 格式模板
+% 适用于经济金融领域实证论文（CTeX + XeLaTeX 编译）
+% 参考文献采用《经济研究》规范：GB/T 7714-2015 著者-出版年制（gbt7714-author-year）
 
-\PassOptionsToPackage{quiet}{xeCJK}
-\documentclass[lang=cn, alanguage={chinese}, aaffiliation={中国}, aoptions={authoryear}]{ctexart}
+\documentclass[UTF8, a4paper, 12pt]{ctexart}
 
-% ── 文档类型选项 ────────────────────────────────────────────────────────────
-% 本模板采用单栏排版，如需双栏可取消下面注释：
-% \documentclass[lang=cn, twocolumn]{ctexart}
-
-% ── 必要宏包 ────────────────────────────────────────────────────────────────
+% ── 页面设置 ────────────────────────────────────────────────────────────────
 \usepackage[
     a4paper,
     top=2.5cm, bottom=2.5cm,
-    left=3.0cm, right=2.5cm,
+    left=2.8cm, right=2.8cm,
     headheight=14.5pt,
     heightrounded,
 ]{geometry}
 
-\usepackage{fontspec}           % XeLaTeX 字体配置
-\usepackage{xeCJK}              % 中日韩文字处理
-\setmainfont{Times New Roman}   % 英文正文
-\setsansfont{Arial}
-\setmonofont{Courier New}
-\xeCJKsetcharclass("0, "7F) { } % 忽略 ASCII 控制字符
-\xeCJKsetup{
-    CJKspace=true,
-    xCJKecglue={},
-    CheckFullChar=true,
-}
+% ── 字体与排版宏包 ──────────────────────────────────────────────────────────
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}           % 三线表（\toprule / \midrule / \bottomrule）
+\usepackage{threeparttable}     % 表注环境
+\usepackage{longtable}          % 跨页长表
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{indentfirst}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue]{hyperref}
 
-\usepackage{mathtools}          % 数学公式（需 amsmath）
-\usepackage{booktabs}           % 表格线（\toprule/midrule/bottomrule）
-\usepackage{threeparttable}     % 表格注释
-\usepackage{longtable}          % 跨页长表格
-\usepackage{graphicx}           % 插图
-\graphicspath{{figures/}}       % 图表目录
-\usepackage{subcaption}         % 子图 subfigure 替代
-\usepackage{hyperref}           % 超链接与 PDF 元数据
-\hypersetup{
-    colorlinks=true,
-    linkcolor=blue,
-    citecolor=blue,
-    urlcolor=blue,
-    pdftitle={经济研究格式模板},
-    pdfauthor={作者姓名},
-}
+% ── 参考文献（《经济研究》规范：著者-出版年制） ──────────────────────────────
+\usepackage[authoryear, round]{natbib}
+\bibliographystyle{gbt7714-author-year}
 
-\usepackage{natbib}             % 参考文献（GB/T 7714-2015 顺序编码制）
-\bibliographystyle{gbt7714-numerical}
-% 可选风格：gbt7714-author-year（著者-出版年制）
-% 需配合 biber 使用：xelatex → biber → xelatex × 2
-
-\usepackage{setspace}           % 行距设置
-\usepackage{enumitem}           % 列表设置
-\usepackage{indentfirst}        % 首段缩进
-\usepackage{titlesec}           % 章节标题格式
-
-% ── 页面设置 ────────────────────────────────────────────────────────────────
-% 经济研究要求：小四号（12pt）字体，1.5 倍行距
+% ── 行距与缩进（小四号 12pt，1.5 倍行距，首行缩进 2 字符） ──────────────────
 \setstretch{1.5}
-\setlength{\parindent}{2em}     % 首行缩进 2 个中文字符
+\setlength{\parindent}{2em}
 \setlength{\abovecaptionskip}{6pt}
 \setlength{\belowcaptionskip}{6pt}
-\linespread{1.5}
+\captionsetup{font=small, labelfont=bf}
 
 % ── 章节标题格式 ────────────────────────────────────────────────────────────
-\titleformat*{\section}{\fontsize{13pt}{1.5em}\bfseries\center}
-\titleformat*{\subsection}{\fontsize{12pt}{1.5em}\bfseries}
-\titleformat*{\subsubsection}{\fontsize{12pt}{1.5em}\rmfamily}
+\ctexset{
+    section = {
+        name = {,、},
+        number = \chinese{section},
+        format = \centering\zihao{-3}\bfseries,
+    },
+    subsection = {
+        name = {（,）},
+        number = \chinese{subsection},
+        format = \raggedright\zihao{4}\bfseries,
+    },
+    subsubsection = {
+        format = \raggedright\zihao{-4}\bfseries,
+    },
+}
 
 % ── 页眉页脚 ────────────────────────────────────────────────────────────────
-\usepackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[C]{\footnotesize 经济研究}
 \fancyfoot[C]{\thepage}
-% 双栏模式下使用：
-% \fancyhead[LE,RO]{\thepage}
-% \fancyhead[LO]{\leftmark}
-% \fancyhead[RE]{\rightmark}
 
-% ── 中文破折号与省略号 ──────────────────────────────────────────────────────
-\ExplSyntaxOn
-\DeclareDocumentCommand \zhdash}{ }{
-    \unskip\ignorespaces\textemdash\ignorespaces}
-\ExplSyntaxOff
+% ── 中文破折号命令（已修复括号语法） ────────────────────────────────────────
+\NewDocumentCommand{\zhdash}{}{\unskip\ignorespaces\textemdash\textemdash\ignorespaces}
 
-% ── 标题与作者信息 ──────────────────────────────────────────────────────────
-\title{论文标题（中文）\thanks{基金项目（编号）。}}
-\author{作者甲\thanks{作者简介：...，E-mail: ...} \quad 作者乙\thanks{...}}
-\date{\today}
-
-% ── 摘要环境 ────────────────────────────────────────────────────────────────
+% ── 摘要与关键词环境 ────────────────────────────────────────────────────────
 \newenvironment{cnabstract}{%
-    \par\textbf{摘要：}
-    \@tempswafalse
-}{\par\vspace{\baselineskip}\par\textbf{关键词：}...}
+    \par\noindent\textbf{内容提要：}%
+}{\par\vspace{0.5\baselineskip}}
 
 \newenvironment{enabstract}{%
-    \par\begin{minipage}{\textwidth}\textbf{Abstract: }
-    }{%
-    \end{minipage}\par\vspace{\baselineskip}\par\textbf{Keywords: }...}
+    \par\noindent\textbf{Abstract: }%
+}{\par\vspace{0.5\baselineskip}}
+
+% ── 标题与作者信息（匿名审稿时请注释作者与致谢） ────────────────────────────
+\title{论文标题：基于准自然实验的经验证据\thanks{本文受国家自然科学基金项目（编号：XXXX）资助。作者感谢匿名审稿专家的宝贵意见，文责自负。}}
+\author{作者甲\thanks{作者甲，某某大学经济学院，邮政编码：100000，电子信箱：author1@example.edu.cn。} \quad 作者乙\thanks{作者乙，某某大学金融学院，电子信箱：author2@example.edu.cn。}}
+\date{\today}
 
 % ═══════════════════════════════════════════════════════════════════════════
 %                            正文内容
@@ -112,63 +89,52 @@
 
 \begin{document}
 
-% 消除首页页眉
+\maketitle
 \thispagestyle{empty}
 
-% 标题（中英文）
-\maketitle
-\thispagestyle{fancy}
-
-% ── 中文摘要 ────────────────────────────────────────────────────────────────
+% ── 中文内容提要、关键词、中图分类号与 JEL 分类号 ───────────────────────────
 \begin{cnabstract}
-    本文基于\dots 研究了\dots。实证结果表明\dots。
-    本文的研究贡献在于：第一，\dots；第二，\dots。
+本文基于2010—2022年中国上市公司面板数据，采用多期双重差分方法考察了政策冲击 $X$ 对企业产出 $Y$ 的因果效应。研究发现，政策实施使 $Y$ 显著提高约0.042个单位（占处理前均值的8.4\%），经平行趋势检验、异质处理效应稳健估计量与安慰剂检验后结论依然稳健。机制检验表明，政策主要通过两条独立渠道发挥作用。
 \end{cnabstract}
 
-\textbf{关键词：}关键词1；关键词2；关键词3；关键词4
+\noindent\textbf{关键词：}因果识别；双重差分；经济显著性；机制检验
 
-% ── 英文摘要（可选） ────────────────────────────────────────────────────────
+\noindent\textbf{中图分类号：}F272；F832 \qquad \textbf{JEL 分类号：}D22；G32；Q58
+
+\vspace{0.8\baselineskip}
+
+% ── 英文摘要与关键词 ────────────────────────────────────────────────────────
 \begin{enabstract}
-    This paper investigates \dots using \dots data.
-    The results show that \dots. Our contributions are twofold: first, \dots;
-    second, \dots.
+Using panel data of Chinese listed firms from 2010 to 2022, this paper estimates the causal effect of Policy $X$ on Firm Outcome $Y$ via a staggered difference-in-differences design. The policy increases $Y$ by 0.042 units (8.4\% of the pre-treatment mean), and the results remain robust across heterogeneity-robust estimators, pre-trend sensitivity analyses, and placebo tests.
 \end{enabstract}
 
-\textbf{Keywords:} keyword1; keyword2; keyword3; keyword4
+\noindent\textbf{Keywords:} Causal Identification; Difference-in-Differences; Economic Magnitude; Mechanism Analysis
+
+\newpage
 
 % ── 一、引言 ───────────────────────────────────────────────────────────────
 \section{引言}
 \label{sec:intro}
 
-本文研究的问题是\dots。
+本节提出核心研究问题，阐明制度背景与边际贡献。本文其余部分结构安排如下：第二部分为文献综述与研究假说；第三部分为研究设计；第四部分为实证结果与分析；第五部分为机制检验与异质性分析；第六部分为结论与政策启示。
 
-首先，\dots。其次，\dots。
-
-本文的结构安排如下：第二部分为文献综述；第三部分为研究设计；第四部分为实证结果与分析；第五部分为进一步分析；第六部分为结论与启示。
-
-% ── 二、文献综述 ─────────────────────────────────────────────────────────
+% ── 二、文献综述与研究假说 ──────────────────────────────────────────────────
 \section{文献综述与研究假说}
 \label{sec:lit}
 
 \subsection{文献综述}
 \label{sec:lit:review}
 
-关于\dots的研究已有丰富的文献，主要分为三类：
-
-第一，\dots（\citealp{xxx}）。\citet{yyy}发现\dots。
-
-第二，\dots（\citealp{zzz}）。\citet{www}利用\dots方法，证实了\dots。
-
-第三，\dots（\citealp{vvv}）。
+梳理与本文主题最密切相关的国内外核心文献，明确本文的理论切入点与边际贡献。
 
 \subsection{研究假说}
 \label{sec:hypothesis}
 
-基于上述分析，本文提出如下假说：
+基于上述理论分析，本文提出如下待检验研究假说：
 
-\textbf{假说 H1：}在其他条件不变的情况下，\dots对\dots有显著的正向影响。
+\textbf{假说 H1：}在其他条件不变的情况下，核心政策冲击 $X$ 对企业结果变量 $Y$ 具有显著正向因果影响。
 
-\textbf{假说 H2：}\dots对\dots的边际效应存在异质性，表现为\dots。
+\textbf{假说 H2：}政策冲击通过融资约束缓解与创新激励两条独立渠道影响 $Y$。
 
 % ── 三、研究设计 ──────────────────────────────────────────────────────────
 \section{研究设计}
@@ -177,166 +143,153 @@
 \subsection{样本选择与数据来源}
 \label{sec:data}
 
-本文以\dots为研究样本，时间跨度为\dots年。数据来源包括：
-（1）CSMAR 数据库；（2）Wind 数据库；（3）国家统计局。
-
-本文对原始数据做如下处理：第一，\dots；第二，\dots。
+本文以2010—2022年中国 A 股上市公司为初始研究样本，数据来源于 CSMAR 数据库、Wind 数据库及国家统计局公开统计年鉴。按常规做法剔除金融行业、ST/*ST 样本及关键变量缺失观测值，并对所有连续变量在 1\% 和 99\% 分位数进行缩尾处理。
 
 \subsection{变量定义}
 \label{sec:var}
 
-\textbf{被解释变量（$Y$）：}本文采用\dots衡量\dots。
-
-\textbf{核心解释变量（$X$）：}本文的核心解释变量为\dots。
-
-\textbf{控制变量（Controls）：}参考\citet{xxx}，本文控制了以下变量：
-公司规模（Size）、资产负债率（Lev）、盈利能力（ROA）、企业年龄（Age）等。
-
-表~\ref{tab:var_def}~汇报了主要变量的定义。
+表~\ref{tab:var_def}~汇报了主要变量的定义与数据来源。
 
 \begin{table}[htbp]
-    \centering
-    \caption{主要变量定义}
-    \label{tab:var_def}
-    \begin{threeparttable}
-        \begin{tabular}{p{2.5cm}p{2.5cm}p{5cm}}
-            \toprule
-            \textbf{变量名称} & \textbf{变量符号} & \textbf{变量定义} \\
-            \midrule
-            被解释变量 & $Y$ & \dots \\
-            核心解释变量 & $X$ & \dots \\
-            控制变量 & Size & \dots \\
-            & Lev & \dots \\
-            & ROA & \dots \\
-            \bottomrule
-        \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item \textbf{数据来源：}CSMAR 数据库。
-            \item 缩尾处理：所有连续变量在 1\% 和 99\% 分位数进行 Winsorize 处理。
-        \end{tablenotes}
-    \end{threeparttable}
+\centering
+\caption{主要变量定义}
+\label{tab:var_def}
+\begin{threeparttable}
+\begin{tabular}{lll}
+\toprule
+变量类型 & 变量符号 & 变量定义与度量方法 \\
+\midrule
+被解释变量 & $Y$ & 核心结果变量（取自然对数） \\
+核心解释变量 & $Treat \times Post$ & 政策处理虚拟变量与实施期后虚拟变量的交互项 \\
+控制变量 & $Size$ & 企业总资产的自然对数 \\
+控制变量 & $Lev$ & 资产负债率（总负债 / 总资产） \\
+控制变量 & $ROA$ & 总资产收益率（净利润 / 总资产） \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item 注：数据来源于 CSMAR 数据库与上市公司年报；所有连续变量均在 1\% 和 99\% 分位数上进行缩尾处理。
+\end{tablenotes}
+\end{threeparttable}
 \end{table}
 
 \subsection{模型设定}
 \label{sec:model}
 
 为检验假说 H1，本文构建如下双向固定效应模型：
-
 \begin{equation}
-    \label{eq:baseline}
-    Y_{it} = \alpha + \beta X_{it} + \gamma Controls_{it} + \mu_i + \lambda_t + \varepsilon_{it},
+\label{eq:baseline}
+Y_{it} = \alpha + \beta (Treat_i \times Post_{it}) + \gamma \mathbf{Controls}_{it} + \mu_i + \lambda_t + \varepsilon_{it}
 \end{equation}
+其中，$i$ 表示企业，$t$ 表示年份，$\mu_i$ 和 $\lambda_t$ 分别为企业固定效应和年份固定效应，$\varepsilon_{it}$ 为随机误差项，标准误在企业层面聚类。
 
-其中，$i$ 表示企业，$t$ 表示年份。$\mu_i$ 和 $\lambda_t$ 分别为企业和年份固定效应，$\varepsilon_{it}$ 为随机误差项。
-
-% ── 四、实证结果 ──────────────────────────────────────────────────────────
+% ── 四、实证结果与分析 ────────────────────────────────────────────────────
 \section{实证结果与分析}
 \label{sec:results}
 
 \subsection{描述性统计}
 \label{sec:desc}
 
-表~\ref{tab:desc_stat}~报告了主要变量的描述性统计。
+表~\ref{tab:desc_stat}~报告了主要变量的描述性统计特征。
 
 \begin{table}[htbp]
-    \centering
-    \caption{描述性统计}
-    \label{tab:desc_stat}
-    \begin{threeparttable}
-        \begin{tabular}{lcccccc}
-            \toprule
-            \textbf{变量} & \textbf{N} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{Median} & \textbf{Max} \\
-            \midrule
-            $Y$ & 8,432 & 0.051 & 0.108 & -0.231 & 0.039 & 0.382 \\
-            $X$ & 8,432 & 0.312 & 0.463 & 0.000 & 0.000 & 1.000 \\
-            Size & 8,432 & 22.14 & 1.326 & 19.76 & 21.95 & 25.89 \\
-            Lev & 8,432 & 0.421 & 0.198 & 0.047 & 0.410 & 0.853 \\
-            \bottomrule
-        \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item 注：所有连续变量均经过 1\% 和 99\% 分位数缩尾处理。
-        \end{tablenotes}
-    \end{threeparttable}
+\centering
+\caption{主要变量描述性统计}
+\label{tab:desc_stat}
+\begin{threeparttable}
+\begin{tabular}{lcccccc}
+\toprule
+变量 & 观测值 & 均值 & 标准差 & 最小值 & 中位数 & 最大值 \\
+\midrule
+$Y$ & 12,480 & 0.500 & 0.150 & 0.012 & 0.485 & 0.962 \\
+$Treat \times Post$ & 12,480 & 0.312 & 0.463 & 0.000 & 0.000 & 1.000 \\
+$Size$ & 12,480 & 22.140 & 1.326 & 19.760 & 21.950 & 25.890 \\
+$Lev$ & 12,480 & 0.421 & 0.198 & 0.047 & 0.410 & 0.853 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item 注：所有连续变量均经过 1\% 和 99\% 分位数缩尾处理。
+\end{tablenotes}
+\end{threeparttable}
 \end{table}
 
-\subsection{基准回归}
+\subsection{基准回归结果}
 \label{sec:baseline}
 
-表~\ref{tab:baseline}~报告了基准回归结果。
+表~\ref{tab:baseline}~按照《经济研究》三线表规范报告了基准回归与交错双重差分稳健估计结果。
 
 \begin{table}[htbp]
-    \centering
-    \caption{基准回归结果}
-    \label{tab:baseline}
-    \begin{threeparttable}
-        \begin{tabular}{lccc}
-            \toprule
-            \textbf{} & \textbf{(1)} & \textbf{(2)} & \textbf{(3)} \\
-            \midrule
-            $X$ & 0.023\*** & 0.018\*** & 0.015\** \\
-              & (3.42) & (2.89) & (2.21) \\
-            Size & & -0.002 & -0.003 \\
-              & & (-0.54) & (-0.71) \\
-            \bottomrule
-            \textbf{固定效应} & \textbf{否} & \textbf{否} & \textbf{是} \\
-            \bottomrule
-        \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item 注：括号内为 $t$ 值；\* $p<0.1$，\** $p<0.05$，\*** $p<0.01$。
-            \item 企业层面聚类标准误，*** $p<0.01$, ** $p<0.05$, * $p<0.10$。
-        \end{tablenotes}
-    \end{threeparttable}
+\centering
+\caption{基准回归结果}
+\label{tab:baseline}
+\begin{threeparttable}
+\begin{tabular}{lcccc}
+\toprule
+ & (1) & (2) & (3) & (4) \\
+变量 & 基准 TWFE & 加入控制变量 & 行业$\times$年份 FE & 交错 DID (SA) \\
+\midrule
+$Treat \times Post$ & 0.048*** & 0.042*** & 0.039*** & 0.041*** \\
+ & (0.014) & (0.013) & (0.013) & (0.014) \\
+$Size$ & & 0.015** & 0.012* & 0.014** \\
+ & & (0.006) & (0.007) & (0.006) \\
+\midrule
+控制变量 & 否 & 是 & 是 & 是 \\
+企业固定效应 & 是 & 是 & 是 & 是 \\
+年份固定效应 & 是 & 是 & 否 & 是 \\
+行业$\times$年份固定效应 & 否 & 否 & 是 & 否 \\
+\midrule
+处理前均值 & 0.500 & 0.500 & 0.500 & 0.500 \\
+观测值 & 12,480 & 12,480 & 12,480 & 12,480 \\
+调整后 $R^2$ & 0.412 & 0.438 & 0.461 & --- \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item 注：括号内为企业层面聚类稳健标准误；***、**、* 分别表示在 1\%、5\%、10\% 水平上显著。第 (4) 列汇报 Sun-Abraham (2021) 交错双重差分异质稳健估计量。
+\end{tablenotes}
+\end{threeparttable}
 \end{table}
 
 % ── 五、进一步分析 ────────────────────────────────────────────────────────
-\section{进一步分析}
+\section{机制检验与异质性分析}
 \label{sec:additional}
 
-\subsection{异质性分析}
+\subsection{机制检验}
+\label{sec:mechanism}
+
+为避免将受处理影响的机制变量直接放入主回归带来的内生性偏误，本文采用江艇两步法（直接检验政策对机制变量 $M$ 的因果效应）并结合事前基期特征调节效应开展机制识别。
+
+\subsection{异质性分析与平行趋势检验}
 \label{sec:hetero}
 
-本文从企业类型、地区等维度进行异质性分析，结果报告于表~\ref{tab:hetero}。
+图~\ref{fig:parallel}~展示了动态事件研究法的平行趋势检验结果，事前各期系数均不显著异于零。
 
 \begin{figure}[htbp]
-    \centering
-    \caption{平行趋势检验}
-    \label{fig:parallel}
-    % \includegraphics[width=0.8\textwidth]{parallel_trend.pdf}
-    \begin{minipage}{0.8\textwidth}\footnotesize
-        注：图中横轴为相对时间（0 为政策实施年份），纵轴为 DID 系数，
-        虚线表示 95\% 置信区间。
-    \end{minipage}
+\centering
+\caption{平行趋势与动态处理效应检验}
+\label{fig:parallel}
+% \includegraphics[width=0.8\textwidth]{parallel_trend.pdf}
+\begin{minipage}{0.85\textwidth}\footnotesize
+注：横轴为政策实施相对年份（以 $t=-1$ 为基准期），纵轴为事件研究法估计系数，虚线表示 95\% 置信区间。
+\end{minipage}
 \end{figure}
 
-% ── 六、结论与启示 ────────────────────────────────────────────────────────
-\section{结论与启示}
+% ── 六、结论与政策启示 ────────────────────────────────────────────────────
+\section{结论与政策启示}
 \label{sec:conclusion}
 
-本文以\dots为研究对象，考察了\dots的影响及其机制。
+总结本文核心研究发现、经济显著性含义及对我国相关政策制定的启示，并客观说明研究的适用边界。
 
-本文的主要结论如下：第一，\dots； 第二，\dots。
-
-本文的研究启示在于：第一，\dots；第二，\dots。
-
-\textbf{参考文献：}
+% ── 参考文献 ───────────────────────────────────────────────────────────────
 \bibliography{references}
 
 % ── 附录 ──────────────────────────────────────────────────────────────────
-\newpage
+\clearpage
 \appendix
-\section{附录}
-
-\subsection{稳健性检验}
+\section{稳健性检验附录}
 \label{app:robust}
 
-为保证研究结论的可靠性，本文进行了如下稳健性检验：
-
-（1）\textbf{替换核心变量：}采用\dots作为\dots的替代变量，主要结论保持不变。
-
-（2）\textbf{改变样本范围：}剔除\dots样本后重新回归，结果仍支持本文假说。
-
-（3）\textbf{改变估计方法：}采用 Poisson 回归和 Tobit 模型，结果保持一致。
-
-（4）\textbf{调整控制变量：}参考\citet{xxx}的经典文献，加入\dots等变量，结果稳健。
+本附录汇报安慰剂检验、HonestDiD 事前趋势敏感性分析、Oster 系数稳定性检验与替换核心变量的补充结果。
 
 \end{document}
