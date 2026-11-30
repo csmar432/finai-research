@@ -1293,17 +1293,21 @@ def main() -> None:
         ignore_api_key=args.ignore_api_key,
         data_source_profile=args.data_source_profile,
     )
-    # Honor --exit-zero-on-warnings
-    if args.exit_zero_on_warnings and result.problem_counts.get("api_key", 0) > 0:
-        result.problem_counts["api_key"] = 0  # treat as OK for exit code
-
     if args.json:
         print(result.to_json())
     else:
         print_diagnostic(result, compact=args.compact)
-    # Exit code: 1 if any high-severity problem remains, 0 otherwise
-    high_count = sum(1 for p in result.problems if p.severity == "high")
-    if high_count > 0:
+    # Exit code: 1 if any high-severity problem remains, 0 otherwise.
+    # Honor --exit-zero-on-warnings without mutating the diagnostic report.
+    if args.exit_zero_on_warnings:
+        blocking = [
+            p
+            for p in result.problems
+            if p.severity == "high" and p.category != ProblemCategory.API_KEY
+        ]
+    else:
+        blocking = [p for p in result.problems if p.severity == "high"]
+    if blocking:
         raise SystemExit(1)
 
 

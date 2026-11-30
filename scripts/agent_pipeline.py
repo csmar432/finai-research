@@ -1498,10 +1498,16 @@ class AgentPipeline:
             "passed": passed,
         }
 
-    def _run_writing_pre_gate(self, result: AgentPipelineResult, writing_text: str) -> None:
+    def _run_writing_pre_gate(
+        self,
+        result: AgentPipelineResult,
+        writing_text: str,
+        output_dir: str | Path | None = None,
+    ) -> bool:
         """Run W1-W5 static quality gates before the writing stage is marked complete.
 
         Fail-closed: import/API failures mark the gate as not passed (no silent greenlight).
+        Returns True if all gates passed, False if any gate blocked.
         """
         reports: dict[str, dict] = {}
 
@@ -1554,7 +1560,7 @@ class AgentPipeline:
                     "passed": True,
                     "skipped": True,
                 }
-            elif reports.get("manuscript_quality", {}).get("passed"):
+            else:
                 from scripts.research_framework.negative_result_handler import (
                     assess_result,
                 )
@@ -1574,17 +1580,35 @@ class AgentPipeline:
         try:
             from scripts.core.empirical_package import check_empirical_package
 
-            out_raw = getattr(self.config, "output_dir", None)
-            # Must cover where enhanced_pipeline drops the package, or the
-            # Stage 6 → Stage 7 hand-off silently skips this gate.
-            search_dirs = [
-                Path("output"),
-                Path("output/fin-refinement"),
-                Path("output/fin-experiments"),
-            ]
-            if out_raw:
-                out = Path(str(out_raw))
-                search_dirs = [out, out / "fin-refinement", out / "fin-experiments", *search_dirs]
+            # Must cover where enhanced_pipeline drops the package, plus any
+            # explicit run(output_dir=...) and its parent (e.g. output/fin-manuscript),
+            # or the Stage 6 → Stage 7 hand-off silently skips this gate.
+            raw_dirs: list[Path] = []
+            for cand_out in (output_dir, getattr(self.config, "output_dir", None)):
+                if cand_out:
+                    out = Path(str(cand_out))
+                    raw_dirs.extend([out, out / "fin-refinement", out / "fin-experiments"])
+                    if out.parent != out:
+                        raw_dirs.extend(
+                            [
+                                out.parent,
+                                out.parent / "fin-refinement",
+                                out.parent / "fin-experiments",
+                            ]
+                        )
+            raw_dirs.extend(
+                [
+                    Path("output"),
+                    Path("output/fin-refinement"),
+                    Path("output/fin-experiments"),
+                ]
+            )
+            seen_dirs: set[Path] = set()
+            search_dirs: list[Path] = []
+            for d in raw_dirs:
+                if d not in seen_dirs:
+                    seen_dirs.add(d)
+                    search_dirs.append(d)
             reports["empirical_package"] = check_empirical_package(
                 manuscript=writing_text,
                 search_dirs=search_dirs,
@@ -1618,6 +1642,7 @@ class AgentPipeline:
                 "summary_message": "W1-W5 writing pre-gate blocked",
                 "passed": False,
             }
+        return not blocked
 
     async def _parliament_review(self, paper_content: dict) -> dict:
         """Run AI parliament review before human approval.
@@ -2186,8 +2211,15 @@ class AgentPipeline:
                 if arr:
                     result.auto_review_reports["writing"] = arr
             # ── W1-W5 writing pre-gate: refs / data / negative-result / empirical package ──
+            pre_gate_blocked = False
             if writing_text:
-                self._run_writing_pre_gate(result, writing_text)
+                if not self._run_writing_pre_gate(
+                    result, writing_text, output_dir=kwargs.get("output_dir")
+                ):
+                    pre_gate_blocked = True
+                    result.success = False
+        else:
+            pre_gate_blocked = False
 
         if PipelineStage.REFINEMENT in orchestrator_result.stage_results:
             result.refinement = orchestrator_result.stage_results[PipelineStage.REFINEMENT].output
@@ -2214,7 +2246,12 @@ class AgentPipeline:
             refined = result.refinement if isinstance(result.refinement, dict) else {}
             pdf_outline.setdefault("content", refined)
 
-        if _REPORT_GEN_AVAILABLE and pdf_outline and orchestrator_result.hitl_paused_at is None:
+        if (
+            _REPORT_GEN_AVAILABLE
+            and pdf_outline
+            and orchestrator_result.hitl_paused_at is None
+            and not pre_gate_blocked
+        ):
             import logging as _ap_log
             _ap_log = _ap_log.getLogger("agent_pipeline")
             try:

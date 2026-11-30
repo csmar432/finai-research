@@ -180,11 +180,24 @@ def check_2_version_consistency() -> CheckResult:
 def check_3_numerical_tests_exist() -> CheckResult:
     """Audit claim: 'Tests lack numerical correctness — 0 assert_allclose.'
 
-    We grep tests/ for assert_allclose calls.
+    Scans tests/**/*.py in pure Python (skipping __pycache__) for
+    assert_allclose / assert_almost_equal calls.
     """
-    cmd = ["grep", "-rn", "assert_allclose\\|assert_almost_equal", "tests/"]
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-    matches = [m for m in res.stdout.strip().split("\n") if m and not m.endswith(".pyc")]
+    tests_dir = PROJECT_ROOT / "tests"
+    pattern = re.compile(r"assert_allclose|assert_almost_equal")
+    matches: list[str] = []
+    if tests_dir.is_dir():
+        for py_file in sorted(tests_dir.rglob("*.py")):
+            if "__pycache__" in py_file.parts:
+                continue
+            try:
+                text = py_file.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            rel = py_file.relative_to(PROJECT_ROOT)
+            for lineno, line in enumerate(text.splitlines(), 1):
+                if pattern.search(line):
+                    matches.append(f"{rel}:{lineno}:{line.strip()[:80]}")
     count = len(matches)
     evidence = [f"  assert_allclose/assert_almost_equal calls: {count}"]
     if matches:
@@ -1910,18 +1923,26 @@ CHECKS: list[AuditCheck] = [
 ]  # noqa: E501
 
 
-def main() -> int:
+_NETWORK_CHECK_IDS: frozenset[int] = frozenset({1, 5, 15})
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Defensive guard against audit hallucinations"
     )
     parser.add_argument("--check", help="comma-separated check IDs (default: all)")
     parser.add_argument("--json", action="store_true", help="JSON output")
     parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Skip network-dependent checks (PyPI/badge HTTP probes) for deterministic CI runs",
+    )
+    parser.add_argument(
         "--update-baseline",
         action="store_true",
         help="Update expected state file (for legitimate baseline changes)",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.check:
         ids = {int(x) for x in args.check.split(",")}
@@ -1933,12 +1954,20 @@ def main() -> int:
     for check in selected:
         print(f"\n[Check {check.id}] {check.title}")
         print(f"  {check.description}")
-        try:
-            result = check.run()
-        except Exception as e:
+        if args.offline and check.id in _NETWORK_CHECK_IDS:
             result = CheckResult(
-                passed=False, actual=f"error: {e}", expected="verifiable", evidence=[str(e)]
+                passed=True,
+                actual="skipped (--offline)",
+                expected="skipped in offline mode",
+                evidence=["  skipped network check due to --offline"],
             )
+        else:
+            try:
+                result = check.run()
+            except Exception as e:
+                result = CheckResult(
+                    passed=False, actual=f"error: {e}", expected="verifiable", evidence=[str(e)]
+                )
         status = "✓ PASS" if result.passed else "✗ FAIL"
         print(f"  {status}")
         print(f"  actual:   {result.actual}")
