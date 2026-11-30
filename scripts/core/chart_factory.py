@@ -118,6 +118,10 @@ CB_PALETTE = [
 def _apply_style(plt: Any) -> None:
     try:
         import matplotlib
+
+        from scripts.plot_utils import configure_publication_fonts
+
+        configure_publication_fonts(lang="zh", serif=False, verbose=False)
         for k, v in ACADEMIC_STYLE.items():
             matplotlib.rcParams[k] = v
     except Exception:

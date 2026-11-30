@@ -139,10 +139,15 @@ JOURNAL_PARAMS = {
         "min_font_size": 10.5,
         "min_label_size": 9,
         "min_caption_size": 10.5,
-        "max_width_single": 14.0,   # cm → 约 5.5in
-        "max_width_double": 17.0,   # cm → 约 6.7in
+        "max_width_single": 5.51,   # 14.0 cm → 5.51 in (fixed from cm/in mismatch)
+        "max_width_double": 6.69,   # 17.0 cm → 6.69 in (fixed from cm/in mismatch)
         "min_dpi": 300,
-        "font_family": "SimHei",
+        "font_family": "SimSun",
+        "accepted_cjk_fonts": (
+            "simsun", "songti", "simhei", "heiti", "stheiti", "stsong",
+            "noto serif cjk", "noto sans cjk", "source han", "hiragino",
+            "pingfang", "yahei", "wqy", "fangsong",
+        ),
         "aspect_ratio_min": 0.4,
         "aspect_ratio_max": 3.0,
     },
@@ -295,6 +300,21 @@ class PlotStyleValidator:
             rect = page.rect
             width_inch = rect.width / 72  # PDF points → inches
             height_inch = rect.height / 72
+
+            # Check for Type 3 bitmap fonts (rejected by AER & 《经济研究》)
+            for font_info in page.get_fonts(full=True):
+                font_type = str(font_info[2] if len(font_info) > 2 else "")
+                font_name = str(font_info[3] if len(font_info) > 3 else "")
+                if "type3" in font_type.lower():
+                    self._issues.append(FigureIssue(
+                        severity=IssueSeverity.ERROR,
+                        category="font",
+                        message=f"PDF 嵌入了 Type 3 位图字体 ({font_name or font_type})",
+                        suggestion="设置 matplotlib.rcParams['pdf.fonttype'] = 42 以嵌入 TrueType 矢量字体",
+                        details={"font_type": font_type, "font_name": font_name},
+                    ))
+                    break
+
             doc.close()
 
             self._check_dimensions(width_inch, height_inch, str(path))
@@ -332,7 +352,8 @@ class PlotStyleValidator:
             else:
                 actual_dpi = dpi
 
-            if actual_dpi < self.params["min_dpi"]:
+            # PNG pHYs chunk stores pixels/meter as int (e.g., 300 DPI -> 11811 ppm -> 299.9994 DPI)
+            if round(float(actual_dpi)) < self.params["min_dpi"]:
                 self._issues.append(FigureIssue(
                     severity=IssueSeverity.ERROR,
                     category="dpi",
@@ -475,14 +496,18 @@ class PlotStyleValidator:
 
         # 字体检查
         expected_font = self.params["font_family"].lower()
-        if font_family and expected_font not in font_family.lower():
-            self._issues.append(FigureIssue(
-                severity=IssueSeverity.WARNING,
-                category="font",
-                message=f"字体 '{font_family}' 不是期刊推荐字体 '{self.params['font_family']}'",
-                suggestion=f"使用 {self.params['font_family']} 以符合期刊规范",
-                details={"expected": self.params["font_family"], "actual": font_family},
-            ))
+        accepted_cjk = self.params.get("accepted_cjk_fonts", ())
+        if font_family:
+            fl = font_family.lower()
+            is_accepted = expected_font in fl or any(k in fl for k in accepted_cjk)
+            if not is_accepted:
+                self._issues.append(FigureIssue(
+                    severity=IssueSeverity.WARNING,
+                    category="font",
+                    message=f"字体 '{font_family}' 不是期刊推荐字体 '{self.params['font_family']}'",
+                    suggestion=f"使用 {self.params['font_family']} 以符合期刊规范",
+                    details={"expected": self.params["font_family"], "actual": font_family},
+                ))
 
         # 字号检查
         if font_size is not None and font_size < self.params["min_font_size"]:
@@ -592,6 +617,49 @@ class PlotStyleValidator:
                 logger.error(f"[PlotStyleValidator] 严重错误，停止批量验证: {path}")
                 break
         return results
+
+    def validate_cjk_glyphs(
+        self,
+        font_name: str,
+        sample_text: str = "平行趋势检验回归系数标准误样本量安慰剂",
+    ) -> list[FigureIssue]:
+        """验证指定字体是否覆盖中文常用计量字符，防止豆腐块（□□□）。"""
+        from scripts.plot_utils import check_cjk_glyph_coverage
+
+        ok, missing = check_cjk_glyph_coverage(font_name, sample_text)
+        issues: list[FigureIssue] = []
+        if not ok:
+            issues.append(FigureIssue(
+                severity=IssueSeverity.ERROR,
+                category="font",
+                message=f"字体 '{font_name}' 缺少 {len(missing)} 个中文字形: {''.join(missing[:10])}",
+                suggestion="调用 configure_publication_fonts(lang='zh') 选择完整 CJK 字体",
+                details={"font": font_name, "missing_chars": missing},
+            ))
+        self._issues.extend(issues)
+        return issues
+
+    def validate_grayscale_palette(
+        self,
+        colors: list[str] | tuple[str, ...],
+        min_bg_contrast: float = 3.0,
+    ) -> list[FigureIssue]:
+        """验证配色在白底与黑白印刷下的对比度是否足够清晰。"""
+        from scripts.research_framework.pub_styles import luminance_contrast_ratio
+
+        issues: list[FigureIssue] = []
+        for c in colors:
+            ratio = luminance_contrast_ratio(c, "#FFFFFF")
+            if ratio < min_bg_contrast:
+                issues.append(FigureIssue(
+                    severity=IssueSeverity.WARNING,
+                    category="color",
+                    message=f"颜色 {c} 与白底对比度 {ratio:.2f}:1 低于 {min_bg_contrast:.1f}:1",
+                    suggestion="使用深色调或灰度印刷安全配色，并配合线型/标记区分",
+                    details={"color": c, "contrast_ratio": round(ratio, 2)},
+                ))
+        self._issues.extend(issues)
+        return issues
 
     def has_errors(self) -> bool:
         """是否存在 ERROR 级别问题。"""

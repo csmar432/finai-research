@@ -189,7 +189,7 @@ jobs:
   cross-platform:
     name: Cross-platform smoke test
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:

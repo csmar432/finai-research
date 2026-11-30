@@ -1022,6 +1022,34 @@ config = ChartConfig(
     label_fontsize=10,
     color_palette="colorblind",
     dpi=300,
-    figsize=(7, 5),
+    figsize=(6.5, 4.0),
+    journal_preset="aer",
+    lang="en",
 )
+```
+
+---
+
+## V3 Top-Journal Publication Suite (AER & 《经济研究》)
+
+Use `scripts/research_framework/empirical_figures.py` (also re-exported on `FinancialChartFactory`) with `pub_styles.py` presets (`"aer"`, `"jingji_yanjiu"`, `"jf"`, `"grayscale"`):
+
+- `plot_event_study_pub(...)`: Single or multi-estimator (TWFE / CS / SA / BJS) event study with dual 95%/90% CI, normalized `t=-1` hollow reference marker, post-treatment shading, pre-trend F/p box, and footnote.
+- `plot_placebo_dual_axis(...)`: 《经济研究》 iconic dual-axis placebo figure (coefficient KDE + hollow-circle p-value scatter + `p=0.10` dashed line + true benchmark line).
+- `plot_bacon_decomposition(...)`: Goodman-Bacon (2021) 2×2 DID weight vs estimate scatter.
+- `plot_sensitivity_bounds(...)`: Rambachan-Roth HonestDiD ($\bar{M}$) & Oster (2019) ($\delta$) sensitivity bounds with breakdown marker.
+- `plot_heterogeneity_forest_pub(...)`: Subgroup forest plot with dual CI, `N`, significance stars, and subgroup equality test p-value.
+- `plot_grouped_event_study(...)`: Small-multiples dynamic effects across subgroups/regions with shared y-scale.
+- `plot_spec_curve(...)`: AER/JF specification curve (sorted estimates + specification dot-matrix).
+
+### Offline Interactive HTML Empirical Explorer
+
+Generate a zero-dependency single-file HTML studio to inspect write-gate slots, interactive event studies, gold tables, and journal-compliance badges:
+
+```bash
+python -m scripts.core.empirical_explorer_html \
+    --package output/empirical_package.json \
+    --figures output/figures \
+    --tables output/GOLD_TABLES.md \
+    --out output/empirical_explorer.html
 ```
