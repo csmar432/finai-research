@@ -159,3 +159,14 @@ class TestAuditFunctions:
 class TestModuleLevel:
     def test_module_exists(self):
         assert ag is not None
+
+    def test_check_3_numerical_tests_exist_fast(self):
+        result = ag.check_3_numerical_tests_exist()
+        assert result.passed, result.evidence
+        assert "calls found" in result.actual
+
+    def test_offline_flag_skips_network_and_local_mcp_checks(self, capsys):
+        rc = ag.main(["--offline", "--check", "1,5,15,19"])
+        assert rc == 0
+        out = capsys.readouterr().out
+        assert out.count("skipped (--offline)") == 4

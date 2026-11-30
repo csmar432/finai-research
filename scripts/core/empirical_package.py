@@ -26,7 +26,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
+import sys
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -288,6 +290,10 @@ def empty_package(*, mode: str = "gold", unit: str = "firm") -> dict[str, Any]:
         "policy_type_basis": "",
         "story": {},
         "inference": {},
+        "economic_significance": {},
+        "staggered_estimators": {},
+        "figures": [],
+        "multi_testing": {},
     }
 
 
@@ -312,7 +318,8 @@ def _same_construct(a: str, b: str) -> bool:
                 return True
     strip = r"(增长率|对数|份额|占比|增速|比重|存量|规模|余额|深度|水平|人均|率)$"
     sa, sb = re.sub(strip, "", na), re.sub(strip, "", nb)
-    return bool(sa and sb and len(sa) >= 4 and sa == sb)
+    min_len = 2 if re.search(r"[\u4e00-\u9fff]", sa) else 4
+    return bool(sa and sb and len(sa) >= min_len and sa == sb)
 
 
 def _dropped_slots(pkg: Mapping[str, Any]) -> dict[str, str]:
@@ -450,9 +457,17 @@ def validate_package(pkg: Mapping[str, Any]) -> list[PackageFinding]:
         )
 
     channels = [str(c).strip() for c in (pkg.get("mechanism_channels") or []) if str(c).strip()]
-    lock = {_norm(str(x)) for x in (pkg.get("mechanism_lock") or [])}
+    lock_raw = [str(x).strip() for x in (pkg.get("mechanism_lock") or []) if str(x).strip()]
+    lock = {_norm(x) for x in lock_raw}
     battery_norm = {_norm(x) for x in battery}
-    overlap = [_norm(c) for c in channels if _norm(c) in battery_norm or _norm(c) in lock]
+    overlap = [
+        _norm(c)
+        for c in channels
+        if _norm(c) in battery_norm
+        or _norm(c) in lock
+        or any(_same_construct(c, b) for b in battery)
+        or any(_same_construct(c, lk) for lk in lock_raw)
+    ]
     if overlap:
         findings.append(
             PackageFinding(
@@ -506,6 +521,8 @@ def validate_package(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     if mode == "core":
         findings.extend(_validate_core_story_and_type(pkg))
         findings.extend(_validate_inference(pkg))
+
+    findings.extend(_validate_econ_extensions(pkg, mode=mode, distinct_channels=distinct_channels))
 
     if not str(pkg.get("main_col") or "").strip():
         findings.append(PackageFinding("error", "main_col", "必须点名主栏（哪一列是交卷列）"))
@@ -644,9 +661,9 @@ def _validate_inference(pkg: Mapping[str, Any]) -> list[PackageFinding]:
                     "异质稳健估计量须作为基准表的一列（共主栏），不能只当诊断",
                 )
             )
-    try:
-        clusters = int(inf.get("treated_clusters"))
-    except (TypeError, ValueError):
+    raw_clusters = inf.get("treated_clusters")
+    clusters = _safe_nonneg_int(raw_clusters) if raw_clusters not in (None, "") else None
+    if clusters is None:
         findings.append(
             PackageFinding("error", "treated_clusters", "inference.treated_clusters 须是非负整数")
         )
@@ -688,6 +705,227 @@ def _validate_inference(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     return findings
 
 
+_MHT_METHODS = frozenset({"romano_wolf", "bh_fdr", "by_fdr", "bonferroni", "holm"})
+_STAGGERED_RESULT_KEYS = (
+    "sun_abraham",
+    "bjs_imputation",
+    "stacked_did",
+    "cs",
+    "bjs",
+    "gardner",
+)
+_STAGGERED_KEY_TO_INF = {
+    "sun_abraham": "sun_abraham",
+    "bjs_imputation": "imputation_bjs",
+    "stacked_did": "stacked",
+    "cs": "callaway_santanna",
+    "bjs": "imputation_bjs",
+    "gardner": "gardner_2s",
+}
+
+
+def _safe_finite_float(val: Any) -> float | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return None
+    return num if math.isfinite(num) else None
+
+
+def _validate_econ_extensions(
+    pkg: Mapping[str, Any],
+    *,
+    mode: str,
+    distinct_channels: list[str],
+) -> list[PackageFinding]:
+    """Validate economic_significance, staggered_estimators, figures, and multi_testing.
+
+    All four blocks are optional for legacy packages (soft-skip / advisory warning)
+    and fail-closed on malformed or non-finite values when provided.
+    """
+    findings: list[PackageFinding] = []
+
+    # 1. Economic significance (SD impact, % of pre-treatment/sample mean, MDE)
+    econ = pkg.get("economic_significance")
+    if isinstance(econ, Mapping) and econ:
+        metric_keys = ("sd_impact", "pct_of_pre_mean", "pct_of_sample_mean", "mde_80")
+        has_any = False
+        for key in metric_keys:
+            if key not in econ or econ[key] is None:
+                continue
+            has_any = True
+            if _safe_finite_float(econ[key]) is None:
+                findings.append(
+                    PackageFinding(
+                        "error",
+                        "economic_significance",
+                        f"economic_significance.{key} 必须是有限数值，不能是 {econ[key]!r}",
+                    )
+                )
+        if not has_any:
+            findings.append(
+                PackageFinding(
+                    "warning",
+                    "economic_significance",
+                    "economic_significance 块缺少 sd_impact / pct_of_pre_mean / mde_80 等经济显著性指标",
+                )
+            )
+    elif econ is not None and not isinstance(econ, Mapping):
+        findings.append(
+            PackageFinding("error", "economic_significance", "economic_significance 必须是对象")
+        )
+    elif mode == "core":
+        findings.append(
+            PackageFinding(
+                "warning",
+                "economic_significance_missing",
+                "未记录 economic_significance（建议补充标准差效应、均值占比与 80% 功效 MDE）",
+            )
+        )
+
+    # 2. Staggered estimators (Sun-Abraham / BJS / Stacked / CS / Gardner)
+    stag = pkg.get("staggered_estimators")
+    if isinstance(stag, Mapping) and stag:
+        main_coef = _safe_finite_float(pkg.get("main_coef"))
+        for est_name, entry in stag.items():
+            if not isinstance(entry, Mapping):
+                findings.append(
+                    PackageFinding(
+                        "error",
+                        "staggered_estimators",
+                        f"staggered_estimators.{est_name} 必须是含 coef/se/pval 的对象",
+                    )
+                )
+                continue
+            coef = _safe_finite_float(entry.get("coef"))
+            se = _safe_finite_float(entry.get("se"))
+            pval = _safe_finite_float(entry.get("pval"))
+            if coef is None or se is None or se < 0:
+                findings.append(
+                    PackageFinding(
+                        "error",
+                        "staggered_estimators",
+                        f"staggered_estimators.{est_name} 的 coef/se 须为有限数值且 se>=0",
+                    )
+                )
+            if pval is None or pval < 0.0 or pval > 1.0:
+                findings.append(
+                    PackageFinding(
+                        "error",
+                        "staggered_estimators",
+                        f"staggered_estimators.{est_name}.pval 须在 [0, 1] 内且为有限数值",
+                    )
+                )
+            if (
+                coef is not None
+                and main_coef is not None
+                and abs(main_coef) > 1e-12
+                and abs(coef) > 1e-12
+                and (coef * main_coef < 0)
+            ):
+                findings.append(
+                    PackageFinding(
+                        "warning",
+                        "staggered_sign_flip",
+                        f"异质稳健估计量 {est_name} 系数 ({coef:.4f}) 与主栏 ({main_coef:.4f}) 异号，请核查交错权重偏误",
+                    )
+                )
+    elif stag is not None and not isinstance(stag, Mapping):
+        findings.append(
+            PackageFinding("error", "staggered_estimators", "staggered_estimators 必须是对象")
+        )
+
+    # 3. Publication figures manifest (optional; soft-skip when absent/empty)
+    figs = pkg.get("figures")
+    if isinstance(figs, list) and figs:
+        for idx, item in enumerate(figs):
+            if not isinstance(item, Mapping):
+                findings.append(
+                    PackageFinding("error", "figures", f"figures[{idx}] 必须是对象")
+                )
+                continue
+            if not str(item.get("path") or item.get("name") or "").strip():
+                findings.append(
+                    PackageFinding("error", "figures", f"figures[{idx}] 缺少 path 或 name")
+                )
+            val_errs = _safe_nonneg_int(item.get("validator_errors"))
+            if val_errs is None:
+                findings.append(
+                    PackageFinding(
+                        "error",
+                        "figures",
+                        f"figures[{idx}].validator_errors 须是非负整数",
+                    )
+                )
+            elif val_errs > 0:
+                findings.append(
+                    PackageFinding(
+                        "error",
+                        "figures_invalid",
+                        f"图表 {item.get('name') or item.get('path')} 未通过排版验证（{val_errs} 项错误）",
+                    )
+                )
+    elif figs is not None and not isinstance(figs, (list, Mapping)):
+        findings.append(PackageFinding("error", "figures", "figures 必须是列表或清单对象"))
+
+    # 4. Multiple-hypothesis testing (BH-FDR / Romano-Wolf FWER)
+    mht = pkg.get("multi_testing")
+    if isinstance(mht, Mapping) and mht:
+        method = str(mht.get("method") or "").strip().lower()
+        if method not in _MHT_METHODS:
+            findings.append(
+                PackageFinding(
+                    "error",
+                    "multi_testing",
+                    f"multi_testing.method 必须是 {sorted(_MHT_METHODS)} 之一",
+                )
+            )
+        adj = mht.get("adjusted_pvals")
+        if isinstance(adj, Mapping):
+            for ch, p_raw in adj.items():
+                p_val = _safe_finite_float(p_raw)
+                if p_val is None or p_val < 0.0 or p_val > 1.0:
+                    findings.append(
+                        PackageFinding(
+                            "error",
+                            "multi_testing",
+                            f"multi_testing.adjusted_pvals[{ch!r}] 须在 [0, 1] 内且为有限数值",
+                        )
+                    )
+        elif adj is not None:
+            findings.append(
+                PackageFinding("error", "multi_testing", "multi_testing.adjusted_pvals 必须是对象")
+            )
+    elif mht is not None and not isinstance(mht, Mapping):
+        findings.append(PackageFinding("error", "multi_testing", "multi_testing 必须是对象"))
+    elif mode == "core" and len(distinct_channels) >= 2:
+        findings.append(
+            PackageFinding(
+                "warning",
+                "multi_testing_unadjusted",
+                "多渠道机制/异质性检验建议补充 BH-FDR 或 Romano-Wolf 多重假设检验校正（multi_testing）",
+            )
+        )
+
+    return findings
+
+
+def _safe_nonneg_int(val: Any) -> int | None:
+    if val is None or val == "":
+        return 0
+    if isinstance(val, bool):
+        return None
+    if isinstance(val, float) and (not math.isfinite(val) or not val.is_integer()):
+        return None
+    try:
+        n = int(val)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if n >= 0 else None
+
+
 def write_gate(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     """Five-way conjunction. Passing one door is not enough."""
     findings = validate_package(pkg)
@@ -696,13 +934,23 @@ def write_gate(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     main_p = pkg.get("main_p")
     if main_p is None:
         findings.append(PackageFinding("error", "main_p", "交主结果必须记录 main_p"))
+    elif isinstance(main_p, bool):
+        findings.append(PackageFinding("error", "main_p", "main_p 无法转为浮点数"))
     else:
         try:
             pval = float(main_p)
         except (TypeError, ValueError):
             findings.append(PackageFinding("error", "main_p", "main_p 无法转为浮点数"))
         else:
-            if pval > 0.10 and not null_effect:
+            if not math.isfinite(pval) or pval < 0.0 or pval > 1.0:
+                findings.append(
+                    PackageFinding(
+                        "error",
+                        "main_p",
+                        f"main_p={pval} 必须在 [0, 1] 区间内且为有限数值",
+                    )
+                )
+            elif pval > 0.10 and not null_effect:
                 findings.append(
                     PackageFinding(
                         "error",
@@ -714,11 +962,19 @@ def write_gate(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     fig = pkg.get("figure_gate") if isinstance(pkg.get("figure_gate"), Mapping) else {}
     dropped = _dropped_slots(pkg)
     if mode == "core" and not null_effect:
-        post_n = int(fig.get("event_post_n") or 0)
-        cross0 = int(fig.get("event_post_cross0_n") or 0)
+        post_n = _safe_nonneg_int(fig.get("event_post_n"))
+        cross0 = _safe_nonneg_int(fig.get("event_post_cross0_n"))
         outside = fig.get("placebo_true_outside_mass")
         event0_job = str(fig.get("event0_job") or "").strip()
-        if post_n <= 0:
+        if post_n is None or cross0 is None:
+            findings.append(
+                PackageFinding(
+                    "error",
+                    "figure_gate",
+                    "figure_gate.event_post_n 与 event_post_cross0_n 须是非负整数",
+                )
+            )
+        elif post_n <= 0:
             findings.append(
                 PackageFinding(
                     "error",
@@ -781,7 +1037,9 @@ def audit_manuscript(text: str, pkg: Mapping[str, Any] | None = None) -> list[Pa
         if marker in body:
             bib = body[body.find(marker) :]
             break
-    if _DOI_IN_BIB.search(bib) and ("参考文献" in body or "References" in body):
+    if _DOI_IN_BIB.search(bib) and any(
+        m in body for m in ("参考文献", "References", "Bibliography")
+    ):
         findings.append(
             PackageFinding(
                 "error",
@@ -839,9 +1097,9 @@ def audit_manuscript(text: str, pkg: Mapping[str, Any] | None = None) -> list[Pa
                 )
     if _STILL_HOLDS.search(body) and pkg is not None:
         fig = pkg.get("figure_gate") if isinstance(pkg.get("figure_gate"), Mapping) else {}
-        cross0 = int(fig.get("event_post_cross0_n") or 0)
+        cross0 = _safe_nonneg_int(fig.get("event_post_cross0_n"))
         outside = fig.get("placebo_true_outside_mass")
-        if cross0 > 0 or outside is False:
+        if cross0 is None or cross0 > 0 or outside is False:
             findings.append(
                 PackageFinding(
                     "error",
@@ -1009,6 +1267,9 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
         if main is not None:
             pkg["main_col"] = main.label
             pkg["main_p"] = main.pval
+            pkg["main_coef"] = main.coef
+            if getattr(main, "econ_sig", None) is not None:
+                pkg["economic_significance"] = main.econ_sig.to_dict()
         channels = [m.channel for m in getattr(tables, "mechanism", []) or []]
         if channels:
             pkg["mechanism_channels"] = channels
@@ -1029,6 +1290,64 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
             if pkg["main_p"] is not None:
                 break
 
+    # ── staggered estimators + inference block from modern_did_results ──
+    if isinstance(results, Mapping):
+        staggered_map: dict[str, dict[str, Any]] = {}
+        first_staggered_inf = ""
+        for est_key in _STAGGERED_RESULT_KEYS:
+            val = results.get(est_key)
+            if not isinstance(val, Mapping):
+                continue
+            c_v = _safe_finite_float(val.get("coef"))
+            s_v = _safe_finite_float(val.get("se"))
+            p_v = _safe_finite_float(val.get("pval"))
+            if c_v is not None and s_v is not None and p_v is not None:
+                staggered_map[est_key] = {
+                    "coef": c_v,
+                    "se": s_v,
+                    "pval": p_v,
+                    "n_obs": int(val.get("n_obs", 0) or 0),
+                }
+                if not first_staggered_inf:
+                    first_staggered_inf = _STAGGERED_KEY_TO_INF.get(est_key, "")
+        if staggered_map:
+            pkg["staggered_estimators"] = staggered_map
+
+        inf_block: dict[str, Any] = {}
+        if first_staggered_inf:
+            inf_block["staggered"] = True
+            inf_block["staggered_estimator"] = first_staggered_inf
+            inf_block["in_baseline_table"] = True
+        main_clusters = (
+            getattr(tables.main_column, "n_clusters", None)
+            if tables is not None and tables.main_column is not None
+            else None
+        )
+        if main_clusters is not None:
+            inf_block["treated_clusters"] = int(main_clusters)
+        if "wild_bootstrap" in results:
+            inf_block["few_cluster"] = "wild_cluster_bootstrap"
+        elif main_clusters is not None and int(main_clusters) >= 50:
+            inf_block["few_cluster"] = "none"
+        if "honest_did_sensitivity" in results or "honest_did" in results:
+            inf_block["pretrend_sensitivity"] = "honest_did"
+        elif "joint_event_study" in results:
+            inf_block["pretrend_sensitivity"] = "pretrend_power"
+        elif "parallel_trends_test" in results or "parallel_trends" in results:
+            inf_block["pretrend_sensitivity"] = "event_joint_test"
+        if inf_block:
+            pkg["inference"].update(inf_block)
+
+    # ── optional figures manifest & multiple-testing metadata ───────────
+    fig_manifest = getattr(ctx, "figure_manifest", None)
+    if isinstance(fig_manifest, list):
+        pkg["figures"] = fig_manifest
+    elif isinstance(fig_manifest, Mapping) and isinstance(fig_manifest.get("figures"), list):
+        pkg["figures"] = list(fig_manifest["figures"])
+    mht_ctx = getattr(ctx, "multi_testing", None)
+    if isinstance(mht_ctx, Mapping) and mht_ctx:
+        pkg["multi_testing"] = dict(mht_ctx)
+
     # ── slots the robustness runner can fill ────────────────────────────
     if tests:
         pkg["slots"]["robust_matrix"] = f"稳健性矩阵（{len(tests)} 项）"
@@ -1045,7 +1364,30 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
     # ── figure gate, measured rather than asserted ──────────────────────
     placebo = _find_test(tests, "placebo")
     placebo_p = getattr(placebo, "did_pval", None) if placebo is not None else None
-    event_rows = results.get("event_study_data") if isinstance(results, Mapping) else None
+    event_rows: list[Any] | None = None
+    if isinstance(results, Mapping):
+        jes = results.get("joint_event_study")
+        if isinstance(jes, Mapping) and isinstance(jes.get("horizons"), list) and jes["horizons"]:
+            event_rows = [
+                {
+                    "horizon": h,
+                    "coef": c,
+                    "se": s,
+                    "ci_lower": lo,
+                    "ci_upper": hi,
+                    "pval": pv,
+                }
+                for h, c, s, lo, hi, pv in zip(
+                    jes.get("horizons", []),
+                    jes.get("coefs", []),
+                    jes.get("ses", []),
+                    jes.get("ci_lower", []),
+                    jes.get("ci_upper", []),
+                    jes.get("pvals", []),
+                )
+            ]
+        elif isinstance(results.get("event_study_data"), list):
+            event_rows = results.get("event_study_data")
     if isinstance(event_rows, list) or placebo_p is not None:
         from scripts.research_framework.gold_tables import figure_gate_from_event_study
 
@@ -1084,7 +1426,11 @@ def _cli(argv: list[str] | None = None) -> int:
 
     manuscript = ""
     if args.manuscript:
-        manuscript = Path(args.manuscript).read_text(encoding="utf-8")
+        m_path = Path(args.manuscript)
+        if not m_path.is_file():
+            print(f"ERROR: manuscript file not found: {m_path}", file=sys.stderr)
+            return 2
+        manuscript = m_path.read_text(encoding="utf-8")
     report = check_empirical_package(package_path=args.package, manuscript=manuscript or None)
     print(report.summary_message)
     for finding in report.findings:

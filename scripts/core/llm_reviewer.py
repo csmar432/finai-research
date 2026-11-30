@@ -95,47 +95,97 @@ VENUE_CONFIGS: dict[str, dict[str, Any]] = {
         "focus": "empirical evidence, scientific rigor",
         "language": "en",
     },
-    # ── Finance ──────────────────────────────────────────────────────────────
+    # ── Top Economics & Finance Journals ─────────────────────────────────────
+    "AER": {
+        "name": "American Economic Review",
+        "threshold_accept": 7.5,
+        "threshold_borderline": 5.5,
+        "domain": "Economics",
+        "focus": "causal identification, economic magnitude, mechanism rigor, falsification, AEA data/code transparency",
+        "language": "en",
+        "rubric": "econ_en",
+    },
+    "QJE": {
+        "name": "Quarterly Journal of Economics",
+        "threshold_accept": 7.5,
+        "threshold_borderline": 5.5,
+        "domain": "Economics",
+        "focus": "first-order economic question, sharp causal identification, economic magnitude, mechanism clarity",
+        "language": "en",
+        "rubric": "econ_en",
+    },
+    "JPE": {
+        "name": "Journal of Political Economy",
+        "threshold_accept": 7.5,
+        "threshold_borderline": 5.5,
+        "domain": "Economics",
+        "focus": "economic theory-empirics integration, identification rigor, welfare/magnitude analysis",
+        "language": "en",
+        "rubric": "econ_en",
+    },
+    "Econometrica": {
+        "name": "Econometrica",
+        "threshold_accept": 7.5,
+        "threshold_borderline": 5.5,
+        "domain": "Econometrics and Economic Theory",
+        "focus": "formal identification, econometric theory rigor, finite-sample inference, empirical validation",
+        "language": "en",
+        "rubric": "econ_en",
+    },
+    "JF": {
+        "name": "Journal of Finance",
+        "threshold_accept": 7.5,
+        "threshold_borderline": 5.5,
+        "domain": "Finance",
+        "focus": "asset pricing or corporate finance contribution, causal identification, economic significance, robustness",
+        "language": "en",
+        "rubric": "econ_en",
+    },
     "JFE": {
         "name": "Journal of Financial Economics",
         "threshold_accept": 7.0,
         "threshold_borderline": 5.0,
         "domain": "Finance",
-        "focus": "economic intuition, identification strategy, robustness",
+        "focus": "economic intuition, identification strategy, economic magnitude, robustness",
         "language": "en",
+        "rubric": "econ_en",
     },
     "RFS": {
         "name": "Review of Financial Studies",
         "threshold_accept": 7.0,
         "threshold_borderline": 5.0,
         "domain": "Finance",
-        "focus": "theoretical contribution, identification, sample quality",
+        "focus": "theoretical contribution, identification, sample quality, mechanism tests",
         "language": "en",
+        "rubric": "econ_en",
     },
-    # ── Chinese / Chinese Economics ──────────────────────────────────────────
+    # ── Chinese Economics & Finance Journals ─────────────────────────────────
     "经济研究": {
         "name": "经济研究",
         "threshold_accept": 7.0,
         "threshold_borderline": 5.0,
         "domain": "经济学",
-        "focus": "理论创新、识别策略、稳健性",
+        "focus": "中国问题与理论创新、因果识别策略、经济显著性、机制检验与稳健性",
         "language": "zh",
+        "rubric": "econ_zh",
     },
     "管理世界": {
         "name": "管理世界",
         "threshold_accept": 7.0,
         "threshold_borderline": 5.0,
         "domain": "管理学",
-        "focus": "理论贡献、实践意义、方法规范",
+        "focus": "理论贡献、政策与实践意义、识别规范、机制与稳健性",
         "language": "zh",
+        "rubric": "econ_zh",
     },
     "金融研究": {
         "name": "金融研究",
         "threshold_accept": 7.0,
         "threshold_borderline": 5.0,
         "domain": "金融学",
-        "focus": "实证规范、金融学贡献、稳健性检验",
+        "focus": "实证规范、金融学边际贡献、内生性处理、机制与稳健性检验",
         "language": "zh",
+        "rubric": "econ_zh",
     },
     # ── Generic fallback ─────────────────────────────────────────────────────
     "ML": {
@@ -250,6 +300,118 @@ _REVIEWER_PROMPT_ZH = """你是{venue_name}的程序委员会审稿人，审阅�
 }}
 """
 
+_REVIEWER_PROMPT_ECON_EN = """You are an anonymous referee for {venue_name} evaluating manuscript #{paper_number}.
+
+TASK: Write a rigorous, constructive, top-journal economics/finance referee report.
+
+MANUSCRIPT TO REVIEW:
+---
+{paper_content}
+---
+
+ECONOMICS & FINANCE REFEREE RUBRIC (rate each dimension 1-10):
+1. Methodology Rigor (1-10) — Identification & Threats:
+   - Is the causal identification strategy (DID / staggered DID, IV, RDD, structural model) credible?
+   - Are key identifying assumptions tested (joint pre-trend F-test, pre-trend power / HonestDiD sensitivity, IV exclusion restriction and first-stage F-stat, RDD density/bandwidth checks, Oster coefficient stability)?
+   - Are standard errors clustered at the appropriate level (with wild cluster bootstrap or randomization inference when treated clusters are few)?
+2. Novelty / Contribution (1-10) — Marginal Economic Contribution:
+   - Does the paper answer a first-order question in {domain} and clearly advance prior literature?
+   - Are claims strictly bounded by what the empirical design identifies?
+3. Clarity & Presentation (1-10) — Economic Magnitude vs. Statistical Significance:
+   - Beyond p-values, does the paper interpret economic magnitude (% of pre-treatment mean, 1-SD impact, welfare/MDE)?
+   - Are mechanism tests and heterogeneity analyses theoretically grounded, free of post-treatment bad controls (e.g., two-step T->M or baseline moderation rather than endogenous M in Y), and adjusted for multiple hypothesis testing (Romano-Wolf / FDR) where appropriate?
+4. Reproducibility (1-10) — Replication & Data Transparency:
+   - Does the manuscript meet AEA Data & Code Availability standards: clear data provenance, sample construction/attrition flow, variable definitions, software/seed documentation, and replication package readiness?
+5. Significance / Impact (1-10) — Robustness, Falsification & Policy/Field Impact:
+   - Are falsification and robustness exercises thorough (in-time/in-space placebo tests, heterogeneity-robust staggered DID estimators such as Sun-Abraham / Callaway-Sant'Anna / BJS imputation / stacked DID, alternative outcomes and sample windows)?
+   - How important are the findings for {domain} scholarship and policy?
+6. Overall (1-10): Your overall editorial assessment for {venue_name}.
+
+EDITORIAL RECOMMENDATION SCALE:
+- 9-10: Strong Accept (clear top-journal publication, minor editorial polish only)
+- 7-8: Accept (solid top-journal contribution, ready or minor revision)
+- 5-6: Borderline (promising, requires major revision / Revise and Resubmit)
+- 3-4: Reject (serious identification, magnitude, or contribution flaws)
+- 1-2: Strong Reject (fundamentally flawed identification or unsupported claims)
+
+IMPORTANT REFEREE STANDARDS FOR {venue_name} ({focus}):
+- Distinguish sharply between causal identification and mere correlation.
+- Penalize: unaddressed pre-trends, negative-weight TWFE in staggered settings without heterogeneity-robust estimators, unclustered SEs, bad-control mediation, missing economic magnitude, selective reporting, or opaque data construction.
+
+OUTPUT FORMAT: Return ONLY a valid JSON object (no markdown, no explanation outside JSON):
+{{
+  "scores": {{
+    "methodology_rigor": {{"score": 7.0, "confidence": 0.85, "reasoning": "1-2 sentences on identification & threats"}},
+    "novelty": {{"score": 6.5, "confidence": 0.80, "reasoning": "1-2 sentences on economic contribution"}},
+    "clarity": {{"score": 7.5, "confidence": 0.90, "reasoning": "1-2 sentences on economic magnitude, mechanisms & exposition"}},
+    "reproducibility": {{"score": 6.5, "confidence": 0.80, "reasoning": "1-2 sentences on data provenance & AEA replication readiness"}},
+    "significance": {{"score": 7.0, "confidence": 0.82, "reasoning": "1-2 sentences on robustness, falsification & impact"}},
+    "overall": {{"score": 7.0, "confidence": 0.88, "reasoning": "1-2 sentences overall editorial judgment"}}
+  }},
+  "overall_recommendation": "Accept",
+  "summary": "3-5 sentence referee summary covering research question, identification, main magnitude, and key reservation",
+  "strengths": ["strength 1", "strength 2", "strength 3"],
+  "weaknesses": ["major comment 1", "major comment 2", "minor comment 1"],
+  "detailed_feedback": "Structured referee report: (1) Identification & Threats, (2) Economic Magnitude & Inference, (3) Mechanism & Heterogeneity Rigor, (4) Robustness & Falsification, (5) Data & Replication Transparency.",
+  "confidence": 0.85,
+  "metadata": {{"venue": "{venue_name}", "paper_number": {paper_number}, "rubric": "econ_en"}}
+}}
+"""
+
+_REVIEWER_PROMPT_ECON_ZH = """你是《{venue_name}》的匿名审稿专家，正在审阅第 {paper_number} 号匿名投稿。
+
+任务：按照国内经济学与金融学顶级期刊标准，撰写严谨、客观、建设性的匿名审稿意见。
+
+待审稿件内容：
+---
+{paper_content}
+---
+
+经济学/金融学匿名审稿评分维度（1-10分）：
+1. 方法论严谨性 (1-10) —— 识别策略与内生性威胁：
+   - 因果识别策略是否可信（双重差分/交错DID的平行趋势联合检验与事前趋势敏感性分析、工具变量的排他性约束与弱工具变量 F 检验、断点回归操纵检验、遗漏变量偏误与 Oster 系数稳定性检验）？
+   - 标准误是否在合理层级聚类（如企业或城市层面；当处理组聚类数较少时是否采用野靴带 Wild Cluster Bootstrap 或随机化推断）？
+2. 创新性与贡献 (1-10) —— 理论创新与边际贡献：
+   - 选题是否紧扣{domain}领域重要理论或中国现实问题？边际贡献是否清晰界定？结论表述是否严守实证结果边界？
+3. 表达清晰度 (1-10) —— 经济显著性、机制与异质性严谨性：
+   - 除统计显著性外，是否充分讨论经济幅度（占处理前均值百分比、标准差变动影响、最小可检测效应 MDE）？
+   - 机制检验是否避免将受处理影响的机制变量直接放入主回归造成的“坏控制”偏误（如优先采用江艇两步法 T->M 或事前基期调节效应），机制渠道是否独立于控制变量？异质性分组是否有理论依据并注意多重假设检验（Romano-Wolf / FDR）？
+4. 可复现性 (1-10) —— 数据透明度与复现规范：
+   - 数据来源（如 CSMAR、Wind、统计年鉴等）、样本筛选与剔除流程、核心变量构造与缩尾处理是否透明？是否具备完整的复现包与随机种子说明？
+5. 学术意义与影响 (1-10) —— 稳健性、证伪检验与政策启示：
+   - 稳健性与证伪检验是否扎实（时间/空间/随机置换安慰剂检验、交错DID异质稳健估计量如 Sun-Abraham / Callaway-Sant'Anna / BJS 插补法 / Stacked DID、替换核心变量与样本窗口）？
+6. 综合评分 (1-10)：结合《{venue_name}》定位（{focus}）给出的总体评价。
+
+审稿结论建议等级：
+- 9-10: 强烈接收（可直接录用或仅需文字微调）
+- 7-8: 接收（达到期刊录用标准，小修后可发表）
+- 5-6: 边缘（选题有价值但存在识别/机制/稳健性短板，建议大修或修改后再审）
+- 3-4: 拒绝（存在严重识别缺陷、机制逻辑断裂或边际贡献不足）
+- 1-2: 强烈拒绝（存在根本性方法错误或结论缺乏证据支撑）
+
+重要审稿纪律：
+- 严格区分因果识别与相关关系；重点核查平行趋势、交错DID负权重、坏控制中介检验、遗漏经济显著性以及数据口径不透明等问题。
+
+输出格式（仅返回合法 JSON，不要附加 Markdown 代码块或任何额外说明）：
+{{
+  "scores": {{
+    "methodology_rigor": {{"score": 7.0, "confidence": 0.85, "reasoning": "1-2句话评述识别策略、内生性威胁与标准误推断"}},
+    "novelty": {{"score": 6.5, "confidence": 0.80, "reasoning": "1-2句话评述边际贡献与理论价值"}},
+    "clarity": {{"score": 7.5, "confidence": 0.90, "reasoning": "1-2句话评述经济显著性、机制检验与行文规范"}},
+    "reproducibility": {{"score": 6.5, "confidence": 0.80, "reasoning": "1-2句话评述数据来源、样本流程与可复现性"}},
+    "significance": {{"score": 7.0, "confidence": 0.82, "reasoning": "1-2句话评述稳健性、证伪检验与政策启示"}},
+    "overall": {{"score": 7.0, "confidence": 0.88, "reasoning": "1-2句话综合审稿结论"}}
+  }},
+  "overall_recommendation": "接收",
+  "summary": "3-5句话概括本文研究问题、识别策略、主要发现及核心修改建议",
+  "strengths": ["主要优点1", "主要优点2", "主要优点3"],
+  "weaknesses": ["主要修改意见1", "主要修改意见2", "次要意见1"],
+  "detailed_feedback": "分点撰写匿名审稿意见：（一）识别策略与内生性威胁；（二）经济显著性与统计推断；（三）机制检验与异质性分析；（四）稳健性与证伪检验；（五）数据透明度与规范性。",
+  "confidence": 0.85,
+  "metadata": {{"venue": "{venue_name}", "paper_number": {paper_number}, "language": "zh", "rubric": "econ_zh"}}
+}}
+"""
+
 # ─── Data Classes ─────────────────────────────────────────────────────────────
 
 
@@ -296,8 +458,10 @@ class ReviewResult:
     VALID_RECOMMENDATIONS = {
         "Strong Accept", "Accept", "Borderline", "Weak Accept",
         "Reject", "Strong Reject",
+        "Revise and Resubmit", "Major Revision", "Minor Revision",
         # Chinese equivalents
         "强烈接收", "接收", "边缘", "弱接收", "拒绝", "强烈拒绝",
+        "修改后再审", "大修", "小修", "退修",
     }
     SCORE_MIN = 1.0
     SCORE_MAX = 10.0
@@ -957,6 +1121,58 @@ class LLMReviewer:
 
     # ── Core review ───────────────────────────────────────────────────────────
 
+    def build_prompt(
+        self,
+        paper_content: str,
+        venue: str | None = None,
+        language: str | None = None,
+        paper_number: int = 1,
+    ) -> tuple[str, str]:
+        """Build the venue-appropriate reviewer prompt and return (prompt, language)."""
+        venue = venue or self.default_venue
+        venue_cfg = VENUE_CONFIGS.get(venue, VENUE_CONFIGS["ML"])
+        resolved_lang = language or venue_cfg.get("language", "en")
+        rubric = venue_cfg.get("rubric")
+        truncated = paper_content[:12000]  # Truncate to avoid token limits
+
+        if rubric == "econ_zh" or (rubric == "econ_en" and resolved_lang == "zh"):
+            prompt = _REVIEWER_PROMPT_ECON_ZH.format(
+                venue_name=venue_cfg["name"],
+                domain=venue_cfg["domain"],
+                focus=venue_cfg["focus"],
+                paper_number=paper_number,
+                paper_content=truncated,
+            )
+            return prompt, "zh"
+
+        if rubric == "econ_en":
+            prompt = _REVIEWER_PROMPT_ECON_EN.format(
+                venue_name=venue_cfg["name"],
+                domain=venue_cfg["domain"],
+                focus=venue_cfg["focus"],
+                paper_number=paper_number,
+                paper_content=truncated,
+            )
+            return prompt, resolved_lang
+
+        if resolved_lang == "zh":
+            prompt = _REVIEWER_PROMPT_ZH.format(
+                venue_name=venue_cfg["name"],
+                domain=venue_cfg["domain"],
+                paper_number=paper_number,
+                paper_content=truncated,
+            )
+            return prompt, "zh"
+
+        prompt = _REVIEWER_PROMPT_EN.format(
+            venue_name=venue_cfg["name"],
+            domain=venue_cfg["domain"],
+            focus=venue_cfg["focus"],
+            paper_number=paper_number,
+            paper_content=truncated,
+        )
+        return prompt, resolved_lang
+
     def review(
         self,
         paper_content: str,
@@ -973,7 +1189,7 @@ class LLMReviewer:
         paper_content : str
             Full text content of the paper.
         venue : str, optional
-            Venue identifier (e.g. "CVPR", "JFE", "经济研究"). Defaults to default_venue.
+            Venue identifier (e.g. "AER", "QJE", "JFE", "经济研究", "CVPR"). Defaults to default_venue.
         language : str, optional
             "en" or "zh". Auto-detected from venue if None.
         paper_number : int
@@ -987,8 +1203,6 @@ class LLMReviewer:
             Structured review with per-dimension scores and recommendation.
         """
         venue = venue or self.default_venue
-        venue_cfg = VENUE_CONFIGS.get(venue, VENUE_CONFIGS["ML"])
-        language = language or venue_cfg.get("language", "en")
 
         # Check cache
         if use_cache and self.enable_cache:
@@ -997,25 +1211,16 @@ class LLMReviewer:
                 logger.debug(f"Review cache hit for venue={venue}")
                 return cached
 
-        # Build prompt
-        if language == "zh":
-            prompt = _REVIEWER_PROMPT_ZH.format(
-                venue_name=venue_cfg["name"],
-                domain=venue_cfg["domain"],
-                paper_number=paper_number,
-                paper_content=paper_content[:12000],  # Truncate to avoid token limits
-            )
-        else:
-            prompt = _REVIEWER_PROMPT_EN.format(
-                venue_name=venue_cfg["name"],
-                domain=venue_cfg["domain"],
-                focus=venue_cfg["focus"],
-                paper_number=paper_number,
-                paper_content=paper_content[:12000],
-            )
+        # Build prompt (routes economics/finance venues to dedicated referee rubrics)
+        prompt, resolved_language = self.build_prompt(
+            paper_content=paper_content,
+            venue=venue,
+            language=language,
+            paper_number=paper_number,
+        )
 
         # Call LLM
-        raw_response = self._call_llm(prompt, model=self.judge_model, language=language)
+        raw_response = self._call_llm(prompt, model=self.judge_model, language=resolved_language)
 
         # Parse result
         result = ReviewResult.from_llm_response(raw_response)

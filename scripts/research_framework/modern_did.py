@@ -86,7 +86,7 @@ import logging
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
@@ -1006,6 +1006,34 @@ def _honest_did_old_unused(
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _cr1_ols(
+    y: np.ndarray,
+    X: np.ndarray,
+    cluster_codes: np.ndarray,
+    n_clusters: int,
+    n_absorbed_fe: int = 0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Fast OLS with CR1 cluster-robust covariance matrix and absorbed-FE DoF."""
+    n_obs, k_reg = X.shape
+    xtx_inv = np.linalg.pinv(X.T @ X)
+    beta = xtx_inv @ (X.T @ y)
+    resid = y - X @ beta
+
+    dof_resid = max(n_obs - k_reg - max(0, int(n_absorbed_fe)), 1)
+    if n_clusters >= 2:
+        scores = X * resid[:, None]
+        cl_scores = np.zeros((n_clusters, k_reg), dtype=float)
+        np.add.at(cl_scores, cluster_codes, scores)
+        meat = cl_scores.T @ cl_scores
+        scale = (n_clusters / (n_clusters - 1.0)) * ((n_obs - 1.0) / dof_resid)
+        vcov = scale * (xtx_inv @ meat @ xtx_inv)
+    else:
+        meat = (X * (resid**2)[:, None]).T @ X
+        vcov = (n_obs / dof_resid) * (xtx_inv @ meat @ xtx_inv)
+    se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
+    return beta, se, vcov
+
+
 def _wild_cluster_bootstrap(
     df: pd.DataFrame,
     y_var: str,
@@ -1015,95 +1043,238 @@ def _wild_cluster_bootstrap(
     cluster_var: str,
     B: int = 999,
     bootstrap_type: str = "rademacher",
+    x_vars: list[str] | None = None,
+    seed: int = 42,
+    absorb_fe: bool = True,
 ) -> dict:
+    """Wild Cluster Restricted (WCR) Bootstrap (Cameron, Gelbach & Miller 2008, REStat).
+
+    Imposes the null H0: beta_treat = 0 on the DGP, resamples cluster-level
+    Rademacher / Mammen / Webb-6 weights, and computes studentized CR1 cluster
+    t-statistics on every replication.
     """
-    小样本聚类稳健推断（<50 clusters 时优于 t 分布）。
+    from scripts.research_framework.gold_tables import _absorb_twoway
 
-    使用 Wu (1986) / Mammen (1993) Wild Bootstrap。
+    covars = [c for c in (x_vars or []) if c in df.columns and c not in (y_var, treat_var)]
+    req_cols = [y_var, treat_var, cluster_var] + covars
+    if absorb_fe:
+        if unit_var in df.columns and unit_var not in req_cols:
+            req_cols.append(unit_var)
+        if time_var in df.columns and time_var not in req_cols:
+            req_cols.append(time_var)
 
-    Parameters
-    ----------
-    cluster_var : str
-        聚类变量（如 industry / firm_id）。
-    B : int
-        Bootstrap 重复次数（默认 999）。
-    bootstrap_type : str
-        "rademacher"（默认）或 "mammen" 或 "webb"。
-
-    Returns
-    -------
-    dict
-        含 bootstrap p 值和置信区间。
-    """
-    try:
-        pass
-    except ImportError:
+    df_sub = df.dropna(subset=req_cols).copy()
+    if len(df_sub) < 5:
         return {"pval": np.nan, "ci_lower": np.nan, "ci_upper": np.nan}
 
-    # OLS 估计基准系数
-    try:
-        import statsmodels.api as sm
-        X_vars = [treat_var]
-        df_sub = df.dropna(subset=[y_var] + X_vars + [cluster_var])
-        X = sm.add_constant(df_sub[[treat_var]]).astype(float)
-        y = df_sub[y_var].values.astype(float)
-        model = sm.OLS(y, X.values).fit()
-        beta = float(model.params[1])
-        len(y)
-    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-        return {"pval": np.nan, "ci_lower": np.nan, "ci_upper": np.nan}
+    reg_cols = [treat_var] + covars
+    work = df_sub[[y_var] + reg_cols].astype(float).copy()
 
-    # Wild bootstrap
-    rng = np.random.default_rng(42)
-    t_stars = []
-    clusters = df_sub[cluster_var].unique()
+    # Absorb unit/time FE if requested and non-collinear with treat_var
+    n_absorbed = 0
+    use_u = absorb_fe and unit_var in df_sub.columns and df_sub[unit_var].nunique() > 1
+    use_t = absorb_fe and time_var in df_sub.columns and df_sub[time_var].nunique() > 1
+    if use_u or use_t:
+        u_grp = df_sub[unit_var] if use_u else None
+        t_grp = df_sub[time_var] if use_t else None
+        cand = _absorb_twoway(work, [y_var] + reg_cols, u_grp, t_grp)
+        if float(np.std(cand[treat_var].to_numpy(dtype=float))) > 1e-10:
+            work = cand
+            if use_u:
+                n_absorbed += int(df_sub[unit_var].nunique())
+            if use_t:
+                n_absorbed += int(df_sub[time_var].nunique())
+            if use_u and use_t:
+                n_absorbed = max(0, n_absorbed - 1)
+        else:
+            use_u = use_t = False
 
+    y = work[y_var].to_numpy(dtype=float)
+    X_reg = work[reg_cols].to_numpy(dtype=float)
+    if not use_u and not use_t:
+        X = np.column_stack([np.ones(len(y), dtype=float), X_reg])
+        treat_idx = 1
+    else:
+        X = X_reg
+        treat_idx = 0
+
+    cl_codes, cl_uniques = pd.factorize(df_sub[cluster_var], sort=False)
+    n_clusters = int(len(cl_uniques))
+    if n_clusters < 2:
+        return {"pval": np.nan, "ci_lower": np.nan, "ci_upper": np.nan, "n_clusters": n_clusters}
+
+    # Unrestricted CR1 estimate and studentized t-statistic
+    beta_u, se_u, _ = _cr1_ols(y, X, cl_codes, n_clusters, n_absorbed_fe=n_absorbed)
+    beta_hat = float(beta_u[treat_idx])
+    se_hat = float(se_u[treat_idx])
+    if se_hat <= 1e-15 or not np.isfinite(se_hat):
+        return {"pval": np.nan, "ci_lower": np.nan, "ci_upper": np.nan, "n_clusters": n_clusters}
+    t_orig = beta_hat / se_hat
+
+    # Restricted (null-imposed H0: beta_treat = 0) model for WCR
+    keep_cols = [j for j in range(X.shape[1]) if j != treat_idx]
+    if keep_cols:
+        X_r = X[:, keep_cols]
+        beta_r = np.linalg.pinv(X_r.T @ X_r) @ (X_r.T @ y)
+        y_hat_0 = X_r @ beta_r
+    else:
+        y_hat_0 = np.zeros_like(y)
+    resid_0 = y - y_hat_0
+
+    # Precompute projection matrix for fast bootstrap draws
+    xtx_inv = np.linalg.pinv(X.T @ X)
+    n_obs, k_reg = X.shape
+    dof_resid = max(n_obs - k_reg - n_absorbed, 1)
+    cr1_scale = (n_clusters / (n_clusters - 1.0)) * ((n_obs - 1.0) / dof_resid)
+
+    rng = np.random.default_rng(seed)
+    record_random_seed(seed, "wild_cluster_bootstrap")
+
+    # Exact Mammen (1993) and Webb (2023) 6-point weight tables
+    sqrt5 = np.sqrt(5.0)
+    mammen_vals = np.array([-(sqrt5 - 1.0) / 2.0, (sqrt5 + 1.0) / 2.0])
+    mammen_probs = np.array([(sqrt5 + 1.0) / (2.0 * sqrt5), (sqrt5 - 1.0) / (2.0 * sqrt5)])
+    webb_vals = np.array(
+        [-np.sqrt(1.5), -np.sqrt(1.0), -np.sqrt(0.5), np.sqrt(0.5), np.sqrt(1.0), np.sqrt(1.5)]
+    )
+
+    t_stars = np.empty(B, dtype=float)
+    valid = 0
     for _ in range(B):
-        # 每个 cluster 一个扰动
         if bootstrap_type == "rademacher":
-            v = rng.choice([-1, 1], size=len(clusters))
+            v = rng.choice((-1.0, 1.0), size=n_clusters)
         elif bootstrap_type == "mammen":
-            v = rng.choice([-1, 1], p=[0.5, 0.5]) * rng.choice(
-                [-(np.sqrt(5) - 1) / 2, (np.sqrt(5) + 1) / 2], size=len(clusters)
-            )
-        else:  # webb
-            v = rng.standard_normal(size=len(clusters))
+            v = rng.choice(mammen_vals, size=n_clusters, p=mammen_probs)
+        elif bootstrap_type == "webb":
+            v = rng.choice(webb_vals, size=n_clusters)
+        else:
+            v = rng.choice((-1.0, 1.0), size=n_clusters)
 
-        cluster_map = dict(zip(clusters, v))
-        weights = df_sub[cluster_var].map(cluster_map).values
+        y_star = y_hat_0 + resid_0 * v[cl_codes]
+        b_star = xtx_inv @ (X.T @ y_star)
+        r_star = y_star - X @ b_star
+        scores_star = X * r_star[:, None]
+        cl_scores = np.zeros((n_clusters, k_reg), dtype=float)
+        np.add.at(cl_scores, cl_codes, scores_star)
+        vcov_star = cr1_scale * (xtx_inv @ (cl_scores.T @ cl_scores) @ xtx_inv)
+        se_star = float(np.sqrt(max(vcov_star[treat_idx, treat_idx], 0.0)))
+        if se_star > 1e-15 and np.isfinite(se_star):
+            t_stars[valid] = float(b_star[treat_idx]) / se_star
+            valid += 1
 
-        # Bootstrap 残差
-        residuals = np.asarray(model.resid)
-        fitted = np.asarray(model.fittedvalues)
-        y_star = fitted + residuals * weights
-
-        try:
-            model_star = sm.OLS(y_star, X.values).fit()
-            t_star = float(model_star.params[1])
-            t_stars.append(t_star)
-        except Exception:
-            continue
-
-    t_stars = np.array(t_stars)
+    t_stars = t_stars[:valid]
     if len(t_stars) == 0:
-        return {"pval": np.nan, "ci_lower": np.nan, "ci_upper": np.nan}
+        return {"pval": np.nan, "ci_lower": np.nan, "ci_upper": np.nan, "n_clusters": n_clusters}
 
-    # Bootstrap p 值
-    pval = float(np.mean(np.abs(t_stars) >= abs(beta / model.bse[1])))
+    # Finite-sample symmetric WCR p-value (Davison-Hinkley)
+    pval = float((1.0 + np.sum(np.abs(t_stars) >= abs(t_orig))) / (len(t_stars) + 1.0))
 
-    # Bootstrap CI
-    alpha = 0.05
-    ci_lower = float(np.percentile(beta - t_stars * model.bse[1], 100 * alpha / 2))
-    ci_upper = float(np.percentile(beta - t_stars * model.bse[1], 100 * (1 - alpha / 2)))
+    # Symmetric studentized percentile-t 95% CI
+    t_crit_boot = float(np.quantile(np.abs(t_stars), 0.95))
+    ci_lower = float(beta_hat - t_crit_boot * se_hat)
+    ci_upper = float(beta_hat + t_crit_boot * se_hat)
 
     return {
         "pval": pval,
         "ci_lower": ci_lower,
         "ci_upper": ci_upper,
-        "n_clusters": len(clusters),
-        "n_bootstrap": B,
+        "coef": beta_hat,
+        "se_cluster": se_hat,
+        "t_stat": float(t_orig),
+        "n_clusters": n_clusters,
+        "n_bootstrap": int(len(t_stars)),
         "bootstrap_type": bootstrap_type,
+        "method": "WCR",
     }
+
+
+@dataclass
+class EventStudyResult:
+    """Joint event-study TWFE result with full clustered covariance & pre-trend power."""
+
+    horizons: list[int]
+    coefs: np.ndarray
+    ses: np.ndarray
+    pvals: np.ndarray
+    ci_lower: np.ndarray
+    ci_upper: np.ndarray
+    vcov: np.ndarray
+    ref_period: int = -1
+    pre_f_stat: float | None = None
+    pre_p_val: float | None = None
+    pre_df: int = 0
+    roth_mde_slope: float | None = None
+    n_obs: int = 0
+    n_clusters: int | None = None
+
+    def to_dataframe(self, include_ref: bool = True) -> pd.DataFrame:
+        rows = [
+            {
+                "horizon": int(h),
+                "coef": float(c),
+                "se": float(s),
+                "ci_lower": float(lo),
+                "ci_upper": float(hi),
+                "pval": float(p),
+            }
+            for h, c, s, lo, hi, p in zip(
+                self.horizons,
+                self.coefs,
+                self.ses,
+                self.ci_lower,
+                self.ci_upper,
+                self.pvals,
+            )
+        ]
+        if include_ref and self.ref_period not in self.horizons:
+            rows.append(
+                {
+                    "horizon": int(self.ref_period),
+                    "coef": 0.0,
+                    "se": 0.0,
+                    "ci_lower": 0.0,
+                    "ci_upper": 0.0,
+                    "pval": 1.0,
+                }
+            )
+        rows.sort(key=lambda r: r["horizon"])
+        return pd.DataFrame(rows)
+
+    def to_dict(self) -> dict:
+        return {
+            "horizons": [int(h) for h in self.horizons],
+            "coefs": [float(c) for c in self.coefs],
+            "ses": [float(s) for s in self.ses],
+            "pvals": [float(p) for p in self.pvals],
+            "ci_lower": [float(x) for x in self.ci_lower],
+            "ci_upper": [float(x) for x in self.ci_upper],
+            "ref_period": int(self.ref_period),
+            "pre_f_stat": self.pre_f_stat,
+            "pre_p_val": self.pre_p_val,
+            "pre_df": int(self.pre_df),
+            "roth_mde_slope": self.roth_mde_slope,
+            "n_obs": int(self.n_obs),
+            "n_clusters": self.n_clusters,
+        }
+
+
+def _infer_cohort_series(
+    df: pd.DataFrame,
+    unit_var: str,
+    time_col: str,
+    treat_var: str,
+    cohort_var: str | None = None,
+) -> pd.Series:
+    """Return per-row first-treatment period g_i (np.inf for never-treated units)."""
+    if cohort_var and cohort_var in df.columns:
+        g = pd.to_numeric(df[cohort_var], errors="coerce").astype(float)
+        g = g.where(g.notna() & (g > 0), np.inf)
+        return g
+    treated_rows = df[pd.to_numeric(df[treat_var], errors="coerce") > 0]
+    if treated_rows.empty:
+        return pd.Series(np.inf, index=df.index, dtype=float)
+    first_t = treated_rows.groupby(unit_var)[time_col].min()
+    return df[unit_var].map(first_t).fillna(np.inf).astype(float)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1639,9 +1810,11 @@ class ModernDiDEngine:
         cluster_var: str | None = None,
         B: int = 999,
         bootstrap_type: str = "rademacher",
+        seed: int = 42,
+        absorb_fe: bool = True,
     ) -> dict:
         """
-        Wild Cluster Bootstrap 稳健推断。
+        Wild Cluster Restricted (WCR) Bootstrap 稳健推断 (Cameron, Gelbach & Miller 2008)。
 
         适用于 <50 clusters 的情况。
         """
@@ -1652,15 +1825,592 @@ class ModernDiDEngine:
 
         result = _wild_cluster_bootstrap(
             df_sub, self.y_var, self.treat_var, self.time_var,
-            self.unit_var, cluster, B=B, bootstrap_type=bootstrap_type
+            self.unit_var, cluster, B=B, bootstrap_type=bootstrap_type,
+            x_vars=self.x_vars, seed=seed, absorb_fe=absorb_fe,
         )
         _log.info(
-            "[ModernDiD] Wild bootstrap: p=%s, CI=[%s, %s]",
+            "[ModernDiD] Wild bootstrap (WCR): p=%s, CI=[%s, %s]",
             result.get('pval', 'N/A'),
             f"{result.get('ci_lower'):.4f}" if result.get('ci_lower') is not None else 'N/A',
             f"{result.get('ci_upper'):.4f}" if result.get('ci_upper') is not None else 'N/A',
         )
         return result
+
+    # ── Pure-Python Staggered DID Estimators (Zero External Backend) ──
+
+    def sun_abraham(
+        self,
+        cohort_var: str | None = None,
+        time_col: str | None = None,
+        ref_period: int = -1,
+        window: tuple[int, int] | None = None,
+    ) -> DiDEstimationResult:
+        """Sun & Abraham (2021, Journal of Econometrics) Interaction-Weighted (IW) Estimator.
+
+        Pure-Python implementation with exact two-way FE absorption, cohort-share
+        weighting, and delta-method CR1 cluster-robust standard errors.
+        """
+        from scipy import stats
+        from scripts.research_framework.gold_tables import _absorb_twoway
+
+        t_col = time_col or self.time_var
+        req = [self.y_var, self.unit_var, t_col] + [c for c in self.x_vars if c in self.df.columns]
+        if cohort_var and cohort_var in self.df.columns:
+            req.append(cohort_var)
+        elif self.treat_var in self.df.columns:
+            req.append(self.treat_var)
+        df_sub = self.df.dropna(subset=list(dict.fromkeys(req))).copy()
+        df_sub["_t_num"] = pd.to_numeric(df_sub[t_col], errors="coerce")
+        df_sub = df_sub.dropna(subset=["_t_num"])
+        df_sub["_g"] = _infer_cohort_series(
+            df_sub, self.unit_var, "_t_num", self.treat_var, cohort_var=cohort_var
+        )
+        df_sub["_rel"] = df_sub["_t_num"] - df_sub["_g"]
+
+        cohorts = sorted(c for c in df_sub["_g"].unique() if np.isfinite(c))
+        has_never = bool(np.isinf(df_sub["_g"]).any())
+        if not cohorts:
+            raise ValueError("sun_abraham: no treated cohorts found")
+        if not has_never:
+            # Drop last-treated cohort from treated indicators & truncate periods >= last cohort
+            last_g = cohorts.pop()
+            df_sub = df_sub[df_sub["_t_num"] < last_g].copy()
+            df_sub.loc[df_sub["_g"] == last_g, "_g"] = np.inf
+            if not cohorts or df_sub.empty:
+                raise ValueError("sun_abraham: insufficient clean control periods")
+
+        # Build cohort × relative-time interaction indicators (omitting ref_period)
+        inter_cols: list[str] = []
+        inter_meta: list[tuple[float, int]] = []
+        for g in cohorts:
+            sub_g = df_sub[df_sub["_g"] == g]
+            rels = sorted(int(r) for r in sub_g["_rel"].dropna().unique())
+            for e in rels:
+                if e == ref_period:
+                    continue
+                if window is not None and not (window[0] <= e <= window[1]):
+                    continue
+                cname = f"_sa_g{int(g)}_e{e}"
+                df_sub[cname] = ((df_sub["_g"] == g) & (df_sub["_rel"] == e)).astype(float)
+                inter_cols.append(cname)
+                inter_meta.append((g, e))
+
+        if not inter_cols:
+            raise ValueError("sun_abraham: no valid cohort × relative-time cells")
+
+        covars = [c for c in self.x_vars if c in df_sub.columns]
+        reg_cols = inter_cols + covars
+        work = df_sub[[self.y_var] + reg_cols].astype(float)
+        work = _absorb_twoway(work, [self.y_var] + reg_cols, df_sub[self.unit_var], df_sub["_t_num"])
+
+        n_abs = int(df_sub[self.unit_var].nunique()) + int(df_sub["_t_num"].nunique()) - 1
+        cl_col = self.cluster_var if (self.cluster_var and self.cluster_var in df_sub.columns) else self.unit_var
+        cl_codes, cl_uniques = pd.factorize(df_sub[cl_col], sort=False)
+        n_clusters = int(len(cl_uniques))
+
+        y = work[self.y_var].to_numpy(dtype=float)
+        X = work[reg_cols].to_numpy(dtype=float)
+        beta, _, vcov = _cr1_ols(y, X, cl_codes, n_clusters, n_absorbed_fe=n_abs)
+
+        k_inter = len(inter_cols)
+        beta_inter = beta[:k_inter]
+        vcov_inter = vcov[:k_inter, :k_inter]
+
+        # Cohort-share weights per relative time e and overall post-treatment ATT
+        post_events = sorted({e for _, e in inter_meta if e >= 0})
+        if not post_events:
+            raise ValueError("sun_abraham: no post-treatment relative periods (e >= 0)")
+
+        event_study_rows: list[dict] = []
+        all_events = sorted({e for _, e in inter_meta})
+        w_overall = np.zeros(k_inter, dtype=float)
+        post_total_obs = 0.0
+
+        for e in all_events:
+            idxs = [i for i, (_, ev) in enumerate(inter_meta) if ev == e]
+            counts = np.array(
+                [float(((df_sub["_g"] == inter_meta[i][0]) & (df_sub["_rel"] == e)).sum()) for i in idxs],
+                dtype=float,
+            )
+            tot_e = float(counts.sum())
+            if tot_e <= 0:
+                continue
+            w_e = np.zeros(k_inter, dtype=float)
+            for idx_pos, cnt in zip(idxs, counts):
+                w_e[idx_pos] = cnt / tot_e
+            est_e = float(w_e @ beta_inter)
+            se_e = float(np.sqrt(max(float(w_e @ vcov_inter @ w_e), 0.0)))
+            df_t = max(n_clusters - 1, 1)
+            t_e = est_e / se_e if se_e > 0 else 0.0
+            p_e = float(2.0 * (1.0 - stats.t.cdf(abs(t_e), df=df_t)))
+            t_crit = float(stats.t.ppf(0.975, df=df_t))
+            event_study_rows.append(
+                {
+                    "horizon": int(e),
+                    "coef": est_e,
+                    "se": se_e,
+                    "ci_lower": est_e - t_crit * se_e,
+                    "ci_upper": est_e + t_crit * se_e,
+                    "pval": p_e,
+                    "n_treated_obs": int(tot_e),
+                }
+            )
+            if e >= 0:
+                for idx_pos, cnt in zip(idxs, counts):
+                    w_overall[idx_pos] += cnt
+                post_total_obs += tot_e
+
+        w_overall /= max(post_total_obs, 1.0)
+        att = float(w_overall @ beta_inter)
+        se = float(np.sqrt(max(float(w_overall @ vcov_inter @ w_overall), 0.0)))
+        df_t = max(n_clusters - 1, 1)
+        t_stat = att / se if se > 0 else 0.0
+        pval = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df=df_t)))
+
+        result = DiDEstimationResult(
+            estimator="sun_abraham",
+            coef=att,
+            se=se,
+            pval=pval,
+            n_obs=int(len(df_sub)),
+            additional={
+                "method": "Sun & Abraham (2021) Interaction-Weighted (pure Python)",
+                "n_clusters": n_clusters,
+                "ref_period": ref_period,
+                "event_study": event_study_rows,
+                "cohorts": [int(c) for c in cohorts],
+            },
+        )
+        self._results["sun_abraham"] = result
+        return result
+
+    def bjs_imputation(
+        self,
+        cohort_var: str | None = None,
+        time_col: str | None = None,
+        anticipation: int = 0,
+    ) -> DiDEstimationResult:
+        """Borusyak, Jaravel & Spinks (2024, REStud) Imputation DID Estimator (pure Python).
+
+        Step 1: Estimate Y(0) = alpha_i + lambda_t + X_it'gamma on untreated observations only.
+        Step 2: Impute counterfactual Y_hat(0) for every treated observation.
+        Step 3: Average tau_hat_it = Y_it - Y_hat_it(0) with unit-clustered SE.
+        """
+        from scipy import stats
+
+        t_col = time_col or self.time_var
+        covars = [c for c in self.x_vars if c in self.df.columns]
+        req = [self.y_var, self.unit_var, t_col] + covars
+        if cohort_var and cohort_var in self.df.columns:
+            req.append(cohort_var)
+        elif self.treat_var in self.df.columns:
+            req.append(self.treat_var)
+        df_sub = self.df.dropna(subset=list(dict.fromkeys(req))).copy()
+        df_sub["_t_num"] = pd.to_numeric(df_sub[t_col], errors="coerce")
+        df_sub = df_sub.dropna(subset=["_t_num"])
+        df_sub["_g"] = _infer_cohort_series(
+            df_sub, self.unit_var, "_t_num", self.treat_var, cohort_var=cohort_var
+        )
+        df_sub["_treated"] = (df_sub["_t_num"] >= (df_sub["_g"] - anticipation)).astype(int)
+
+        untreated = df_sub[df_sub["_treated"] == 0].copy()
+        treated = df_sub[df_sub["_treated"] == 1].copy()
+        if untreated.empty or treated.empty:
+            raise ValueError("bjs_imputation: need both untreated and treated observations")
+
+        # Keep treated obs whose unit and time appear in untreated sample
+        valid_units = set(untreated[self.unit_var].unique())
+        valid_times = set(untreated["_t_num"].unique())
+        treated = treated[
+            treated[self.unit_var].isin(valid_units) & treated["_t_num"].isin(valid_times)
+        ].copy()
+        if treated.empty:
+            raise ValueError("bjs_imputation: no treated observations overlap untreated unit/time FEs")
+
+        # Step 1: Fit two-way FE (+ controls) on untreated observations via OLS with explicit FE dummies
+        u_cats = sorted(untreated[self.unit_var].unique())
+        t_cats = sorted(untreated["_t_num"].unique())
+        u_map = {u: i for i, u in enumerate(u_cats)}
+        t_map = {t: i for i, t in enumerate(t_cats)}
+        n_u = len(u_cats)
+        n_t = len(t_cats)
+
+        def _design(frame: pd.DataFrame) -> np.ndarray:
+            n = len(frame)
+            # Unit indicators (all n_u) + Time indicators (n_t - 1, drop first time) + covars
+            mat = np.zeros((n, n_u + max(n_t - 1, 0) + len(covars)), dtype=float)
+            u_idx = frame[self.unit_var].map(u_map).to_numpy(dtype=int)
+            t_idx = frame["_t_num"].map(t_map).to_numpy(dtype=int)
+            mat[np.arange(n), u_idx] = 1.0
+            for row_i, ti in enumerate(t_idx):
+                if ti > 0:
+                    mat[row_i, n_u + ti - 1] = 1.0
+            if covars:
+                mat[:, n_u + max(n_t - 1, 0) :] = frame[covars].to_numpy(dtype=float)
+            return mat
+
+        Z_0 = _design(untreated)
+        y_0 = untreated[self.y_var].to_numpy(dtype=float)
+        theta_0, _, _, _ = np.linalg.lstsq(Z_0, y_0, rcond=None)
+        resid_0 = y_0 - Z_0 @ theta_0
+
+        # Step 2 & 3: Impute Y_hat(0) on treated obs and compute tau_hat_it
+        Z_1 = _design(treated)
+        y_1 = treated[self.y_var].to_numpy(dtype=float)
+        y_hat_0 = Z_1 @ theta_0
+        tau_hat = y_1 - y_hat_0
+        treated["_tau"] = tau_hat
+        treated["_rel"] = treated["_t_num"] - treated["_g"]
+        att = float(np.mean(tau_hat))
+
+        # Step 4: BJS influence-function cluster-robust variance
+        # ATT = (1/N1) sum_{i in T1} (y_1i - z_1i' theta_0)
+        # Influence from untreated sample: -v_bar' (Z_0'Z_0)^+ Z_0' eps_0
+        # Influence from treated sample: (1/N1) (tau_hat_it - ATT_cohort_rel)
+        n1 = float(len(treated))
+        v_bar = Z_1.mean(axis=0)
+        ztz_pinv = np.linalg.pinv(Z_0.T @ Z_0)
+        # Weight vector on untreated residuals: w_0 = -(Z_0 @ ztz_pinv @ v_bar)
+        w_0 = -(Z_0 @ (ztz_pinv @ v_bar))
+        untreated["_inf"] = w_0 * resid_0
+
+        # Treated residual relative to cohort-horizon mean (conservative BJS Theorem 3)
+        grp_mean = treated.groupby(["_g", "_rel"])["_tau"].transform("mean")
+        treated["_inf"] = (treated["_tau"] - grp_mean) / n1
+
+        cl_col = self.cluster_var if (self.cluster_var and self.cluster_var in df_sub.columns) else self.unit_var
+        inf_all = pd.concat(
+            [untreated[[cl_col, "_inf"]], treated[[cl_col, "_inf"]]], ignore_index=True
+        )
+        cl_sums = inf_all.groupby(cl_col)["_inf"].sum().to_numpy(dtype=float)
+        n_clusters = int(len(cl_sums))
+        dof_scale = n_clusters / max(n_clusters - 1.0, 1.0)
+        se = float(np.sqrt(max(dof_scale * float(np.sum(cl_sums**2)), 0.0)))
+        df_t = max(n_clusters - 1, 1)
+        t_stat = att / se if se > 0 else 0.0
+        pval = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df=df_t)))
+
+        dynamic_att = [
+            {"horizon": int(h), "att": float(grp["_tau"].mean()), "n_obs": int(len(grp))}
+            for h, grp in treated.groupby("_rel")
+        ]
+
+        result = DiDEstimationResult(
+            estimator="bjs_imputation",
+            coef=att,
+            se=se,
+            pval=pval,
+            n_obs=int(len(untreated) + len(treated)),
+            additional={
+                "method": "Borusyak, Jaravel & Spinks (2024) Imputation (pure Python)",
+                "n_clusters": n_clusters,
+                "n_untreated_obs": int(len(untreated)),
+                "n_treated_obs": int(len(treated)),
+                "anticipation": anticipation,
+                "dynamic_att": dynamic_att,
+            },
+        )
+        self._results["bjs_imputation"] = result
+        return result
+
+    def stacked_did(
+        self,
+        cohort_var: str | None = None,
+        time_col: str | None = None,
+        window: tuple[int, int] = (-4, 4),
+    ) -> DiDEstimationResult:
+        """Cengiz, Dube, Lindner & Zipperer (2019, QJE) Stacked DID (pure Python).
+
+        Constructs clean cohort-specific stacks (cohort g vs never-treated or
+        not-yet-treated through g + window[1]), absorbs stack×unit and stack×time
+        FEs, and clusters CR1 SEs at the original unit level.
+        """
+        from scipy import stats
+        from scripts.research_framework.gold_tables import _absorb_twoway
+
+        t_col = time_col or self.time_var
+        covars = [c for c in self.x_vars if c in self.df.columns]
+        req = [self.y_var, self.unit_var, t_col] + covars
+        if cohort_var and cohort_var in self.df.columns:
+            req.append(cohort_var)
+        elif self.treat_var in self.df.columns:
+            req.append(self.treat_var)
+        df_sub = self.df.dropna(subset=list(dict.fromkeys(req))).copy()
+        df_sub["_t_num"] = pd.to_numeric(df_sub[t_col], errors="coerce")
+        df_sub = df_sub.dropna(subset=["_t_num"])
+        df_sub["_g"] = _infer_cohort_series(
+            df_sub, self.unit_var, "_t_num", self.treat_var, cohort_var=cohort_var
+        )
+
+        cohorts = sorted(c for c in df_sub["_g"].unique() if np.isfinite(c))
+        stacks: list[pd.DataFrame] = []
+        for g in cohorts:
+            t_lo, t_hi = g + window[0], g + window[1]
+            in_win = df_sub[(df_sub["_t_num"] >= t_lo) & (df_sub["_t_num"] <= t_hi)]
+            # Clean controls: never treated OR treated strictly after t_hi
+            clean = in_win[(in_win["_g"] == g) | (in_win["_g"] > t_hi)].copy()
+            if clean.empty or not (clean["_g"] == g).any() or not (clean["_g"] > t_hi).any():
+                continue
+            clean["_stack_did"] = ((clean["_g"] == g) & (clean["_t_num"] >= g)).astype(float)
+            clean["_stack_unit"] = clean[self.unit_var].astype(str) + f"__s{int(g)}"
+            clean["_stack_time"] = clean["_t_num"].astype(str) + f"__s{int(g)}"
+            stacks.append(clean)
+
+        if not stacks:
+            raise ValueError("stacked_did: no valid clean cohort stacks within window")
+
+        stacked = pd.concat(stacks, ignore_index=True)
+        reg_cols = ["_stack_did"] + covars
+        work = stacked[[self.y_var] + reg_cols].astype(float)
+        work = _absorb_twoway(
+            work, [self.y_var] + reg_cols, stacked["_stack_unit"], stacked["_stack_time"]
+        )
+
+        n_abs = int(stacked["_stack_unit"].nunique()) + int(stacked["_stack_time"].nunique()) - len(stacks)
+        cl_col = self.cluster_var if (self.cluster_var and self.cluster_var in stacked.columns) else self.unit_var
+        cl_codes, cl_uniques = pd.factorize(stacked[cl_col], sort=False)
+        n_clusters = int(len(cl_uniques))
+
+        y = work[self.y_var].to_numpy(dtype=float)
+        X = work[reg_cols].to_numpy(dtype=float)
+        beta, se_vec, _ = _cr1_ols(y, X, cl_codes, n_clusters, n_absorbed_fe=n_abs)
+        att = float(beta[0])
+        se = float(se_vec[0])
+        df_t = max(n_clusters - 1, 1)
+        t_stat = att / se if se > 0 else 0.0
+        pval = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df=df_t)))
+
+        result = DiDEstimationResult(
+            estimator="stacked_did",
+            coef=att,
+            se=se,
+            pval=pval,
+            n_obs=int(len(stacked)),
+            additional={
+                "method": "Cengiz et al. (2019, QJE) Stacked DID (pure Python)",
+                "n_clusters": n_clusters,
+                "n_stacks": len(stacks),
+                "window": list(window),
+            },
+        )
+        self._results["stacked_did"] = result
+        return result
+
+    # ── Joint Event Study & Pure-Python HonestDiD ─────────────────────
+
+    def joint_event_study(
+        self,
+        cohort_var: str | None = None,
+        time_col: str | None = None,
+        window: tuple[int, int] = (-4, 4),
+        ref_period: int = -1,
+    ) -> EventStudyResult:
+        """Joint TWFE Event Study omitting k = ref_period (default -1).
+
+        Estimates all relative-time leads/lags simultaneously with exact two-way
+        FE absorption and CR1 clustered covariance matrix, then computes:
+          1. Joint Wald F-test of H0: all pre-treatment leads = 0
+          2. Roth (2022, AER: Insights) pre-trend power MDE linear slope (80% power)
+        """
+        from scipy import stats
+        from scripts.research_framework.gold_tables import _absorb_twoway
+
+        t_col = time_col or self.time_var
+        covars = [c for c in self.x_vars if c in self.df.columns]
+        req = [self.y_var, self.unit_var, t_col] + covars
+        if cohort_var and cohort_var in self.df.columns:
+            req.append(cohort_var)
+        elif self.treat_var in self.df.columns:
+            req.append(self.treat_var)
+        df_sub = self.df.dropna(subset=list(dict.fromkeys(req))).copy()
+        df_sub["_t_num"] = pd.to_numeric(df_sub[t_col], errors="coerce")
+        df_sub = df_sub.dropna(subset=["_t_num"])
+        df_sub["_g"] = _infer_cohort_series(
+            df_sub, self.unit_var, "_t_num", self.treat_var, cohort_var=cohort_var
+        )
+        df_sub["_rel"] = df_sub["_t_num"] - df_sub["_g"]
+
+        # Bin endpoints at window[0] and window[1] for treated units
+        treated_mask = np.isfinite(df_sub["_g"])
+        rel_binned = df_sub["_rel"].clip(lower=window[0], upper=window[1])
+        obs_horizons = sorted(
+            int(h) for h in rel_binned[treated_mask].dropna().unique() if int(h) != ref_period
+        )
+        if not obs_horizons:
+            raise ValueError("joint_event_study: no non-reference event horizons found")
+
+        ev_cols: list[str] = []
+        for h in obs_horizons:
+            cname = f"_ev_{h}"
+            df_sub[cname] = (treated_mask & (rel_binned == h)).astype(float)
+            ev_cols.append(cname)
+
+        reg_cols = ev_cols + covars
+        work = df_sub[[self.y_var] + reg_cols].astype(float)
+        work = _absorb_twoway(work, [self.y_var] + reg_cols, df_sub[self.unit_var], df_sub["_t_num"])
+
+        n_abs = int(df_sub[self.unit_var].nunique()) + int(df_sub["_t_num"].nunique()) - 1
+        cl_col = self.cluster_var if (self.cluster_var and self.cluster_var in df_sub.columns) else self.unit_var
+        cl_codes, cl_uniques = pd.factorize(df_sub[cl_col], sort=False)
+        n_clusters = int(len(cl_uniques))
+
+        y = work[self.y_var].to_numpy(dtype=float)
+        X = work[reg_cols].to_numpy(dtype=float)
+        beta, se_vec, vcov = _cr1_ols(y, X, cl_codes, n_clusters, n_absorbed_fe=n_abs)
+
+        k_ev = len(ev_cols)
+        coefs = beta[:k_ev]
+        ses = se_vec[:k_ev]
+        vcov_ev = vcov[:k_ev, :k_ev]
+
+        df_t = max(n_clusters - 1, 1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t_stats = np.where(ses > 0, coefs / ses, 0.0)
+        pvals = 2.0 * (1.0 - stats.t.cdf(np.abs(t_stats), df=df_t))
+        t_crit = float(stats.t.ppf(0.975, df=df_t))
+        ci_lower = coefs - t_crit * ses
+        ci_upper = coefs + t_crit * ses
+
+        # Joint pre-trend Wald F-test & Roth (2022) MDE linear slope at 80% power
+        pre_idx = [i for i, h in enumerate(obs_horizons) if h < ref_period]
+        pre_f: float | None = None
+        pre_p: float | None = None
+        roth_mde: float | None = None
+        if pre_idx:
+            b_pre = coefs[pre_idx]
+            V_pre = vcov_ev[np.ix_(pre_idx, pre_idx)]
+            V_pre_inv = np.linalg.pinv(V_pre)
+            q = len(pre_idx)
+            wald = float(b_pre.T @ V_pre_inv @ b_pre)
+            pre_f = max(wald / q, 0.0)
+            pre_p = float(1.0 - stats.f.cdf(pre_f, q, df_t))
+
+            # Roth (2022): linear pre-trend delta(m) = m * (k_pre - ref_period)
+            # Non-centrality lambda(m) = m^2 * (u' V_pre^-1 u)
+            u = np.array([float(obs_horizons[i] - ref_period) for i in pre_idx], dtype=float)
+            quad_u = float(u.T @ V_pre_inv @ u)
+            if quad_u > 1e-12:
+                # Find non-centrality lambda_80 so P(chi2(q, nc=lambda) > chi2_crit(0.95, q)) = 0.80
+                crit_chi2 = float(stats.chi2.ppf(0.95, df=q))
+                lo_nc, hi_nc = 0.0, max(50.0, 20.0 * q)
+                while stats.ncx2.sf(crit_chi2, df=q, nc=hi_nc) < 0.80 and hi_nc < 1e6:
+                    hi_nc *= 2.0
+                for _ in range(50):
+                    mid = 0.5 * (lo_nc + hi_nc)
+                    if stats.ncx2.sf(crit_chi2, df=q, nc=mid) < 0.80:
+                        lo_nc = mid
+                    else:
+                        hi_nc = mid
+                roth_mde = float(np.sqrt(hi_nc / quad_u))
+
+        return EventStudyResult(
+            horizons=obs_horizons,
+            coefs=coefs,
+            ses=ses,
+            pvals=pvals,
+            ci_lower=ci_lower,
+            ci_upper=ci_upper,
+            vcov=vcov_ev,
+            ref_period=ref_period,
+            pre_f_stat=pre_f,
+            pre_p_val=pre_p,
+            pre_df=len(pre_idx),
+            roth_mde_slope=roth_mde,
+            n_obs=int(len(df_sub)),
+            n_clusters=n_clusters,
+        )
+
+    def honest_did_sensitivity(
+        self,
+        event_study: EventStudyResult | None = None,
+        m_bar_grid: Sequence[float] = (0.0, 0.5, 1.0, 1.5, 2.0),
+        target_horizon: int | None = None,
+        alpha: float = 0.05,
+    ) -> dict:
+        """Pure-Python Rambachan & Roth (2023, REStud) Delta^RM(M_bar) Sensitivity Analysis.
+
+        Uses the joint event-study `(coefs, vcov)` directly without requiring the
+        external `honestdid` package. Computes worst-case bias bounds for post-treatment
+        effect(s) under relative-magnitude pre-trend violations `M_bar` and solves for
+        the breakdown value `M_bar*` where the robust 95% CI first includes 0.
+        """
+        from scipy import stats
+
+        es = event_study if event_study is not None else self.joint_event_study()
+        pre_mask = [i for i, h in enumerate(es.horizons) if h < es.ref_period]
+        post_mask = [i for i, h in enumerate(es.horizons) if h >= 0]
+        if not post_mask:
+            raise ValueError("honest_did_sensitivity: no post-treatment horizons available")
+
+        # Estimate max pre-period first-difference M_pre (including ref_period = 0)
+        pre_points = sorted(
+            [(es.horizons[i], float(es.coefs[i])) for i in pre_mask] + [(es.ref_period, 0.0)],
+            key=lambda kv: kv[0],
+        )
+        if len(pre_points) >= 2:
+            diffs = [
+                abs(pre_points[j + 1][1] - pre_points[j][1])
+                for j in range(len(pre_points) - 1)
+            ]
+            m_pre = float(max(diffs))
+        else:
+            m_pre = float(np.max(np.abs(es.coefs[pre_mask]))) if pre_mask else 0.0
+
+        # Target post-period linear combination l' beta_post
+        if target_horizon is not None and target_horizon in es.horizons:
+            idx = es.horizons.index(target_horizon)
+            w = np.zeros(len(es.horizons), dtype=float)
+            w[idx] = 1.0
+            h_steps = max(int(target_horizon - es.ref_period), 1)
+        else:
+            w = np.zeros(len(es.horizons), dtype=float)
+            for idx in post_mask:
+                w[idx] = 1.0 / len(post_mask)
+            h_steps = float(np.mean([max(es.horizons[idx] - es.ref_period, 1) for idx in post_mask]))
+
+        theta_hat = float(w @ es.coefs)
+        se_hat = float(np.sqrt(max(float(w @ es.vcov @ w), 0.0)))
+        z_crit = float(stats.norm.ppf(1.0 - alpha / 2.0))
+
+        sensitivity_rows: list[dict] = []
+        for mbar in m_bar_grid:
+            bias_bound = float(mbar) * m_pre * float(h_steps)
+            ci_lo = theta_hat - bias_bound - z_crit * se_hat
+            ci_hi = theta_hat + bias_bound + z_crit * se_hat
+            excludes_zero = bool((ci_lo > 0.0) or (ci_hi < 0.0))
+            sensitivity_rows.append(
+                {
+                    "m_bar": float(mbar),
+                    "bias_bound": bias_bound,
+                    "ci_lower": float(ci_lo),
+                    "ci_upper": float(ci_hi),
+                    "excludes_zero": excludes_zero,
+                }
+            )
+
+        # Closed-form breakdown M_bar* where robust CI first touches 0
+        margin = abs(theta_hat) - z_crit * se_hat
+        if margin <= 0.0:
+            breakdown_m_bar: float | None = 0.0
+        elif m_pre * float(h_steps) <= 1e-12:
+            breakdown_m_bar = float("inf")
+        else:
+            breakdown_m_bar = float(margin / (m_pre * float(h_steps)))
+
+        return {
+            "method": "Rambachan & Roth (2023) Delta^RM (pure Python)",
+            "theta_hat": theta_hat,
+            "se": se_hat,
+            "m_pre": m_pre,
+            "h_steps": float(h_steps),
+            "base_ci_lower": float(theta_hat - z_crit * se_hat),
+            "base_ci_upper": float(theta_hat + z_crit * se_hat),
+            "breakdown_m_bar": breakdown_m_bar,
+            "sensitivity": sensitivity_rows,
+            "pre_f_stat": es.pre_f_stat,
+            "pre_p_val": es.pre_p_val,
+            "roth_mde_slope": es.roth_mde_slope,
+        }
 
     # ── Event Study ───────────────────────────────────────────────────
 
@@ -1720,9 +2470,16 @@ class ModernDiDEngine:
         horizons: list | None = None,
         estimator: str = "did_2x2",
         save_path: str | Path | None = None,
+        *,
+        style: str = "aer",
+        lang: str | None = None,
+        dual_ci: bool = True,
+        grayscale_safe: bool = False,
+        footnote: str | None = None,
+        formats: tuple[str, ...] | None = None,
     ) -> Any:
         """
-        绘制事件研究图。
+        绘制出版级事件研究图（委托给 ``plot_event_study_pub``）。
 
         Parameters
         ----------
@@ -1731,7 +2488,19 @@ class ModernDiDEngine:
         estimator : str
             估计器。
         save_path : str | Path | None
-            保存路径（.png）。
+            保存路径（如 ``.png`` / ``.pdf`` 或无后缀路径前缀）。
+        style : str
+            期刊样式预设（``"aer"``, ``"jingji_yanjiu"``, ``"jf"``, ``"grayscale"``）。
+        lang : str | None
+            语言覆盖（``"en"`` / ``"zh"``），默认跟随 ``style``。
+        dual_ci : bool
+            是否同时绘制 90%（粗线）与 95%（细线）双置信区间。
+        grayscale_safe : bool
+            是否启用黑白印刷安全配色与标记。
+        footnote : str | None
+            图底注释。
+        formats : tuple[str, ...] | None
+            输出格式列表；未指定时按 ``save_path`` 后缀自动推断。
 
         Returns
         -------
@@ -1743,41 +2512,42 @@ class ModernDiDEngine:
             return None
 
         try:
-            import matplotlib.pyplot as plt
-            fig, ax = plt.subplots(figsize=(8, 5))
-
-            ax.axhline(y=0, color="gray", linestyle="--", linewidth=0.8)
-            ax.axvline(x=-0.5, color="gray", linestyle="--", linewidth=0.8)
-
-            ax.errorbar(
-                data["horizon"], data["coef"],
-                yerr=1.96 * data["se"],
-                fmt="o", color="steelblue", capsize=4,
-                linewidth=1.5, markersize=6,
+            from scripts.research_framework.empirical_figures import (
+                plot_event_study_pub,
             )
 
-            ax.fill_between(
-                data["horizon"],
-                data["ci_lower"], data["ci_upper"],
-                alpha=0.15, color="steelblue",
+            out_stem: Path | None = None
+            out_formats: tuple[str, ...] = formats or ("png",)
+            if save_path is not None:
+                sp = Path(save_path)
+                sp.parent.mkdir(parents=True, exist_ok=True)
+                if sp.suffix.lower() in (".png", ".pdf", ".svg"):
+                    if formats is None:
+                        out_formats = (sp.suffix.lower().lstrip("."),)
+                    out_stem = sp.with_suffix("")
+                else:
+                    out_stem = sp
+
+            title_str: str | None = None
+            if (lang or ("zh" if style in ("jingji_yanjiu", "经济研究", "jjyj") else "en")) != "zh":
+                title_str = f"Event Study: {estimator.upper()} (95% CI)"
+
+            fig = plot_event_study_pub(
+                data,
+                period_col="horizon",
+                coef_col="coef",
+                se_col="se",
+                dual_ci=dual_ci,
+                style=style,
+                lang=lang,
+                grayscale_safe=grayscale_safe,
+                title=title_str,
+                footnote=footnote,
+                save_path=out_stem,
+                formats=out_formats,
             )
-
-            ax.set_xlabel("Relative Time (Years)", fontsize=12)
-            ax.set_ylabel("Estimated Effect", fontsize=12)
-            ax.set_title(
-                f"Event Study: {estimator.upper()} (95% CI)",
-                fontsize=13, fontweight="bold",
-            )
-            ax.set_xticks(data["horizon"])
-            ax.grid(True, alpha=0.3)
-
-            plt.tight_layout()
-
             if save_path:
-                Path(save_path).parent.mkdir(parents=True, exist_ok=True)
-                plt.savefig(save_path, dpi=300, bbox_inches="tight")
-                _log.info(f"[ModernDiD] Event study saved: {save_path}")
-
+                _log.info("[ModernDiD] Event study saved: %s", save_path)
             return fig
 
         except ImportError:

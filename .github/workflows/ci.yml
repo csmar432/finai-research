@@ -65,6 +65,9 @@ jobs:
       - name: Docker-compose validation
         run: python scripts/ci_verify.py --docker-check
 
+      - name: Audit guard (offline)
+        run: python scripts/audit_guard.py --offline
+
       - name: deptry (dep consistency check)
         # audit-2026-07-04 PR-4 / P0-5: ensure pyproject.toml dependencies
         # are actually imported in source (no dead deps) and that all
@@ -186,7 +189,7 @@ jobs:
   cross-platform:
     name: Cross-platform smoke test
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:

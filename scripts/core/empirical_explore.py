@@ -28,7 +28,7 @@ __all__ = [
 
 _log = logging.getLogger("empirical_explore")
 
-# Estimators that exist on ModernDiDEngine today (do not list advertised-but-missing sa/dCdH).
+# Estimators that exist on ModernDiDEngine today (including pure-Python staggered & joint ES).
 _SUITE_STANDARD: tuple[str, ...] = (
     "did_2x2",
     "parallel_trends_test",
@@ -37,6 +37,11 @@ _SUITE_STANDARD: tuple[str, ...] = (
     "cs",
 )
 _SUITE_EXPLORE: tuple[str, ...] = _SUITE_STANDARD + (
+    "sun_abraham",
+    "bjs_imputation",
+    "stacked_did",
+    "joint_event_study",
+    "honest_did_sensitivity",
     "bjs",
     "gardner",
     "event_study_data",
@@ -216,12 +221,17 @@ def _call_estimator(fn: Callable, name: str, *, cluster_var: str | None) -> Any:
         return df
     if name == "honest_did":
         return fn(m=0.5)
+    if name == "honest_did_sensitivity":
+        return fn()
+    if name == "joint_event_study":
+        res = fn()
+        return res.to_dict() if hasattr(res, "to_dict") else res
     if name == "event_study_data":
         data = fn()
         if isinstance(data, pd.DataFrame):
             return data.to_dict("records") if not data.empty else {}
         return data
-    # cs / bjs / gardner
+    # cs / bjs / gardner / sun_abraham / bjs_imputation / stacked_did
     res = fn()
     return res.to_dict() if hasattr(res, "to_dict") else res
 

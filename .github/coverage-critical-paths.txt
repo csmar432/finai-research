@@ -4,6 +4,9 @@
 scripts/core/provenance.py
 scripts/core/data_warning_notifier.py
 scripts/core/hitl_gate.py
+scripts/core/empirical_package.py
+scripts/core/delivery_contract.py
+scripts/agent_host_entry.py
 scripts/research_framework/regression_engine.py
 scripts/research_framework/data_validator.py
 scripts/research_framework/reference_validator.py

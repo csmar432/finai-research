@@ -21,15 +21,41 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Sequence
 
+import numpy as np
 import pandas as pd
 
 __all__ = [
+    "EconomicMagnitude",
     "LadderColumn",
     "MechanismRow",
     "GoldTableSet",
     "build_gold_tables",
     "figure_gate_from_event_study",
 ]
+
+
+@dataclass
+class EconomicMagnitude:
+    """Economic significance & statistical power metrics (AER / 《经济研究》 norm)."""
+
+    sample_mean: float
+    y_sd: float
+    pre_treat_mean: float | None = None
+    pct_of_pre_mean: float | None = None
+    pct_of_sample_mean: float | None = None
+    sd_impact: float | None = None
+    mde_80: float | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "sample_mean": self.sample_mean,
+            "y_sd": self.y_sd,
+            "pre_treat_mean": self.pre_treat_mean,
+            "pct_of_pre_mean": self.pct_of_pre_mean,
+            "pct_of_sample_mean": self.pct_of_sample_mean,
+            "sd_impact": self.sd_impact,
+            "mde_80": self.mde_80,
+        }
 
 
 @dataclass
@@ -45,9 +71,12 @@ class LadderColumn:
     controls: bool
     unit_fe: bool
     time_fe: bool
+    n_clusters: int | None = None
+    se_type: str = "cluster"
+    econ_sig: EconomicMagnitude | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "label": self.label,
             "coef": self.coef,
             "se": self.se,
@@ -57,7 +86,12 @@ class LadderColumn:
             "controls": self.controls,
             "unit_fe": self.unit_fe,
             "time_fe": self.time_fe,
+            "n_clusters": self.n_clusters,
+            "se_type": self.se_type,
         }
+        if self.econ_sig is not None:
+            out["econ_sig"] = self.econ_sig.to_dict()
+        return out
 
 
 @dataclass
@@ -184,7 +218,33 @@ class GoldTableSet:
                 + " |"
             )
             out.append("| 观测值 | " + " | ".join(str(c.n_obs) for c in cols) + " |")
-            out += ["", "注：*** p<0.01, ** p<0.05, * p<0.10。", ""]
+            if any(c.n_clusters is not None for c in cols):
+                out.append(
+                    "| 聚类数 | "
+                    + " | ".join(
+                        str(c.n_clusters) if c.n_clusters is not None else "—"
+                        for c in cols
+                    )
+                    + " |"
+                )
+            out += [
+                "",
+                "注：括号内为个体层面聚类稳健标准误（含吸收固定效应自由度调整）；*** p<0.01, ** p<0.05, * p<0.10。",
+                "",
+            ]
+            main = self.main_column
+            if main is not None and main.econ_sig is not None:
+                es = main.econ_sig
+                parts = [f"样本均值={es.sample_mean:.4f}", f"标准差={es.y_sd:.4f}"]
+                if es.pct_of_pre_mean is not None:
+                    parts.append(f"占处理前处理组均值={es.pct_of_pre_mean:+.2f}%")
+                elif es.pct_of_sample_mean is not None:
+                    parts.append(f"占样本均值={es.pct_of_sample_mean:+.2f}%")
+                if es.sd_impact is not None:
+                    parts.append(f"标准差效应={es.sd_impact:+.3f} SD")
+                if es.mde_80 is not None:
+                    parts.append(f"80%功效MDE={es.mde_80:.4f}")
+                out += [f"主栏经济显著性（{main.label}）：{'，'.join(parts)}。", ""]
 
         if self.mechanism:
             out += [
@@ -214,18 +274,166 @@ def _units(df: pd.DataFrame, unit_col: str) -> int | str:
     return int(df[unit_col].nunique()) if unit_col in df.columns else ""
 
 
-def _absorb(frame: pd.DataFrame, cols: list[str], group: pd.Series) -> pd.DataFrame:
-    """Within-transform every regressor *and* the outcome by one FE dimension.
-
-    Frisch-Waugh: the whole design matrix, interaction included, has to be
-    residualised on the same fixed effects. Kept local so the gold tables do
-    not depend on ``pipeline.run_did`` internals.
-    """
+def _absorb(
+    frame: pd.DataFrame,
+    cols: list[str],
+    group: pd.Series,
+) -> pd.DataFrame:
+    """Within-transform columns by one FE dimension."""
     out = frame.copy()
     means = out.groupby(group, observed=True)[cols].transform("mean")
     for col in cols:
         out[col] = out[col] - means[col]
     return out
+
+
+def _absorb_twoway(
+    frame: pd.DataFrame,
+    cols: list[str],
+    unit_group: pd.Series | None,
+    time_group: pd.Series | None,
+    *,
+    tol: float = 1e-10,
+    max_iter: int = 500,
+) -> pd.DataFrame:
+    """Exact Frisch-Waugh-Lovell projection for one-way or two-way FE.
+
+    For unbalanced panels, single-pass unit then time demeaning is biased.
+    Alternating projections converge to the exact two-way within projection.
+    """
+    if unit_group is None and time_group is None:
+        return frame
+    if unit_group is not None and time_group is None:
+        return _absorb(frame, cols, unit_group)
+    if time_group is not None and unit_group is None:
+        return _absorb(frame, cols, time_group)
+
+    out = frame.copy()
+    arr = out[cols].to_numpy(dtype=float, copy=True)
+    u_codes, _ = pd.factorize(unit_group, sort=False)
+    t_codes, _ = pd.factorize(time_group, sort=False)
+    n_u = int(u_codes.max()) + 1
+    n_t = int(t_codes.max()) + 1
+    u_counts = np.bincount(u_codes, minlength=n_u).astype(float)
+    t_counts = np.bincount(t_codes, minlength=n_t).astype(float)
+    u_counts[u_counts == 0] = 1.0
+    t_counts[t_counts == 0] = 1.0
+
+    for _ in range(max_iter):
+        prev = arr.copy()
+        # Demean by unit
+        for j in range(arr.shape[1]):
+            u_sums = np.bincount(u_codes, weights=arr[:, j], minlength=n_u)
+            arr[:, j] -= (u_sums / u_counts)[u_codes]
+        # Demean by time
+        for j in range(arr.shape[1]):
+            t_sums = np.bincount(t_codes, weights=arr[:, j], minlength=n_t)
+            arr[:, j] -= (t_sums / t_counts)[t_codes]
+        if np.max(np.abs(arr - prev)) < tol:
+            break
+
+    for j, col in enumerate(cols):
+        out[col] = arr[:, j]
+    return out
+
+
+def _cluster_ols_inference(
+    y: np.ndarray,
+    X: np.ndarray,
+    clusters: np.ndarray | None,
+    n_absorbed_fe: int = 0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int | None, str, float]:
+    """OLS with CR1 cluster-robust SEs and absorbed-FE degrees-of-freedom adjustment."""
+    from scipy import stats
+
+    n_obs, k_reg = X.shape
+    xtx = X.T @ X
+    xtx_inv = np.linalg.pinv(xtx)
+    beta = xtx_inv @ (X.T @ y)
+    resid = y - X @ beta
+
+    ss_res = float(np.sum(resid**2))
+    ss_tot = float(np.sum((y - np.mean(y)) ** 2))
+    r2 = float(1.0 - ss_res / ss_tot) if ss_tot > 0 else 0.0
+
+    k_total = k_reg + max(0, int(n_absorbed_fe))
+    dof_resid = max(n_obs - k_total, 1)
+
+    if clusters is not None:
+        cl_codes, _ = pd.factorize(clusters, sort=False)
+        n_clusters = int(cl_codes.max()) + 1
+    else:
+        n_clusters = 0
+
+    if n_clusters >= 2:
+        # CR1 cluster-robust sandwich (reghdfe / fixest / Cameron-Miller 2015)
+        scores = X * resid[:, None]
+        meat = np.zeros((k_reg, k_reg), dtype=float)
+        # Aggregate scores by cluster
+        cl_scores = np.zeros((n_clusters, k_reg), dtype=float)
+        np.add.at(cl_scores, cl_codes, scores)
+        meat = cl_scores.T @ cl_scores
+        scale = (n_clusters / (n_clusters - 1.0)) * ((n_obs - 1.0) / dof_resid)
+        vcov = scale * (xtx_inv @ meat @ xtx_inv)
+        se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
+        df_t = max(n_clusters - 1, 1)
+        se_type = "cluster"
+        out_clusters: int | None = n_clusters
+    else:
+        # HC1 with absorbed-FE DoF adjustment
+        meat = (X * (resid**2)[:, None]).T @ X
+        scale = n_obs / dof_resid
+        vcov = scale * (xtx_inv @ meat @ xtx_inv)
+        se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
+        df_t = dof_resid
+        se_type = "HC1"
+        out_clusters = None
+
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t_stats = np.where(se > 0, beta / se, 0.0)
+    pvals = 2.0 * (1.0 - stats.t.cdf(np.abs(t_stats), df=df_t))
+    return beta, se, pvals, out_clusters, se_type, r2
+
+
+def _compute_economic_magnitude(
+    y_raw: pd.Series,
+    treat_raw: pd.Series,
+    post_raw: pd.Series,
+    coef: float,
+    se: float,
+    df_t: int,
+) -> EconomicMagnitude:
+    from scipy import stats
+
+    sample_mean = float(y_raw.mean())
+    y_sd = float(y_raw.std(ddof=1)) if len(y_raw) > 1 else 0.0
+    pre_treat = y_raw[(treat_raw == 1) & (post_raw == 0)]
+    pre_treat_mean = float(pre_treat.mean()) if len(pre_treat) > 0 else None
+
+    pct_pre = (
+        float(coef / abs(pre_treat_mean) * 100.0)
+        if pre_treat_mean is not None and abs(pre_treat_mean) > 1e-12
+        else None
+    )
+    pct_sample = (
+        float(coef / abs(sample_mean) * 100.0) if abs(sample_mean) > 1e-12 else None
+    )
+    sd_impact = float(coef / y_sd) if y_sd > 1e-12 else None
+
+    # MDE at 80% power, alpha = 0.05 two-sided
+    t_crit = float(stats.t.ppf(0.975, df=max(df_t, 1)))
+    t_power = float(stats.t.ppf(0.80, df=max(df_t, 1)))
+    mde_80 = float((t_crit + t_power) * se) if se > 0 else None
+
+    return EconomicMagnitude(
+        sample_mean=sample_mean,
+        y_sd=y_sd,
+        pre_treat_mean=pre_treat_mean,
+        pct_of_pre_mean=pct_pre,
+        pct_of_sample_mean=pct_sample,
+        sd_impact=sd_impact,
+        mde_80=mde_80,
+    )
 
 
 def _column(
@@ -240,9 +448,8 @@ def _column(
     year_col: str,
     unit_fe: bool,
     time_fe: bool,
+    cluster_col: str | None = None,
 ) -> LadderColumn:
-    import statsmodels.api as sm
-
     did_name = "_did_term"
     frame = pd.DataFrame(index=df.index)
     frame[y_var] = pd.to_numeric(df[y_var], errors="coerce")
@@ -265,24 +472,61 @@ def _column(
     if frame.empty:
         raise ValueError(f"{label}: 去缺失后无观测")
 
-    cols = [y_var, *regressors]
-    if unit_fe:
-        frame = _absorb(frame, cols, df.loc[frame.index, unit_col])
-    if time_fe:
-        frame = _absorb(frame, cols, df.loc[frame.index, year_col])
+    idx = frame.index
+    y_raw = frame[y_var].copy()
+    treat_raw = treat.loc[idx]
+    post_raw = post.loc[idx]
 
-    X = sm.add_constant(frame[regressors].astype(float), has_constant="add")
-    model = sm.OLS(frame[y_var].astype(float), X).fit(cov_type="HC1")
+    cols = [y_var, *regressors]
+    u_series = df.loc[idx, unit_col] if (unit_fe and unit_col in df.columns) else None
+    t_series = df.loc[idx, year_col] if (time_fe and year_col in df.columns) else None
+    frame = _absorb_twoway(frame, cols, u_series, t_series)
+
+    # Count absorbed fixed effects for DoF adjustment
+    n_absorbed = 0
+    if u_series is not None:
+        n_absorbed += int(u_series.nunique())
+    if t_series is not None:
+        n_absorbed += int(t_series.nunique())
+    if u_series is not None and t_series is not None:
+        n_absorbed = max(0, n_absorbed - 1)  # one redundant intercept across connected component
+
+    X_mat = frame[regressors].to_numpy(dtype=float)
+    if not unit_fe and not time_fe:
+        X_mat = np.column_stack([np.ones(len(frame), dtype=float), X_mat])
+        did_idx = 1
+    else:
+        did_idx = 0
+    y_vec = frame[y_var].to_numpy(dtype=float)
+
+    cl_col = cluster_col or (unit_col if unit_col in df.columns else None)
+    cl_vals = df.loc[idx, cl_col].to_numpy() if (cl_col and cl_col in df.columns) else None
+
+    beta, se, pvals, n_clusters, se_type, r2 = _cluster_ols_inference(
+        y_vec, X_mat, cl_vals, n_absorbed_fe=n_absorbed
+    )
+    coef_val = float(beta[did_idx])
+    se_val = float(se[did_idx])
+    pval_val = float(pvals[did_idx])
+    df_t = (n_clusters - 1) if (n_clusters and n_clusters >= 2) else max(len(frame) - X_mat.shape[1] - n_absorbed, 1)
+
+    econ_sig = _compute_economic_magnitude(
+        y_raw, treat_raw, post_raw, coef_val, se_val, df_t
+    )
+
     return LadderColumn(
         label=label,
-        coef=float(model.params[did_name]),
-        se=float(model.bse[did_name]),
-        pval=float(model.pvalues[did_name]),
-        n_obs=int(model.nobs),
-        r_squared=float(model.rsquared),
+        coef=coef_val,
+        se=se_val,
+        pval=pval_val,
+        n_obs=int(len(frame)),
+        r_squared=r2,
         controls=bool(x_vars),
         unit_fe=unit_fe,
         time_fe=time_fe,
+        n_clusters=n_clusters,
+        se_type=se_type,
+        econ_sig=econ_sig,
     )
 
 

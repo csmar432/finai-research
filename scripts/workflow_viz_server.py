@@ -38,6 +38,7 @@ from urllib.parse import urlparse
 # ── 项目路径 ─────────────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).parent.parent
 HTML_FILE = PROJECT_ROOT / "workflow_demo.html"
+EMPIRICAL_HTML_FILE = PROJECT_ROOT / "output" / "empirical_explorer.html"
 CACHE_FILE = PROJECT_ROOT / ".cache" / "wf_canvas_data.json"
 QUEUE_FILE = PROJECT_ROOT / ".cache" / "research_queue.json"
 
@@ -138,6 +139,23 @@ def get_html() -> bytes:
     return b"<html><body><h1>workflow_demo.html not found</h1></body></html>"
 
 
+def get_empirical_html(html_path: Path | None = None) -> tuple[bytes, int]:
+    """读取实证结果交互浏览器 HTML（empirical_explorer.html）。"""
+    target = Path(html_path) if html_path is not None else EMPIRICAL_HTML_FILE
+    if target.exists():
+        return target.read_bytes(), 200
+    fallback = (
+        "<html><head><meta charset='utf-8'><title>Empirical Explorer</title></head>"
+        "<body style='font-family:sans-serif;padding:2rem;'>"
+        "<h1>Empirical Explorer Not Generated Yet</h1>"
+        "<p>Run <code>python -m scripts.core.empirical_explorer_html</code> or "
+        "<code>EnhancedResearchPipeline.step3b_generate_figures()</code> to build "
+        "<code>output/empirical_explorer.html</code>.</p>"
+        "</body></html>"
+    ).encode("utf-8")
+    return fallback, 404
+
+
 # ── HTTP Handler ──────────────────────────────────────────────────────────────
 
 
@@ -178,6 +196,10 @@ class WFHandler(BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html", "/workflow_demo.html"):
             self.send_html(get_html())
+
+        elif path in ("/empirical", "/empirical_explorer.html"):
+            body, status_code = get_empirical_html()
+            self.send_html(body, status=status_code)
 
         elif path == "/wf_data":
             self.send_json(load_data())
