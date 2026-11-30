@@ -360,20 +360,22 @@ class DesignExplorer:
 
     def _journal_defaults(self, journal: str) -> dict:
         styles = {
+            "AER": {"fonts": {"family": "Times New Roman", "size_axis": 10, "size_title": 11},
+                    "layout": {"fig_width": 6.5, "fig_height": 4.0, "unit": "in"}},
             "JF": {"fonts": {"family": "Times New Roman", "size_axis": 10, "size_title": 11},
-                     "layout": {"fig_width": 3.3, "fig_height": 2.5}},
+                   "layout": {"fig_width": 3.3, "fig_height": 2.5, "unit": "in"}},
             "JFE": {"fonts": {"family": "Times New Roman", "size_axis": 10, "size_title": 11},
-                     "layout": {"fig_width": 3.3, "fig_height": 2.5}},
+                    "layout": {"fig_width": 3.3, "fig_height": 2.5, "unit": "in"}},
             "RFS": {"fonts": {"family": "Times New Roman", "size_axis": 10, "size_title": 11},
-                     "layout": {"fig_width": 3.3, "fig_height": 2.5}},
-            "经济研究": {"fonts": {"family": "Times New Roman", "size_axis": 11, "size_title": 13},
-                       "layout": {"fig_width": 14, "fig_height": 8}},
-            "金融研究": {"fonts": {"family": "Times New Roman", "size_axis": 11, "size_title": 13},
-                       "layout": {"fig_width": 14, "fig_height": 8}},
+                    "layout": {"fig_width": 3.3, "fig_height": 2.5, "unit": "in"}},
+            "经济研究": {"fonts": {"family": "Songti SC", "size_axis": 11, "size_title": 13},
+                     "layout": {"fig_width": 14, "fig_height": 8, "fig_width_in": 5.51, "fig_height_in": 3.9, "unit": "cm"}},
+            "金融研究": {"fonts": {"family": "Songti SC", "size_axis": 11, "size_title": 13},
+                     "layout": {"fig_width": 14, "fig_height": 8, "fig_width_in": 5.51, "fig_height_in": 3.9, "unit": "cm"}},
         }
         return styles.get(journal, {
             "fonts": {"family": "Arial", "size_axis": 11, "size_title": 12},
-            "layout": {"fig_width": 8, "fig_height": 5},
+            "layout": {"fig_width": 8, "fig_height": 5, "unit": "in"},
         })
 
     def _parse_json(self, text: str) -> dict:

@@ -37,10 +37,37 @@ import matplotlib.pyplot as plt
 warnings.filterwarnings("ignore")
 logging.getLogger("matplotlib").setLevel(logging.WARNING)
 
+from scripts.plot_utils import configure_publication_fonts
+from scripts.research_framework.empirical_figures import (
+    plot_bacon_decomposition,
+    plot_event_study_pub,
+    plot_grouped_event_study,
+    plot_heterogeneity_forest_pub,
+    plot_placebo_dual_axis,
+    plot_sensitivity_bounds,
+    plot_spec_curve,
+)
+from scripts.research_framework.pub_styles import (
+    JOURNAL_PRESETS,
+    JournalStyleSpec,
+    apply_journal_style,
+    save_publication_figure,
+)
+
 __all__ = [
     "FinancialChartFactory",
     "CHART_PRESETS",
     "ChartConfig",
+    "JOURNAL_PRESETS",
+    "JournalStyleSpec",
+    "apply_journal_style",
+    "plot_event_study_pub",
+    "plot_placebo_dual_axis",
+    "plot_bacon_decomposition",
+    "plot_sensitivity_bounds",
+    "plot_heterogeneity_forest_pub",
+    "plot_grouped_event_study",
+    "plot_spec_curve",
 ]
 
 _log = logging.getLogger("fin_charts")
@@ -66,6 +93,9 @@ class ChartConfig:
     output_formats: list[str] = field(default_factory=lambda: ["pdf", "png"])
     style: str = "seaborn-v0_8-paper"
     color_palette: str = "colorblind"
+    journal_preset: str | None = None  # e.g. "aer", "jingji_yanjiu", "jf", "grayscale"
+    lang: str | None = None            # "en" | "zh" | None (auto from preset)
+    grayscale_safe: bool = False
 
 
 CHART_PRESETS: dict[str, dict[str, Any]] = {
@@ -310,8 +340,9 @@ class FinancialChartFactory:
     """
 
     CHINESE_FONT_CANDIDATES = [
-        "SimHei", "Microsoft YaHei", "PingFang SC", "Heiti SC",
-        "STHeiti", "Noto Sans CJK SC", "Source Han Sans SC",
+        "Songti SC", "SimSun", "Noto Serif CJK SC", "SimHei", "Microsoft YaHei",
+        "PingFang SC", "Hiragino Sans GB", "Heiti SC", "Heiti TC", "STHeiti",
+        "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Zen Hei",
     ]
     ENGLISH_FONT = "Times New Roman"
 
@@ -328,38 +359,37 @@ class FinancialChartFactory:
     def _setup_matplotlib(self):
         """Configure matplotlib for academic paper standards.
 
-        Font setup:
-        - Chinese: try candidates in order; verify availability with font_manager
-        - English: "Times New Roman" via font_manager (not hardcoded rcParam)
-        - Final fallback: DejaVu Sans (matplotlib built-in, guaranteed available)
+        Uses publication-grade font routing (`pdf.fonttype = 42`, verified CJK
+        glyph coverage when Chinese is needed, and clean Latin serif for AER/JF).
         """
         import matplotlib as mpl
-        import matplotlib.font_manager as fm
         import matplotlib.pyplot as plt
 
-        mpl.use("Agg")  # Non-interactive backend
+        try:
+            mpl.use("Agg")  # Non-interactive backend (safe if already set)
+        except Exception:
+            pass
+
+        if self.config.journal_preset:
+            apply_journal_style(
+                self.config.journal_preset,
+                lang=self.config.lang,
+                grayscale_safe=self.config.grayscale_safe,
+            )
+            return
+
         plt.style.use(self.config.style)
 
-        # Build font list: [Chinese candidates, ENGLISH_FONT, DejaVu Sans]
-        chinese = self.CHINESE_FONT_CANDIDATES
-        english = self.ENGLISH_FONT
-        fallback = "DejaVu Sans"
-        candidate_fonts = chinese + [english, fallback]
+        # Infer language: explicit config.lang > Chinese font_family > default zh for legacy factory
+        eff_lang = self.config.lang
+        if eff_lang is None:
+            ff = (self.config.font_family or "").lower()
+            is_latin_only = any(k in ff for k in ("times", "arial", "helvetica", "palatino", "garamond"))
+            eff_lang = "en" if is_latin_only else "zh"
 
-        # Verify each font is available before adding to rcParams
-        available = {f.name for f in fm.fontManager.ttflist}
-        font_list = [f for f in candidate_fonts if f in available]
-
-        if font_list:
-            plt.rcParams["font.sans-serif"] = font_list
-        else:
-            # Fallback: DejaVu Sans should always be available
-            plt.rcParams["font.sans-serif"] = [fallback]
-
-        plt.rcParams["axes.unicode_minus"] = False
+        configure_publication_fonts(lang=eff_lang, serif=("times" in (self.config.font_family or "").lower() or "song" in (self.config.font_family or "").lower()), verbose=False)
 
         plt.rcParams.update({
-            "font.family": "sans-serif",
             "font.size": self.config.font_size,
             "axes.labelsize": self.config.label_fontsize,
             "axes.titlesize": self.config.title_fontsize,
@@ -371,8 +401,14 @@ class FinancialChartFactory:
             "figure.figsize": self.config.figsize,
             "lines.linewidth": self.config.line_width,
             "lines.markersize": self.config.marker_size,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
             "axes.grid": True,
             "grid.alpha": self.config.grid_alpha,
+            "pdf.fonttype": 42,
+            "ps.fonttype": 42,
+            "svg.fonttype": "none",
+            "axes.unicode_minus": False,
         })
 
     def _new_fig(self, figsize: tuple[float, float] | None = None) -> "plt.Figure":
@@ -386,34 +422,16 @@ class FinancialChartFactory:
         return sns.color_palette(self.config.color_palette, idx + 1)[idx]
 
     def _save(self, fig: "plt.Figure", name: str, formats: list[str] | None = None):
-        """Save figure to disk.
-
-        T3 audit 2026-07-12: strip PNG metadata to remove DateTime / Software
-        fields that vary by matplotlib version + OS, reducing cross-OS drift.
-        PDF metadata is left intact (LaTeX embedders need it).
-        """
+        """Save figure to disk with format-appropriate deterministic metadata."""
         fmt_list = formats or self.config.output_formats
-        for fmt in fmt_list:
-            path = self.output_dir / f"{name}.{fmt}"
-            # Strip OS-version-dependent metadata. Fields like DateTime and
-            # Software change across matplotlib builds / OSes; clearing them
-            # brings PNG/PDF metadata closer to byte-identity.
-            md = {
-                "Title": name,
-                "Author": "",
-                "Subject": "",
-                "Keywords": "",
-                "Creator": "",
-                "Producer": "matplotlib (T3 audit normalized)",
-                "CreationDate": "",
-                "ModDate": "",
-            }
-            fig.savefig(
-                path,
-                bbox_inches="tight",
-                dpi=self.config.dpi,
-                metadata=md,
-            )
+        saved = save_publication_figure(
+            fig,
+            self.output_dir / name,
+            formats=fmt_list,
+            dpi=self.config.dpi,
+            metadata_title=name,
+        )
+        for path in saved:
             _log.info(f"Saved {path}")
         import matplotlib.pyplot as plt
         plt.close(fig)
@@ -1223,6 +1241,118 @@ class FinancialChartFactory:
         self._save(fig, output_name)
         return fig
 
+    # ── Publication-Grade Empirical Suite (AER & 《经济研究》) ────────────────
+
+    def _pub_style_defaults(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        merged = dict(kwargs)
+        merged.setdefault("style", self.config.journal_preset or "aer")
+        if self.config.lang is not None:
+            merged.setdefault("lang", self.config.lang)
+        merged.setdefault("grayscale_safe", self.config.grayscale_safe)
+        merged.setdefault("formats", tuple(self.config.output_formats))
+        return merged
+
+    def plot_event_study_pub(
+        self,
+        data: pd.DataFrame | dict[str, pd.DataFrame],
+        output_name: str = "event_study_pub",
+        **kwargs: Any,
+    ) -> "plt.Figure":
+        """Publication-grade single/multi-estimator event study (AER & 《经济研究》)."""
+        kw = self._pub_style_defaults(kwargs)
+        fig = plot_event_study_pub(data, save_path=self.output_dir / output_name, **kw)
+        plt.close(fig)
+        return fig
+
+    def plot_placebo_dual_axis(
+        self,
+        placebo_coefs: np.ndarray | list[float],
+        true_coef: float,
+        output_name: str = "placebo_dual_axis",
+        **kwargs: Any,
+    ) -> "plt.Figure":
+        """《经济研究》 / AER dual-axis placebo test (KDE + p-value scatter)."""
+        kw = self._pub_style_defaults(kwargs)
+        fig = plot_placebo_dual_axis(
+            placebo_coefs, true_coef, save_path=self.output_dir / output_name, **kw
+        )
+        plt.close(fig)
+        return fig
+
+    def plot_bacon_decomposition(
+        self,
+        bacon_df: pd.DataFrame,
+        twfe_estimate: float | None = None,
+        output_name: str = "bacon_decomposition",
+        **kwargs: Any,
+    ) -> "plt.Figure":
+        """Goodman-Bacon (2021) 2x2 DID decomposition scatter."""
+        kw = self._pub_style_defaults(kwargs)
+        fig = plot_bacon_decomposition(
+            bacon_df, twfe_estimate, save_path=self.output_dir / output_name, **kw
+        )
+        plt.close(fig)
+        return fig
+
+    def plot_sensitivity_bounds(
+        self,
+        grid: np.ndarray | list[float],
+        lower_bounds: np.ndarray | list[float],
+        upper_bounds: np.ndarray | list[float],
+        output_name: str = "sensitivity_bounds",
+        **kwargs: Any,
+    ) -> "plt.Figure":
+        """HonestDiD (Rambachan-Roth) or Oster (2019) sensitivity bounds plot."""
+        kw = self._pub_style_defaults(kwargs)
+        fig = plot_sensitivity_bounds(
+            grid, lower_bounds, upper_bounds, save_path=self.output_dir / output_name, **kw
+        )
+        plt.close(fig)
+        return fig
+
+    def plot_heterogeneity_forest_pub(
+        self,
+        subgroups: pd.DataFrame | list[dict[str, Any]],
+        output_name: str = "heterogeneity_forest_pub",
+        **kwargs: Any,
+    ) -> "plt.Figure":
+        """Publication-grade subgroup heterogeneity forest plot."""
+        kw = self._pub_style_defaults(kwargs)
+        fig = plot_heterogeneity_forest_pub(
+            subgroups, save_path=self.output_dir / output_name, **kw
+        )
+        plt.close(fig)
+        return fig
+
+    def plot_grouped_event_study(
+        self,
+        group_dfs: dict[str, pd.DataFrame],
+        output_name: str = "grouped_event_study",
+        **kwargs: Any,
+    ) -> "plt.Figure":
+        """Small-multiples grouped/spatial dynamic effects event study."""
+        kw = self._pub_style_defaults(kwargs)
+        fig = plot_grouped_event_study(
+            group_dfs, save_path=self.output_dir / output_name, **kw
+        )
+        plt.close(fig)
+        return fig
+
+    def plot_spec_curve(
+        self,
+        specs_df: pd.DataFrame,
+        spec_cols: list[str],
+        output_name: str = "spec_curve",
+        **kwargs: Any,
+    ) -> "plt.Figure":
+        """AER / JF specification curve (sorted estimates + spec matrix)."""
+        kw = self._pub_style_defaults(kwargs)
+        fig = plot_spec_curve(
+            specs_df, spec_cols, save_path=self.output_dir / output_name, **kw
+        )
+        plt.close(fig)
+        return fig
+
     # ── Generic wrapper ──────────────────────────────────────────────────────────
 
     def plot(
@@ -1259,6 +1389,14 @@ class FinancialChartFactory:
             "dose_response": self.plot_dose_response,
             "balance_table": self.plot_balance_table,
             "event_timeline": self.plot_event_timeline,
+            # V3 Publication-Grade Suite (AER & 《经济研究》)
+            "event_study_pub": self.plot_event_study_pub,
+            "placebo_dual_axis": self.plot_placebo_dual_axis,
+            "bacon_decomposition": self.plot_bacon_decomposition,
+            "sensitivity_bounds": self.plot_sensitivity_bounds,
+            "heterogeneity_forest_pub": self.plot_heterogeneity_forest_pub,
+            "grouped_event_study": self.plot_grouped_event_study,
+            "spec_curve": self.plot_spec_curve,
         }
 
         runner = dispatch.get(chart_type)
