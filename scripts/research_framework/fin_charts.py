@@ -367,8 +367,8 @@ class FinancialChartFactory:
 
         try:
             mpl.use("Agg")  # Non-interactive backend (safe if already set)
-        except Exception:
-            pass
+        except Exception as exc:
+            _log.debug("matplotlib Agg backend switch skipped: %s", exc)
 
         if self.config.journal_preset:
             apply_journal_style(
