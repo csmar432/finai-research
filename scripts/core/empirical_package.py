@@ -704,11 +704,11 @@ def _safe_nonneg_int(val: Any) -> int | None:
         return 0
     if isinstance(val, bool):
         return None
+    if isinstance(val, float) and (not math.isfinite(val) or not val.is_integer()):
+        return None
     try:
         n = int(val)
-    except (TypeError, ValueError):
-        return None
-    if isinstance(val, float) and not val.is_integer():
+    except (TypeError, ValueError, OverflowError):
         return None
     return n if n >= 0 else None
 

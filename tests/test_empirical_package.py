@@ -482,7 +482,7 @@ def test_write_gate_rejects_nan_inf_out_of_range_and_bool_main_p():
 def test_write_gate_handles_non_numeric_figure_gate_and_invalid_clusters():
     pkg = empty_package(mode="core", unit="firm")
     pkg["main_p"] = 0.01
-    pkg["figure_gate"] = {"event_post_n": "TBD", "event_post_cross0_n": "N/A"}
+    pkg["figure_gate"] = {"event_post_n": "TBD", "event_post_cross0_n": float("inf")}
     pkg["inference"] = {
         "staggered": False,
         "treated_clusters": -5,
@@ -494,9 +494,11 @@ def test_write_gate_handles_non_numeric_figure_gate_and_invalid_clusters():
     assert "figure_gate" in codes
     assert "treated_clusters" in codes
 
+    pkg["figure_gate"] = {"event_post_n": float("nan"), "event_post_cross0_n": 0}
     pkg["inference"]["treated_clusters"] = True
-    codes_bool = {f.code for f in validate_package(pkg) if f.severity == "error"}
+    codes_bool = {f.code for f in write_gate(pkg) if f.severity == "error"}
     assert "treated_clusters" in codes_bool
+    assert "figure_gate" in codes_bool
 
 
 def test_validate_package_catches_affix_laundered_mechanism_overlap():

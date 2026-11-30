@@ -1923,7 +1923,10 @@ CHECKS: list[AuditCheck] = [
 ]  # noqa: E501
 
 
-_NETWORK_CHECK_IDS: frozenset[int] = frozenset({1, 5, 15})
+# Checks skipped under --offline:
+# - 1, 5, 15: external network HTTP probes (PyPI / README badges)
+# - 19: user-local IDE ~/.cursor/mcp.json registration (absent on ephemeral CI runners)
+_OFFLINE_SKIP_IDS: frozenset[int] = frozenset({1, 5, 15, 19})
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1935,7 +1938,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--offline",
         action="store_true",
-        help="Skip network-dependent checks (PyPI/badge HTTP probes) for deterministic CI runs",
+        help="Skip network-dependent and user-local IDE checks (1,5,15,19) for deterministic CI runs",
     )
     parser.add_argument(
         "--update-baseline",
@@ -1954,12 +1957,12 @@ def main(argv: list[str] | None = None) -> int:
     for check in selected:
         print(f"\n[Check {check.id}] {check.title}")
         print(f"  {check.description}")
-        if args.offline and check.id in _NETWORK_CHECK_IDS:
+        if args.offline and check.id in _OFFLINE_SKIP_IDS:
             result = CheckResult(
                 passed=True,
                 actual="skipped (--offline)",
                 expected="skipped in offline mode",
-                evidence=["  skipped network check due to --offline"],
+                evidence=["  skipped network/local-IDE check due to --offline"],
             )
         else:
             try:
