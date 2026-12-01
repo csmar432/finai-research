@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-01
+
+Visual identity, README rendering, and repository-root declutter release. No changes to the econometric engine or public Python APIs.
+
+### Added
+- **Flagship visual assets** (`.github/demo/`, `.github/social-preview.png`, `docs/assets/`):
+  - 1200×675 animated `demo.gif` interface walkthrough (`setup-ide` → `lab` → `audit` → Empirical Lab Studio v2.5 light/dark), labelled as an interface demo with no live statistical claims.
+  - Bilingual 1440×860 vector architecture diagrams (`architecture-v06-zh.svg`, `architecture-v06-en.svg`) and a 1440×880 `studio-v25-preview.svg`.
+  - 1280×640 and 800×800 social previews; refreshed hero/banner/quickstart SVGs with SSOT numbers (63 method modules, 43 MCP servers, 36 IDEs & harnesses, 30 journal templates, 18 skills).
+
+### Fixed
+- **README rendering on GitHub, PyPI & MkDocs** (`README.md`, `README_EN.md`, `docs/index.md`):
+  - Fixed CommonMark §6.2 flanking failures where `**` next to CJK punctuation showed up as literal `**` on GitHub.
+  - Rewrote HTML hero/figure blocks as plain semantic HTML so `#`, `**`, backticks and links inside them no longer appear as raw text; turned Markdown-in-`<details>` accordions into top-level sections.
+  - Swapped broken Mermaid blocks (literal `\n` and `\empval{}` in node labels) for the new vector SVGs plus structured 8-stage tables; removed escaped table pipes and inline table math.
+
+### Changed
+- **Repository-root declutter** (67 → 47 root entries; `output/` removed from the tracked tree):
+  - Moved `BENCHMARK.md`, `FAQ.md`, `INSTALL.md`, `MAINTAINERS.md`, `QUICKSTART.md`, `ROADMAP.md`, `SETUP_GUIDE.md` and `USAGE_GUIDE.md` into `docs/`, and `FIN_BRIEF.md` into `examples/_template/`.
+  - Moved `Dockerfile.{dashboard,gateway,sse}` into `docker/`, `FUNDING.yml` / `codecov.yml` / `.all-contributorsrc` into `.github/`, IDE manifests into `config/ide_manifests/`, `run.sh` / `run.bat` into `scripts/`, and tracked case-study scripts into `examples/case_studies/`; removed the redundant `MANIFEST.in`.
+  - Updated all callers (CI workflows, `docker-compose.yml`, `pyproject.toml`, `mkdocs.yml` nav, `scripts/cli.py`, `scripts/check_openssf.py`, tutorials) to the new paths.
+
 ## [0.6.1] - 2026-12-01
 
 Module completeness, zero-`F821` codebase guarantee, CLI/MCP/UI rock-solid polish, 5-way 18-skill sync, and refreshed documentation & GitHub Pages site.

@@ -242,7 +242,7 @@ If FinAI accelerates your empirical research, please star the repository and cit
   title   = {FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research},
   author  = {csmar432},
   year    = {2026},
-  version = {0.6.1},
+  version = {0.6.2},
   doi     = {10.5281/zenodo.21262689},
   url     = {https://github.com/csmar432/finai-research}
 }

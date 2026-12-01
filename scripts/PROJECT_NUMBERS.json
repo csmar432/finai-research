@@ -6,8 +6,8 @@
   "generation_command": "python scripts/count_assets.py --sync-ssot",
   "_manual_overrides": {
     "_comment": "Fields below are NOT auto-detected by count_assets.py and require manual maintenance.",
-    "version.github_release": "v0.6.1 (Zenodo DOI 10.5281/zenodo.21262689 concept DOI; per-release DOI minted by webhook)",
-    "version.pypi": "0.6.1 (published)"
+    "version.github_release": "v0.6.2 (Zenodo DOI 10.5281/zenodo.21262689 concept DOI; per-release DOI minted by webhook)",
+    "version.pypi": "0.6.2 (published)"
   },
   "mcp": {
     "total_directories": 43,
@@ -131,10 +131,10 @@
     "chinese_guide_lines": 718
   },
   "version": {
-    "pyproject": "0.6.1",
-    "github_release": "0.6.1",
+    "pyproject": "0.6.2",
+    "github_release": "0.6.2",
     "github_release_doi": "10.5281/zenodo.21262689",
     "github_release_date": "2026-12-01",
-    "pypi": "0.6.1"
+    "pypi": "0.6.2"
   }
 }
