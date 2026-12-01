@@ -255,7 +255,10 @@ jobs:
           matrix_os: ${{ matrix.os }}
 
   docker:
-    name: Docker Build (linux/amd64)
+    # Explicit `(${{ matrix.name }})` keeps check names stable (e.g.
+    # "Docker Build (linux/amd64) (Dockerfile.dashboard)") for branch protection
+    # after the service Dockerfiles moved into docker/ in v0.6.2.
+    name: Docker Build (linux/amd64) (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # audit-2026-07-04 P0-3: re-enabled Docker build as a PR gate.
@@ -285,7 +288,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dockerfile: [Dockerfile, docker/Dockerfile.dashboard, docker/Dockerfile.gateway, docker/Dockerfile.sse]
+        include:
+          - { name: Dockerfile, dockerfile: Dockerfile }
+          - { name: Dockerfile.dashboard, dockerfile: docker/Dockerfile.dashboard }
+          - { name: Dockerfile.gateway, dockerfile: docker/Dockerfile.gateway }
+          - { name: Dockerfile.sse, dockerfile: docker/Dockerfile.sse }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up Docker Buildx
