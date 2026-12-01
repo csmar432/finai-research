@@ -270,11 +270,12 @@ Stage 8  Red-Team Review    → fin-review-loop · fin-submit-check（可执行�
 
 ```bibtex
 @software{finai2026,
-  title  = {FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research},
-  author = {csmar432},
-  year   = {2026},
-  doi    = {10.5281/zenodo.21262689},
-  url    = {https://github.com/csmar432/finai-research}
+  title   = {FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research},
+  author  = {csmar432},
+  year    = {2026},
+  version = {0.6.1},
+  doi     = {10.5281/zenodo.21262689},
+  url     = {https://github.com/csmar432/finai-research}
 }
 ```
 

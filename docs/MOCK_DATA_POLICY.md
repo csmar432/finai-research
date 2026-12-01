@@ -1,6 +1,6 @@
 # Mock Data Policy（零静默模拟数据与 Fail-Closed 治理规范）
 
-> **更新版本**: 2026-12-01 (`v0.6.0+`)
+> **更新版本**: 2026-12-01 (`v0.6.1`)
 > **生效范围**: 实证与写作全链路（`allow_synthetic=False`）+ 全部含演示/快照回退分支的 **17 个 MCP 服务器**
 > **默认状态**: **全局禁用（Fail-Closed，`MCP_MOCK_MODE=disabled`）**
 

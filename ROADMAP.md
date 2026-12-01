@@ -1,7 +1,7 @@
 # FinAI Research Workflow — Roadmap
 
 > Last updated: 2026-12-01
-> Current Status: **v0.6.0+** (Production Trustworthy Empirical Research OS)
+> Current Status: **v0.6.1** (Production Trustworthy Empirical Research OS)
 
 This document outlines completed milestones and upcoming horizons for FinAI Research Workflow.
 Community feedback and GitHub Issues/Discussions directly shape prioritization.

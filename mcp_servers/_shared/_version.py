@@ -37,35 +37,53 @@ def _read_pyproject_version() -> str | None:
     Returns None if not found or mismatched.
     """
     try:
-        cur = Path(__file__).resolve().parent
-        for _ in range(8):  # at most 8 levels up
-            candidate = cur / "pyproject.toml"
-            if candidate.exists():
-                text = candidate.read_text(encoding="utf-8")
-                # ONLY accept files that declare our top-level package name.
-                # This avoids the mcp_servers/pyproject.toml (paper-workflow-mcp)
-                # which is a separate sub-package with its own version line.
-                if 'name = "finai-research-workflow"' not in text and \
-                   "name = 'finai-research-workflow'" not in text:
+        roots: list[Path] = [Path(__file__).resolve().parent]
+        try:
+            import scripts as _scripts_pkg
+
+            if getattr(_scripts_pkg, "__file__", None):
+                roots.append(Path(_scripts_pkg.__file__).resolve().parent)
+        except ImportError:
+            _scripts_pkg = None
+        roots.append(Path.cwd().resolve())
+
+        seen: set[Path] = set()
+        for start in roots:
+            cur = start
+            for _ in range(8):  # at most 8 levels up
+                if cur in seen:
                     cur = cur.parent
                     continue
-                # Found the correct top-level pyproject.toml
-                try:
-                    import tomllib  # py3.11+
+                seen.add(cur)
+                candidate = cur / "pyproject.toml"
+                if candidate.exists():
+                    text = candidate.read_text(encoding="utf-8")
+                    # ONLY accept files that declare our top-level package name.
+                    # This avoids the mcp_servers/pyproject.toml (paper-workflow-mcp)
+                    # which is a separate sub-package with its own version line.
+                    if (
+                        'name = "finai-research-workflow"' not in text
+                        and "name = 'finai-research-workflow'" not in text
+                    ):
+                        cur = cur.parent
+                        continue
+                    # Found the correct top-level pyproject.toml
+                    try:
+                        import tomllib  # py3.11+
 
-                    with open(candidate, "rb") as f:
-                        data = tomllib.load(f)
-                    v = data.get("project", {}).get("version")
-                    if v:
-                        return str(v)
-                except ImportError:
-                    pass
-                # Regex fallback (no tomllib)
-                m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.MULTILINE)
-                if m:
-                    return m.group(1)
-                return None
-            cur = cur.parent
+                        with open(candidate, "rb") as f:
+                            data = tomllib.load(f)
+                        v = data.get("project", {}).get("version")
+                        if v:
+                            return str(v)
+                    except ImportError:
+                        pass
+                    # Regex fallback (no tomllib)
+                    m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.MULTILINE)
+                    if m:
+                        return m.group(1)
+                    return None
+                cur = cur.parent
     except Exception:
         return None
     return None

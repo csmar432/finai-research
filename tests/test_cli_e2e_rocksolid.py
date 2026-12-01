@@ -441,6 +441,9 @@ def test_cli_test_cmd_and_health_cmd_from_external_cwd(tmp_path: Path, monkeypat
     assert "-x" in cmd_called and "-k" in cmd_called
 
     # Running health_cmd from an empty CWD must still locate package dirs cleanly
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    if repo_root not in sys.path:
+        monkeypatch.syspath_prepend(repo_root)
     monkeypatch.chdir(tmp_path)
     assert cli.health_cmd([]) == 0
 

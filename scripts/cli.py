@@ -98,23 +98,18 @@ def _read_pyproject_version() -> str:
     return "0.0.0+unknown"
 
 
-def _build_banner() -> str:
-    ver_line = f"v{_read_pyproject_version()} · MIT License · 2026"
-    return (
-        "\n"
-        "╔══════════════════════════════════════════════════════════╗\n"
-        "║                                                          ║\n"
-        "║   FinAI Research Workflow · CLI                          ║\n"
-        "║   经济金融领域 AI 学术研究工作流                         ║\n"
-        "║                                                          ║\n"
-        f"║   {ver_line:<55}║\n"
-        "║   43 MCP Servers · 63 Methods · 30+ Journal Templates    ║\n"
-        "║                                                          ║\n"
-        "╚══════════════════════════════════════════════════════════╝\n"
-    )
-
-
-BANNER = _build_banner()
+_BANNER_VER_LINE = f"v{_read_pyproject_version()} · MIT License · 2026"
+BANNER = f"""
+╔══════════════════════════════════════════════════════════╗
+║                                                          ║
+║   FinAI Research Workflow · CLI                          ║
+║   经济金融领域 AI 学术研究工作流                         ║
+║                                                          ║
+║   {_BANNER_VER_LINE:<55}║
+║   43 MCP Servers · 63 Methods · 30+ Journal Templates    ║
+║                                                          ║
+╚══════════════════════════════════════════════════════════╝
+"""
 
 
 def build_parser() -> argparse.ArgumentParser:

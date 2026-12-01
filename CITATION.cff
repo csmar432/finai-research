@@ -4,7 +4,7 @@ message: |
   Thanks for supporting open-source economic & financial research automation!
 type: software
 title: "FinAI Research Workflow"
-version: 0.6.0
+version: 0.6.1
 date-released: 2026-12-01
 url: "https://github.com/csmar432/finai-research"
 repository-code: "https://github.com/csmar432/finai-research"
@@ -41,7 +41,7 @@ preferred-citation:
       given-names: Zheyi
       affiliation: "Central South University, Changsha, China"
       orcid: "https://orcid.org/0009-0000-3428-816X"
-  version: 0.6.0
+  version: 0.6.1
   year: 2026
   month: 12
   url: "https://github.com/csmar432/finai-research"
