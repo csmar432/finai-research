@@ -198,6 +198,38 @@ class TestGetHtml:
         # Fallback mentions missing file
         assert b"workflow_demo.html" in content or b"not found" in content.lower()
 
+    def test_studio_hub_has_theme_bento_and_valid_js(self, wvs, tmp_path):
+        import re
+        import shutil
+        import subprocess
+
+        raw = wvs.render_studio_hub_html(tmp_path).decode("utf-8")
+        for marker in (
+            '[data-theme="light"]',
+            '[data-theme="dark"]',
+            "prefers-color-scheme: dark",
+            "finai-studio-theme",
+            'id="theme-toggle"',
+            'id="sse-status"',
+            'class="bento-grid"',
+            'href="/empirical"',
+            'href="/trace"',
+            "/wf_stream",
+        ):
+            assert marker in raw, f"Missing Studio Hub marker: {marker}"
+        assert "https://cdn." not in raw
+        assert "unpkg.com" not in raw
+
+        scripts = re.findall(r"<script[^>]*>(.*?)</script>", raw, flags=re.DOTALL)
+        assert len(scripts) == 2
+        node_bin = shutil.which("node")
+        if node_bin:
+            for idx, s in enumerate(scripts):
+                js_file = tmp_path / f"hub_script_{idx}.js"
+                js_file.write_text(s, encoding="utf-8")
+                proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, text=True, check=False)
+                assert proc.returncode == 0, f"Hub JS syntax error in script #{idx}: {proc.stderr}"
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # WFHandler HTTP request handler

@@ -138,102 +138,421 @@ def _active_output_dir() -> Path:
 
 
 def render_studio_hub_html(output_dir: Path | None = None) -> bytes:
-    """Built-in Unified Studio Hub HTML (offline, zero external CDN)."""
+    """Built-in Unified Studio Hub HTML (offline, zero external CDN, Light/Dark theme)."""
     out_dir = Path(output_dir) if output_dir is not None else _active_output_dir()
     out_str = _html.escape(str(out_dir))
-    has_emp = (out_dir / "empirical_explorer.html").exists() or EMPIRICAL_HTML_FILE.exists()
+    has_emp = (
+        (out_dir / "empirical_explorer.html").exists()
+        or (out_dir / "empirical_package.json").exists()
+        or EMPIRICAL_HTML_FILE.exists()
+    )
     has_trace = (out_dir / "trace_index.json").exists()
     emp_badge = "Ready" if has_emp else "Pending"
+    emp_badge_cls = "badge-ok" if has_emp else "badge-warn"
     trace_badge = "Ready" if has_trace else "No trace_index.json"
+    trace_badge_cls = "badge-ok" if has_trace else "badge-neutral"
 
     page = f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>FinAI Unified Studio Hub</title>
 <!-- Built-in Studio Hub fallback when workflow_demo.html is not found -->
+<script>
+(function() {{
+  try {{
+    var saved = localStorage.getItem('finai-studio-theme');
+    var pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', saved === 'dark' || saved === 'light' ? saved : pref);
+  }} catch (_) {{}}
+}})();
+</script>
 <style>
-  :root {{ --bg:#f6f8fa; --card:#fff; --ink:#1a1d20; --muted:#5c636a; --border:#dce1e6; --navy:#1b365d; --burgundy:#8c1d40; }}
-  * {{ box-sizing:border-box; }}
-  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",sans-serif; background:var(--bg); color:var(--ink); }}
-  header {{ background:var(--navy); color:#fff; padding:1.15rem 2rem; border-bottom:3px solid var(--burgundy); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; }}
-  header h1 {{ margin:0; font-size:1.3rem; }}
-  header .meta {{ font-size:0.84rem; opacity:0.86; }}
-  .wrap {{ max-width:1180px; margin:0 auto; padding:1.5rem 2rem 3rem; }}
-  .nav-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1rem; margin-bottom:1.5rem; }}
-  .card {{ background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1rem 1.15rem; }}
-  .card h3 {{ margin:0 0 0.4rem 0; font-size:1rem; color:var(--navy); }}
-  .card p {{ margin:0 0 0.8rem 0; font-size:0.86rem; color:var(--muted); }}
-  .btn {{ display:inline-block; background:var(--navy); color:#fff; text-decoration:none; padding:0.42rem 0.85rem; border-radius:5px; font-size:0.84rem; border:none; cursor:pointer; }}
-  .btn-accent {{ background:var(--burgundy); }}
-  .badge {{ display:inline-block; padding:0.12rem 0.5rem; border-radius:999px; font-size:0.72rem; font-weight:600; background:#eef1f4; color:#333; margin-left:0.4rem; }}
-  .dag-box {{ background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:1.25rem; }}
-  .node-row {{ display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.75rem; }}
-  .node-pill {{ border:1px solid var(--border); border-left:4px solid var(--navy); border-radius:6px; padding:0.55rem 0.8rem; min-width:165px; background:#fafbfc; font-size:0.83rem; }}
-  .queue-bar {{ display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.6rem; }}
-  .queue-bar input {{ flex:1; min-width:240px; padding:0.45rem 0.65rem; border:1px solid var(--border); border-radius:5px; font-size:0.88rem; }}
+  :root,
+  [data-theme="light"] {{
+    --bg: #f8f7f4;
+    --bg-elevated: #ffffff;
+    --bg-subtle: #f1efe9;
+    --bg-hover: #ebe8e0;
+    --ink: #181a1f;
+    --muted: #5a6270;
+    --border: #e2dfd7;
+    --border-strong: #cfc9bc;
+    --navy: #162f54;
+    --navy-soft: rgba(22, 47, 84, 0.08);
+    --burgundy: #8c1d40;
+    --teal: #0f766e;
+    --ok-bg: #e4f3ea;
+    --ok-ink: #116634;
+    --ok-border: #b8dfc6;
+    --warn-bg: #fef4db;
+    --warn-ink: #8f4f00;
+    --warn-border: #f3d794;
+    --neutral-bg: #eceae3;
+    --neutral-ink: #3c424d;
+    --cmd-bg: rgba(248, 247, 244, 0.92);
+    --btn-ink: #ffffff;
+    --shadow-sm: 0 1px 2px rgba(20, 24, 31, 0.04);
+    --shadow-md: 0 6px 18px rgba(20, 24, 31, 0.07), 0 1px 3px rgba(20, 24, 31, 0.04);
+    --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }}
+  [data-theme="dark"] {{
+    --bg: #0d1117;
+    --bg-elevated: #151b23;
+    --bg-subtle: #1c2430;
+    --bg-hover: #232d3b;
+    --ink: #edf2f7;
+    --muted: #94a3b8;
+    --border: #263140;
+    --border-strong: #37465b;
+    --navy: #7db4ff;
+    --navy-soft: rgba(125, 180, 255, 0.13);
+    --burgundy: #f47292;
+    --teal: #2dd4bf;
+    --ok-bg: rgba(34, 197, 94, 0.14);
+    --ok-ink: #4ade80;
+    --ok-border: rgba(74, 222, 128, 0.3);
+    --warn-bg: rgba(245, 158, 11, 0.15);
+    --warn-ink: #fbbf24;
+    --warn-border: rgba(251, 191, 36, 0.3);
+    --neutral-bg: #222b38;
+    --neutral-ink: #cbd5e1;
+    --cmd-bg: rgba(13, 17, 23, 0.90);
+    --btn-ink: #0d1117;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.42);
+  }}
+  * {{ box-sizing: border-box; }}
+  body {{
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }}
+  h1, h2, h3 {{ font-family: var(--font-serif); letter-spacing: -0.01em; }}
+  a {{ color: var(--navy); }}
+  code {{
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    background: var(--bg-subtle);
+    padding: 0.1rem 0.36rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }}
+  header.cmd-bar {{
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--cmd-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }}
+  .cmd-inner {{
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0.9rem 1.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }}
+  .brand-row {{ display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }}
+  .project-badge {{
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: var(--navy-soft);
+    color: var(--navy);
+    border: 1px solid var(--border-strong);
+  }}
+  header.cmd-bar h1 {{ margin: 0; font-size: 1.28rem; font-weight: 700; color: var(--ink); }}
+  header.cmd-bar .meta {{ font-size: 0.82rem; color: var(--muted); margin-top: 0.2rem; }}
+  .cmd-actions {{ display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }}
+  .sse-pill {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.3rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: var(--warn-bg);
+    color: var(--warn-ink);
+    border: 1px solid var(--warn-border);
+  }}
+  .sse-pill.connected {{
+    background: var(--ok-bg);
+    color: var(--ok-ink);
+    border-color: var(--ok-border);
+  }}
+  .sse-dot {{
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: ssePulse 2s infinite;
+  }}
+  @keyframes ssePulse {{
+    0%, 100% {{ opacity: 1; transform: scale(1); }}
+    50% {{ opacity: 0.45; transform: scale(0.85); }}
+  }}
+  .icon-btn {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--bg-elevated);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 0.34rem 0.72rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }}
+  .icon-btn:hover {{ background: var(--bg-hover); border-color: var(--navy); }}
+  .wrap {{ max-width: 1240px; margin: 0 auto; padding: 1.5rem 1.75rem 3.5rem; }}
+  .bento-grid {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.05rem;
+    margin-bottom: 1.4rem;
+  }}
+  .card {{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }}
+  .card:hover {{ transform: translateY(-1px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }}
+  .card-head {{ display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }}
+  .card h3 {{ margin: 0; font-size: 1.04rem; color: var(--navy); }}
+  .card p {{ margin: 0 0 0.95rem 0; font-size: 0.85rem; color: var(--muted); }}
+  .card-actions {{ display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }}
+  .btn {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--navy);
+    color: var(--btn-ink);
+    text-decoration: none;
+    padding: 0.44rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }}
+  .btn:hover {{ opacity: 0.9; }}
+  .btn-accent {{ background: var(--burgundy); color: #ffffff; }}
+  .btn-ghost {{ background: var(--bg-subtle); color: var(--ink); border-color: var(--border-strong); }}
+  .badge {{
+    display: inline-block;
+    padding: 0.14rem 0.54rem;
+    border-radius: 999px;
+    font-size: 0.71rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+  }}
+  .badge-ok {{ background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }}
+  .badge-warn {{ background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }}
+  .badge-neutral {{ background: var(--neutral-bg); color: var(--neutral-ink); border-color: var(--border); }}
+  .dag-box {{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+  }}
+  .dag-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }}
+  .dag-head h3 {{ margin: 0; font-size: 1.06rem; color: var(--navy); }}
+  .node-row {{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.8rem;
+    margin-top: 0.95rem;
+  }}
+  .node-pill {{
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--navy);
+    border-radius: 9px;
+    padding: 0.7rem 0.85rem;
+    background: var(--bg-subtle);
+    font-size: 0.83rem;
+  }}
+  .node-pill .n-meta {{
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }}
+  .queue-bar {{ display: flex; gap: 0.5rem; flex-wrap: wrap; }}
+  .queue-bar input {{
+    flex: 1;
+    min-width: 190px;
+    padding: 0.44rem 0.65rem;
+    background: var(--bg-subtle);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-size: 0.84rem;
+  }}
+  @media (max-width: 640px) {{
+    .cmd-inner, .wrap {{ padding-left: 1rem; padding-right: 1rem; }}
+  }}
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>FinAI Unified Studio Hub</h1>
-    <div class="meta">Output Dir: <code>{out_str}</code> · Live SSE DAG · Empirical Lab Studio v2 · Traceability</div>
+<header class="cmd-bar">
+  <div class="cmd-inner">
+    <div>
+      <div class="brand-row">
+        <span class="project-badge">FinAI Studio v2.5</span>
+        <h1>FinAI Unified Studio Hub</h1>
+      </div>
+      <div class="meta">Output Dir: <code>{out_str}</code> · Live SSE DAG · Empirical Lab Studio · Traceability</div>
+    </div>
+    <div class="cmd-actions">
+      <span id="sse-status" class="sse-pill"><span class="sse-dot"></span><span id="sse-label">Connecting SSE…</span></span>
+      <button id="theme-toggle" class="icon-btn" type="button" onclick="toggleTheme()" aria-label="Toggle Light/Dark Theme">
+        <span id="theme-icon">&#9790;</span> <span id="theme-label">Dark</span>
+      </button>
+    </div>
   </div>
-  <div><span id="sse-status" class="badge">Connecting SSE…</span></div>
 </header>
 <div class="wrap">
-  <div class="nav-grid">
+  <div class="bento-grid">
     <div class="card">
-      <h3>Empirical Lab Studio v2 <span class="badge">{emp_badge}</span></h3>
-      <p>Multi-estimator Event Study, HonestDiD/Oster sensitivity scrubber, Specification Curve, Gold Tables &amp; Package Editor.</p>
-      <a class="btn" href="/empirical">Open /empirical</a>
-    </div>
-    <div class="card">
-      <h3>Paper Traceability <span class="badge">{trace_badge}</span></h3>
-      <p>Audit manuscript claims, table cells, and numeric anchors linked to verified empirical artifacts.</p>
-      <a class="btn btn-accent" href="/trace">Open /trace</a>
-    </div>
-    <div class="card">
-      <h3>Live Pipeline Queue</h3>
-      <p>Enqueue a research topic for the decoupled Agent Runner or inspect <code>/wf_data</code> &amp; <code>/status</code>.</p>
-      <div class="queue-bar">
-        <input id="topic-input" placeholder="Enter research topic..."/>
-        <button class="btn" onclick="enqueueTopic()">Queue</button>
+      <div>
+        <div class="card-head">
+          <h3>Empirical Lab Studio v2.5</h3>
+          <span class="badge {emp_badge_cls}">{emp_badge}</span>
+        </div>
+        <p>Multi-estimator Event Study, HonestDiD/Oster sensitivity scrubber, Specification Curve, Causal DAG, Gold Tables &amp; Package Editor.</p>
       </div>
-      <div id="queue-msg" style="font-size:0.8rem;color:var(--muted);margin-top:0.4rem;"></div>
+      <div class="card-actions">
+        <a class="btn" href="/empirical">Open /empirical</a>
+      </div>
+    </div>
+    <div class="card">
+      <div>
+        <div class="card-head">
+          <h3>Paper Traceability</h3>
+          <span class="badge {trace_badge_cls}">{trace_badge}</span>
+        </div>
+        <p>Audit manuscript claims, table cells, and numeric anchors linked to verified empirical artifacts.</p>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-accent" href="/trace">Open /trace</a>
+        <a class="btn btn-ghost" href="/trace?format=json">JSON</a>
+      </div>
+    </div>
+    <div class="card">
+      <div>
+        <div class="card-head">
+          <h3>Live Pipeline Queue</h3>
+          <span class="badge badge-neutral">SSE / API</span>
+        </div>
+        <p>Enqueue a research topic for the decoupled Agent Runner or inspect <code>/wf_data</code> &amp; <code>/status</code>.</p>
+      </div>
+      <div>
+        <div class="queue-bar">
+          <input id="topic-input" placeholder="Enter research topic..."/>
+          <button class="btn" type="button" onclick="enqueueTopic()">Queue</button>
+        </div>
+        <div id="queue-msg" style="font-size:0.79rem;color:var(--muted);margin-top:0.4rem;"></div>
+      </div>
     </div>
   </div>
 
   <div class="dag-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;">
-      <h3 style="margin:0;color:var(--navy);">Live Workflow DAG (<span id="dag-topic">Idle</span>)</h3>
-      <span style="font-size:0.82rem;color:var(--muted);">Stream: <code>/wf_stream</code> · Snapshot: <a href="/wf_data">/wf_data</a></span>
+    <div class="dag-head">
+      <h3>Live Workflow DAG (<span id="dag-topic">Idle</span>)</h3>
+      <span style="font-size:0.82rem;color:var(--muted);">Stream: <code>/wf_stream</code> · Snapshot: <a href="/wf_data">/wf_data</a> · <a href="/status">/status</a></span>
     </div>
     <div id="dag-nodes" class="node-row"></div>
   </div>
 </div>
 <script>
+function escHtml(s) {{
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}}
+function syncThemeButton() {{
+  const theme = document.documentElement.getAttribute('data-theme') || 'light';
+  const icon = document.getElementById('theme-icon');
+  const label = document.getElementById('theme-label');
+  if (icon) icon.innerHTML = theme === 'dark' ? '&#9728;' : '&#9790;';
+  if (label) label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+}}
+function toggleTheme() {{
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try {{ localStorage.setItem('finai-studio-theme', next); }} catch (_) {{}}
+  syncThemeButton();
+}}
 function renderDag(data) {{
   const topic = (data.meta && data.meta.topic) ? data.meta.topic : 'Idle';
   document.getElementById('dag-topic').textContent = topic;
   const box = document.getElementById('dag-nodes');
   const nodes = Array.isArray(data.nodes) ? data.nodes : [];
-  if (!nodes.length) {{ box.innerHTML = '<span style="color:#666;">No workflow nodes yet.</span>'; return; }}
-  box.innerHTML = nodes.map(n => `
-    <div class="node-pill" style="border-left-color:${{n.color || '#1b365d'}}">
-      <strong>${{n.label || n.id}}</strong><br/>
-      <span style="color:#555;">Status: ${{n.status || 'pending'}}</span>
-    </div>
-  `).join('');
+  if (!nodes.length) {{
+    box.innerHTML = '<span style="color:var(--muted);font-style:italic;font-size:0.86rem;">No workflow nodes yet.</span>';
+    return;
+  }}
+  box.innerHTML = nodes.map(n => {{
+    const dur = n.duration_ms ? `${{n.duration_ms}} ms` : '';
+    const tok = n.tokens_used ? `${{n.tokens_used}} tok` : '';
+    const extra = [dur, tok].filter(Boolean).join(' · ');
+    return `
+      <div class="node-pill" style="border-left-color:${{escHtml(n.color || 'var(--navy)')}}">
+        <strong>${{escHtml(n.label || n.id)}}</strong>
+        <div class="n-meta">Status: ${{escHtml(n.status || 'pending')}}${{extra ? ' · ' + escHtml(extra) : ''}}</div>
+      </div>`;
+  }}).join('');
 }}
+syncThemeButton();
 fetch('/wf_data').then(r => r.json()).then(renderDag).catch(() => {{}});
 if (typeof EventSource !== 'undefined') {{
   const es = new EventSource('/wf_stream');
-  es.onopen = () => {{ document.getElementById('sse-status').textContent = 'SSE Connected'; }};
+  const pill = document.getElementById('sse-status');
+  const lbl = document.getElementById('sse-label');
+  es.onopen = () => {{
+    if (pill) pill.classList.add('connected');
+    if (lbl) lbl.textContent = 'SSE Connected';
+  }};
   es.onmessage = e => {{ try {{ renderDag(JSON.parse(e.data)); }} catch(_) {{}} }};
-  es.onerror = () => {{ document.getElementById('sse-status').textContent = 'SSE Reconnecting'; }};
+  es.onerror = () => {{
+    if (pill) pill.classList.remove('connected');
+    if (lbl) lbl.textContent = 'SSE Reconnecting';
+  }};
 }}
 function enqueueTopic() {{
   const val = document.getElementById('topic-input').value.trim();
@@ -337,19 +656,40 @@ def get_trace_html(output_dir: Path | None = None) -> tuple[bytes, int]:
         else f"<p style='color:#666;'>No <code>trace_index.json</code> found in <code>{_html.escape(str(out_dir))}</code>.</p>"
     )
     page = f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><title>FinAI Paper Traceability</title>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>FinAI Paper Traceability</title>
+<script>
+(function() {{
+  try {{
+    var saved = localStorage.getItem('finai-studio-theme');
+    var pref = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', saved === 'dark' || saved === 'light' ? saved : pref);
+  }} catch (_) {{}}
+}})();
+</script>
 <style>
-  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#f6f8fa; color:#1a1d20; }}
-  header {{ background:#1b365d; color:#fff; padding:1rem 2rem; border-bottom:3px solid #8c1d40; display:flex; justify-content:space-between; align-items:center; }}
-  header a {{ color:#fff; text-decoration:none; font-size:0.86rem; }}
-  .wrap {{ max-width:1100px; margin:1.5rem auto; padding:0 1.5rem; }}
-  table {{ width:100%; border-collapse:collapse; background:#fff; border:1px solid #dce1e6; }}
-  th, td {{ padding:0.55rem 0.75rem; border-bottom:1px solid #dce1e6; text-align:left; font-size:0.86rem; }}
-  th {{ background:#f1f4f8; }}
+  :root, [data-theme="light"] {{
+    --bg:#f8f7f4; --card:#ffffff; --subtle:#f1efe9; --ink:#181a1f; --muted:#5a6270;
+    --border:#e2dfd7; --navy:#162f54; --cmd-bg:rgba(248,247,244,0.92);
+  }}
+  [data-theme="dark"] {{
+    --bg:#0d1117; --card:#151b23; --subtle:#1c2430; --ink:#edf2f7; --muted:#94a3b8;
+    --border:#263140; --navy:#7db4ff; --cmd-bg:rgba(13,17,23,0.90);
+  }}
+  * {{ box-sizing:border-box; }}
+  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }}
+  header {{ position:sticky; top:0; background:var(--cmd-bg); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:0.9rem 2rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.8rem; }}
+  header strong {{ font-family:"Iowan Old Style",Georgia,serif; font-size:1.12rem; color:var(--ink); }}
+  header a {{ color:var(--navy); text-decoration:none; font-size:0.86rem; font-weight:600; }}
+  .wrap {{ max-width:1160px; margin:1.5rem auto; padding:0 1.5rem 3rem; }}
+  .card {{ background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }}
+  table {{ width:100%; border-collapse:collapse; }}
+  th, td {{ padding:0.62rem 0.85rem; border-bottom:1px solid var(--border); text-align:left; font-size:0.85rem; }}
+  th {{ background:var(--subtle); font-weight:600; }}
+  code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--subtle); padding:0.1rem 0.32rem; border-radius:4px; }}
 </style></head>
 <body>
-<header><strong>FinAI Paper Traceability</strong><div><a href="/">Studio Hub</a> · <a href="/empirical">Empirical Lab</a></div></header>
-<div class="wrap">{body_tbl}</div>
+<header><strong>FinAI Paper Traceability</strong><div><a href="/">Studio Hub</a> · <a href="/empirical">Empirical Lab</a> · <a href="/trace?format=json">JSON</a></div></header>
+<div class="wrap"><div class="card">{body_tbl}</div></div>
 </body></html>"""
     return page.encode("utf-8"), 200
 

@@ -93,3 +93,65 @@ def test_cli_main_builds_html(tmp_path):
     assert rc == 0
     assert out_html.exists()
     assert out_html.stat().st_size > 2000
+
+
+def test_studio_v25_theme_tokens_tooltips_print_and_js_integrity(tmp_path):
+    import re
+    import shutil
+    import subprocess
+
+    from scripts.core.empirical_explorer_html import render_empirical_explorer_html
+
+    pkg = _make_sample_package()
+    pkg["economic_significance"] = {"pct_of_pre_mean": 14.8, "sd_impact": 0.28}
+    pkg["spec_curve"] = {
+        "specs": [
+            {"name": "Baseline", "coef": 0.1482, "se": 0.03, "pval": 0.001, "fe": "Unit+Year", "cluster": "Firm", "winsor": "None", "estimator": "TWFE"},
+            {"name": "Winsor 1%", "coef": 0.1410, "se": 0.029, "pval": 0.001, "fe": "Unit+Year", "cluster": "Firm", "winsor": "1%/99%", "estimator": "TWFE"},
+        ]
+    }
+    rendered = render_empirical_explorer_html(pkg)
+
+    # Light & Dark theme tokens + persistence + system preference
+    for marker in (
+        '[data-theme="light"]',
+        '[data-theme="dark"]',
+        "prefers-color-scheme: dark",
+        "localStorage.getItem('finai-studio-theme')",
+        'id="theme-toggle"',
+        'id="write-gate-pill"',
+        'class="export-menu"',
+        "Main Effect",
+        "Economic Magnitude",
+        "Write-Gate Pass Rate",
+        "Figures Compliant",
+        "Robustness Verdict",
+        "getChartTheme()",
+        "positionTooltip(",
+        'id="es-tooltip"',
+        'id="spec-tooltip"',
+        'id="dag-tooltip"',
+        "@media print",
+    ):
+        assert marker in rendered, f"Missing Studio v2.5 UI marker: {marker}"
+
+    # Zero external CDN
+    assert "https://cdn." not in rendered
+    assert "unpkg.com" not in rendered
+    assert "fonts.googleapis.com" not in rendered
+
+    # Zero unescaped </script> inside script payload (XSS check)
+    assert "<script>alert(1)</script>" not in rendered
+    scripts = re.findall(r"<script[^>]*>(.*?)</script>", rendered, flags=re.DOTALL)
+    assert len(scripts) == 2  # early theme bootstrap + main studio script
+    for s in scripts:
+        assert "</script>" not in s
+
+    # Verify JS syntax with node --check if available
+    node_bin = shutil.which("node")
+    if node_bin:
+        for idx, s in enumerate(scripts):
+            js_file = tmp_path / f"studio_script_{idx}.js"
+            js_file.write_text(s, encoding="utf-8")
+            proc = subprocess.run([node_bin, "--check", str(js_file)], capture_output=True, text=True, check=False)
+            assert proc.returncode == 0, f"JS syntax error in script #{idx}: {proc.stderr}"
