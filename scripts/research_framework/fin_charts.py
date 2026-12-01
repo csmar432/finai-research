@@ -28,7 +28,10 @@ import logging
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from scripts.research_framework.robustness_runner import RobustnessReport
 
 import numpy as np
 import pandas as pd

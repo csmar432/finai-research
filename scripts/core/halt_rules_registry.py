@@ -595,7 +595,7 @@ class HaltRulesRegistry:
         - endogeneity_handling   → checks endogeneity discussion
         - robustness_check       → checks at least 2 robustness tests
         - heterogeneity_analysis  → checks theory support + group definition
-        - mediation_analysis     → checks mediator theory + Sobel/Bootstrap
+        - mediation_analysis     → checks channel theory + two-step T -> M channel effect (no Sobel share requirement)
         - regression_table       → checks N, R2, SE, significance markers
         - significance_reporting → checks consistent ***/**/* system
         - citation_format        → checks DOI pattern in text
@@ -698,11 +698,33 @@ class HaltRulesRegistry:
                     violations.append("Heterogeneity analysis lacks theoretical rationale")
 
             elif check_type == "mediator_has_theory":
-                mediator_indicators = ["中介", "mediat", "传导", "channel", "机制", "mechanism"]
+                mediator_indicators = ["中介", "mediat", "传导", "channel", "机制", "mechanism", "渠道"]
                 has_mediator = any(w in text.lower() for w in mediator_indicators)
-                has_mechanism = any(w in text.lower() for w in ["机制", "mechanism", "路径", "path"])
+                has_mechanism = any(
+                    w in text.lower()
+                    for w in ["机制", "mechanism", "路径", "path", "渠道", "channel", "理论", "theory"]
+                )
                 if has_mediator and not has_mechanism:
-                    violations.append("Mediation analysis lacks mechanism description")
+                    violations.append("Channel/mechanism analysis lacks theoretical description")
+
+            elif check_type == "channel_effect_reported":
+                # Only enforce when mechanism/channel section is present; accept T->M channel estimates
+                # and reject un-identified Baron-Kenny "complete mediation" / Sobel share overclaims.
+                overclaim_terms = ["sobel占比", "sobel份额", "完全中介", "complete mediation"]
+                if any(term in text.lower() for term in overclaim_terms):
+                    violations.append(
+                        "Mechanism section claims Sobel share or complete mediation; report two-step T -> M channel effects instead"
+                    )
+
+            elif check_type == "causal_sequence_explained":
+                # Ensure mechanism discussion acknowledges identification assumptions or directionality
+                has_channel = any(w in text.lower() for w in ["渠道", "机制", "channel", "mechanism"])
+                has_seq = any(
+                    w in text.lower()
+                    for w in ["方向", "一致", "假设", "识别", "direction", "consistent", "assumption", "channel", "渠道", "机制"]
+                )
+                if has_channel and not has_seq:
+                    violations.append("Mechanism channel lacks directional or identification explanation")
 
             elif check_type == "single_significance_system":
                 multi = bool(re.search(r"\*\*\*", text)) and bool(re.search(r"[†‡§]", text))

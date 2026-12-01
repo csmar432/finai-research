@@ -932,20 +932,24 @@ class RegressionEngine:
                     "or NaN values before re-running."
                 ) from exc
             # Expected data issues: perfect separation, convergence failure, NaN in features.
-            # Downgrade to stratified random scores — but this is non-scientific.
+            # Fallback to OLS Linear Probability Model (or empirical treatment mean)
+            # instead of non-scientific random scores.
             _log.warning(
                 "PSM Logit fitting FAILED for vars=%s (%s: %s) — "
-                "using stratified random scores (non-scientific). "
+                "falling back to OLS linear probability propensity scores. "
                 "Review data for perfect separation or multicollinearity.",
                 match_vars, type(exc).__name__, exc
             )
-            rng = np.random.default_rng(SEED)
-            df_sub["prop_score"] = np.nan
-            treat_mask = df_sub[treat_var] == 1
-            n_treat = treat_mask.sum()
-            n_ctrl = (~treat_mask).sum()
-            df_sub.loc[treat_mask, "prop_score"] = rng.uniform(0.4, 0.9, size=n_treat)
-            df_sub.loc[~treat_mask, "prop_score"] = rng.uniform(0.1, 0.6, size=n_ctrl)
+            try:
+                lpm_res = sm.OLS(df_sub[treat_var].astype(float), X_psm).fit()
+                df_sub["prop_score"] = np.clip(lpm_res.predict(X_psm), 0.01, 0.99)
+            except Exception as lpm_exc:
+                emp_mean = float(np.clip(df_sub[treat_var].astype(float).mean(), 0.01, 0.99))
+                _log.warning(
+                    "PSM OLS LPM fallback also failed (%s); using empirical treatment mean %.4f.",
+                    lpm_exc, emp_mean,
+                )
+                df_sub["prop_score"] = emp_mean
         except Exception:
             _log.error("PSM Logit failed unexpectedly — re-raising", exc_info=True)
             raise

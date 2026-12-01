@@ -41,7 +41,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from scripts.core.analyst_agents import ParallelAnalystOrchestrator
 
 from scripts.core.agents.base import (
     AgentCancelledError,

@@ -980,27 +980,6 @@ def _build_honest_did_interpretation(
     return " ".join(parts)
 
 
-def _honest_did_old_unused(
-    coef: float,
-    se: float,
-    pre_trends_pval: float,
-    m: float = 0.5,
-    delta_grid: np.ndarray | None = None,
-) -> dict:
-    """
-    DEPRECATED — kept for reference only.
-
-    This was the old homebrew implementation that has been removed.
-    It did NOT correctly implement Rambachan-Roth (2023).
-    See _honest_did() for the correct honestdid-based implementation.
-    """
-    raise NotImplementedError(
-        "The old _honest_did implementation has been removed because it "
-        "did not correctly implement Rambachan-Roth (2023). "
-        "Use honestdid (pip install honestdid) for correct sensitivity analysis."
-    )
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # WILD CLUSTER BOOTSTRAP
 # ─────────────────────────────────────────────────────────────────────────────

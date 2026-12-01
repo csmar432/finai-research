@@ -64,6 +64,9 @@ import logging
 import os
 from typing import Any
 
+import numpy as np
+import pandas as pd
+
 from scripts.research_directions import (
     BaseResearchDirection,
     get_registry,
@@ -522,7 +525,7 @@ class AssetPricingDirection(BaseResearchDirection):
                 }
 
             # ── (D) Spanning Test ─────────────────────────────────────────────
-            if "fama_french" not in data and {"ESG", "CARBON"}.intersection(set(df.columns)):
+            if {"MKT", "SMB", "HML"}.issubset(set(df.columns)) and {"ESG", "CARBON"}.intersection(set(df.columns)):
                 spanning_result = self._spanning_test(df, ["MKT", "SMB", "HML"], ["ESG", "CARBON"])
                 if spanning_result is not None:
                     tables["spanning_test"] = spanning_result.to_dict(orient="records")

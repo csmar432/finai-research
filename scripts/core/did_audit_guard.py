@@ -440,45 +440,6 @@ def install_all_audit_guards() -> dict[str, bool]:
     }
 
 
-def install_audit_guard_into_rdd() -> bool:
-    """将审计守卫织入 RDDEngine.__init__()（RDD 主类）。"""
-    try:
-        from scripts.research_framework.rdd import RDDEngine
-    except ImportError as exc:
-        __import__("logging").getLogger("did_audit").warning(
-            "rdd.py 未找到，RDDEngine 审计未织入: %s", exc
-        )
-        return False
-
-    if not hasattr(RDDEngine, "__init__"):
-        return False
-
-    _original_init = RDDEngine.__init__
-
-    def audited_init(self, *args, **kwargs):
-        # RDDEngine 的 __init__ 通常接收 df 作为第一个参数
-        df = None
-        if args and isinstance(args[0], pd.DataFrame):
-            df = args[0]
-        # audit-2026-07-05 PR-7F: avoid `df or ...` which calls DataFrame.__bool__
-        if df is None:
-            df = kwargs.get("df")
-        if df is not None and DID_AUDIT_ENABLED:
-            result = assert_real_data(df, context="RDDEngine.__init__")
-            if not result.is_real:
-                raise MockDataError(
-                    f"RDDEngine.__init__ 拒绝使用 mock 数据：{result.reason}\n"
-                    f"recommendations: {result.recommendations}"
-                )
-        return _original_init(self, *args, **kwargs)
-
-    RDDEngine.__init__ = audited_init
-    __import__("logging").getLogger("did_audit").info(
-        "✅ DID 审计守卫已织入 RDDEngine.__init__()"
-    )
-    return True
-
-
 # ─── CLI ─────────────────────────────────────────────────────────────────────
 
 

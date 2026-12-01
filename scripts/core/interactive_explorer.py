@@ -626,18 +626,24 @@ class DIDEventStudyExplorer:
     def validate_parallel_trends(self, alpha: float = 0.05) -> tuple[bool, str]:
         """Check if pre-treatment trends are parallel between treatment and control.
 
-        Uses a simple t-test on pre-period means to assess whether the difference
-        between treatment and control groups is stable in the pre-treatment period.
+        Estimates the linear pre-treatment differential slope across event-time
+        periods (using ``pre_means - pre_ctrl_means`` when control means are
+        provided, or ``pre_means`` directly otherwise) and performs a two-sided
+        t-test against zero pre-trend slope.
 
         Args:
             alpha: Significance level for the test (default 0.05)
 
         Returns:
-            Tuple of (is_valid, reason_str) where is_valid is True if parallel
-            trends assumption appears reasonable.
+            Tuple of (is_valid, reason_str) where is_valid is True if the
+            pre-treatment differential trend is not statistically different from 0.
         """
+        from statistics import NormalDist
+
         pre = self.config.pre_means
-        pre_ses = self.config.pre_ses
+        pre_ctrl = self.config.pre_ctrl_means or {}
+        pre_ses = self.config.pre_ses or {}
+        pre_ctrl_ses = getattr(self.config, "pre_ctrl_ses", None) or {}
 
         if not pre:
             return False, "No pre-treatment periods available"
@@ -645,35 +651,80 @@ class DIDEventStudyExplorer:
         if len(pre) < 2:
             return False, "Need at least 2 pre-treatment periods for parallel trends test"
 
-        pre_vals = list(pre.values())
-        n_pre = len(pre_vals)
+        def _sort_key(k: object) -> tuple[int, float | str]:
+            try:
+                return (0, float(k))
+            except (TypeError, ValueError):
+                return (1, str(k))
 
-        # Calculate mean and SE of pre-treatment difference
-        pre_mean_diff = 0.0  # Assume treatment - control difference
-        if pre_ses:
-            pre_se_vals = [pre_ses.get(k) for k in pre.keys() if pre_ses.get(k)]
-            if pre_se_vals:
-                pooled_se = math.sqrt(sum(s ** 2 for s in pre_se_vals) / len(pre_se_vals))
-            else:
-                pooled_se = 0.1
+        ordered_keys = sorted(pre.keys(), key=_sort_key)
+        n_pre = len(ordered_keys)
+
+        t_vals: list[float] = []
+        for idx, k in enumerate(ordered_keys):
+            try:
+                t_vals.append(float(k))
+            except (TypeError, ValueError):
+                t_vals.append(float(idx))
+
+        diffs = [
+            float(pre[k]) - float(pre_ctrl[k]) if k in pre_ctrl else float(pre[k])
+            for k in ordered_keys
+        ]
+
+        t_mean = sum(t_vals) / n_pre
+        denom = sum((t - t_mean) ** 2 for t in t_vals)
+        if denom <= 1e-12:
+            t_vals = [float(i) for i in range(n_pre)]
+            t_mean = sum(t_vals) / n_pre
+            denom = sum((t - t_mean) ** 2 for t in t_vals)
+
+        weights = [(t - t_mean) / denom for t in t_vals]
+        slope = sum(w * d for w, d in zip(weights, diffs))
+
+        # Combine reported period SEs (via linear-combination weights) and OLS residual SE
+        se_candidates: list[float] = []
+        var_from_ses = 0.0
+        has_any_se = False
+        for w, k in zip(weights, ordered_keys):
+            s_t = pre_ses.get(k)
+            s_c = pre_ctrl_ses.get(k)
+            v_k = 0.0
+            if s_t is not None and s_t > 0:
+                v_k += float(s_t) ** 2
+                has_any_se = True
+            if s_c is not None and s_c > 0:
+                v_k += float(s_c) ** 2
+                has_any_se = True
+            var_from_ses += (w ** 2) * v_k
+        if has_any_se and var_from_ses > 0:
+            se_candidates.append(math.sqrt(var_from_ses))
+
+        if n_pre >= 3:
+            d_mean = sum(diffs) / n_pre
+            intercept = d_mean - slope * t_mean
+            rss = sum((d - (intercept + slope * t)) ** 2 for t, d in zip(t_vals, diffs))
+            sigma2 = rss / (n_pre - 2)
+            if sigma2 > 0:
+                se_candidates.append(math.sqrt(sigma2 / denom))
+
+        slope_se = max(se_candidates) if se_candidates else 0.0
+        if slope_se > 1e-12:
+            t_stat = slope / slope_se
         else:
-            # Estimate SE from variance of pre-treatment means
-            variance = sum((v - sum(pre_vals) / n_pre) ** 2 for v in pre_vals) / (n_pre - 1)
-            pooled_se = math.sqrt(variance / n_pre) if variance > 0 else 0.1
+            # Degenerate zero-SE exact line: non-zero slope means deterministic divergence
+            t_stat = 0.0 if abs(slope) <= 1e-9 else math.copysign(99.999, slope)
 
-        # T-statistic for pre-trend (testing if trend is zero)
-        if pooled_se > 0:
-            t_stat = pre_mean_diff / pooled_se
-        else:
-            t_stat = 0.0
-
-        # Critical value for two-tailed test
-        t_crit = 2.0  # Approximate for n > 30
+        clamped_alpha = min(max(float(alpha), 1e-6), 0.5)
+        norm = NormalDist()
+        t_crit = norm.inv_cdf(1.0 - clamped_alpha / 2.0)
+        p_val = 2.0 * (1.0 - norm.cdf(abs(t_stat)))
 
         is_valid = abs(t_stat) < t_crit
         reason = (
-            f"Pre-trend t-statistic = {t_stat:.3f}, critical value = ±{t_crit:.2f}. "
-            f"{'Parallel trends assumption appears reasonable.' if is_valid else 'Warning: Pre-trends may differ.'}"
+            f"Pre-trend slope = {slope:.4f} (SE = {slope_se:.4f}), "
+            f"t-statistic = {t_stat:.3f}, p = {p_val:.3f}, critical value = ±{t_crit:.2f}. "
+            f"{'Parallel trends assumption appears reasonable.' if is_valid else 'Warning: Pre-trends diverge significantly.'}"
         )
 
         return is_valid, reason
@@ -1182,8 +1233,9 @@ class RegressionDiagnosticsExplorer:
         leverage = self.config.leverage or [k / n] * n
         cooks = self.config.cooksd or [0.0] * n
 
-        # Cook's D threshold contour line
+        # Cook's D and leverage threshold contour lines
         cooks_threshold = self._compute_cooks_threshold(n, k)
+        lev_threshold = self._compute_influence_threshold(n, k)
 
         fig = make_subplots(
             rows=2, cols=2,
@@ -1306,7 +1358,7 @@ class RegressionDiagnosticsExplorer:
             y=residuals,
             mode='markers',
             marker={
-                "size": 8 + [10 if c > cooks_threshold else 0 for c in cooks],
+                "size": [8 + (10 if c > cooks_threshold else 0) for c in cooks],
                 "color": marker_colors,
                 "opacity": 0.7,
             },
@@ -1806,6 +1858,11 @@ def run_explorer_app() -> None:
     )
 
     st.sidebar.markdown("---")
+    st.sidebar.info(
+        "🧪 **Empirical Lab Studio v2.5**\n\n"
+        "For full causal DAG auditing, 6-method CausalMethodRouter, and R&R Workbench, "
+        "run `finai lab --topic \"...\"` (`output/empirical_explorer.html`) or `finai studio`."
+    )
     st.sidebar.markdown("### Data Input")
     data_source = st.sidebar.radio(
         "Choose data source",
@@ -1965,7 +2022,7 @@ def run_explorer_app() -> None:
             col1, col2 = st.columns(2)
             with col1:
                 st.download_button(
-                    "📥 Download as PNG",
+                    "📥 Download Event Study JSON",
                     data=json.dumps(fig_dict),
                     file_name="event_study.json",
                     mime="application/json",

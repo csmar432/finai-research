@@ -77,7 +77,10 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from scripts.core.orchestrator import AgentOrchestrator, PipelineResult, PipelineStep
 
 # P3 2026-06-29: Cross-platform file locking.
 # fcntl.flock() is Unix-only; Windows uses msvcrt.locking() which has different

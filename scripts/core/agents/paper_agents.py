@@ -693,6 +693,10 @@ Tone: Confident but honest. Don't overclaim.
 5. 图表引用使用格式：Figure X.X, Table X.X
 6. 公式编号使用：Equation (X.X)
 7. 输出完整章节内容，中文或英文根据目标期刊决定
+8. 主张强度不得超过证据。只支持相关时，不用「导致」「证明」「机制是」
+9. 机制不写 Baron-Kenny 三步法，不写 Sobel 占比或「完全中介」。只报告处理对渠道变量的效应，以及方向是否与主结果一致
+10. 限定语只在改变解释的地方出现一次。不要用「不是 A 而是 B」当段落骨架
+11. 结果先写一个标准差的经济量，再写统计显著性。表注写明实际使用的标准误类型和聚类层级
 
 请直接输出章节内容，不需要额外的 JSON 包装。"""
 
@@ -1446,10 +1450,11 @@ class DataFetchAgent(BaseAgent):
 
         return results
 
-    def reflect(self, result: dict[str, Any]) -> tuple[HaltDecision, str]:
+    def reflect(self, result: dict[str, Any]) -> dict[str, Any]:
         if result.get("summary") is None and not result.get("provinces"):
-            return HaltDecision.REVISE, "所有省数据获取失败，检查 MCP 连接"
-        return HaltDecision.APPROVED, ""
+            msg = "所有省数据获取失败，检查 MCP 连接"
+            return {"halt": HaltDecision.REVISE, "reason": msg, "feedback": msg}
+        return {"halt": HaltDecision.APPROVED, "reason": "", "feedback": ""}
 
     # ── Tool helpers (delegate through gateway) ───────────────────────────────
 

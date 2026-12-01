@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """生成规范三线表Word文档"""
+from __future__ import annotations
+
 import re
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from docx import Document
+
+if TYPE_CHECKING:
+    from docx.text.paragraph import Paragraph
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement

@@ -23,6 +23,7 @@ __all__ = [
     "COMMENT_SEVERITIES",
     "COMMENT_STATUSES",
     "RefereeComment",
+    "RRWorkbench",
     "classify_comment_category",
     "parse_llm_reviewer_json",
     "parse_markdown_referee_report",
@@ -810,3 +811,104 @@ def build_rr_workbench_payload(
         "adversarial_report": report.to_dict() if report is not None else None,
         "comments": [c.to_dict() for c in comments],
     }
+
+
+class RRWorkbench:
+    """Object-oriented Revise & Resubmit (R&R) Workbench facade."""
+
+    def __init__(
+        self,
+        comments: Sequence[RefereeComment] | None = None,
+        *,
+        report: AdversarialReport | None = None,
+        manuscript_title: str = "",
+        venue: str = "",
+        ledger: NumericLedger | None = None,
+    ) -> None:
+        self.comments: list[RefereeComment] = list(comments or [])
+        self.report = report
+        self.manuscript_title = manuscript_title
+        self.venue = venue
+        self.ledger = ledger
+
+    @classmethod
+    def from_reviewer_json(
+        cls,
+        data: Mapping[str, Any] | str | Path,
+        *,
+        manuscript_title: str = "",
+        venue: str = "",
+        ledger: NumericLedger | None = None,
+    ) -> RRWorkbench:
+        if isinstance(data, Path):
+            raw = json.loads(data.read_text(encoding="utf-8"))
+        elif isinstance(data, str):
+            raw = json.loads(data)
+        else:
+            raw = dict(data)
+        return cls(
+            parse_llm_reviewer_json(raw),
+            manuscript_title=manuscript_title,
+            venue=venue,
+            ledger=ledger,
+        )
+
+    @classmethod
+    def from_markdown(
+        cls,
+        markdown_text: str | Path,
+        *,
+        manuscript_title: str = "",
+        venue: str = "",
+        ledger: NumericLedger | None = None,
+    ) -> RRWorkbench:
+        text = (
+            markdown_text.read_text(encoding="utf-8")
+            if isinstance(markdown_text, Path)
+            else markdown_text
+        )
+        return cls(
+            parse_markdown_referee_report(text),
+            manuscript_title=manuscript_title,
+            venue=venue,
+            ledger=ledger,
+        )
+
+    def attach_adversarial(self, report: AdversarialReport) -> list[RefereeComment]:
+        self.report = report
+        self.comments = attach_adversarial_results(self.comments, report)
+        return self.comments
+
+    def to_markdown(self) -> str:
+        return export_response_markdown(
+            self.comments,
+            manuscript_title=self.manuscript_title,
+            venue=self.venue,
+            report=self.report,
+            ledger=self.ledger,
+        )
+
+    def to_latex(self) -> str:
+        return export_response_latex(
+            self.comments,
+            manuscript_title=self.manuscript_title,
+            venue=self.venue,
+            report=self.report,
+            ledger=self.ledger,
+        )
+
+    def to_payload(self, metadata: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        meta = {"manuscript_title": self.manuscript_title, "venue": self.venue}
+        if metadata:
+            meta.update(metadata)
+        return build_rr_workbench_payload(self.comments, report=self.report, metadata=meta)
+
+    def write_bundle(self, output_dir: str | Path) -> dict[str, Path]:
+        return write_rr_bundle(
+            self.comments,
+            output_dir,
+            manuscript_title=self.manuscript_title,
+            venue=self.venue,
+            report=self.report,
+            ledger=self.ledger,
+        )

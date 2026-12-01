@@ -42,11 +42,14 @@ import time
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from scripts.ai_router import _TASK_ROUTING, ModelKey
 from scripts.ai_router import Task as RouterTask
 from scripts.core.memory import Operation, ResearchMemory
+
+if TYPE_CHECKING:
+    from scripts.ai_router import AIResult
 
 # ─── Agent Registry ────────────────────────────────────────────────────────────
 

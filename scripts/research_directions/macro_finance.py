@@ -36,6 +36,8 @@ import logging
 import os
 from typing import Any, Optional
 
+import pandas as pd
+
 from scripts.research_directions import (
     BaseResearchDirection,
     get_registry,

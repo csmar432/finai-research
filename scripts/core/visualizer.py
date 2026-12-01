@@ -1035,9 +1035,9 @@ const g = svg.append("g");
 function progressArc(d) {{
     const r = 14, cx = 24, cy = 56;
     const frac = Math.min((d.duration_ms || 0) / Math.max(d.duration_ms || 1, 1), 1);
-    if (frac <= 0) return `M ${cx},${cy} m 0,0`;
+    if (frac <= 0) return `M ${{cx}},${{cy}} m 0,0`;
     const a = frac * 2 * Math.PI;
-    return `M ${cx},${cy} L ${cx + r * Math.sin(a)},${cy - r * Math.cos(a)}`;
+    return `M ${{cx}},${{cy}} L ${{cx + r * Math.sin(a)}},${{cy - r * Math.cos(a)}}`;
 }}
 
 function statusLabel(s) {{
@@ -1217,7 +1217,7 @@ function updateMinimap() {{
     mmSvg.append("rect")
         .attr("x", vpX).attr("y", vpY).attr("width", vpW).attr("height", vpH)
         .attr("fill", "none").attr("stroke", "var(--accent)").attr("stroke-width", 2 / mmScale)
-        .attr("stroke-dasharray", `${4/mmScale},${2/mmScale}`)
+        .attr("stroke-dasharray", `${{4/mmScale}},${{2/mmScale}}`)
         .attr("rx", 2 / mmScale);
 }}
 updateMinimap();

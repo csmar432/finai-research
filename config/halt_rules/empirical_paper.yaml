@@ -186,24 +186,20 @@ rules:
     halt_on_fail: false
 
   # ──────────────────────────────────────────────────────────────
-  # 中介效应规则
+  # 渠道效应 / 机制检验规则（两步法 T -> M，禁止强制索要 Sobel 占比）
   # ──────────────────────────────────────────────────────────────
   - id: mediation_analysis
-    description: 中介效应分析规范性
+    description: 机制渠道检验规范性（两步法处理对渠道变量效应 T -> M）
     category: mechanism
     severity: error
     validation:
       type: mediation_check
       rules:
-        - description: 中介变量必须有理论依据
+        - description: 渠道变量必须有明确经济理论依据且区别于主被解释变量
           check: mediator_has_theory
-        - description: 必须使用Sobel检验或Bootstrap
-          required_tests:
-            - "Sobel检验"
-            - "Bootstrap置信区间"
-        - description: 必须报告中介效应占比
-          required_fields: ["mediation_proportion", "indirect_effect", "direct_effect"]
-        - description: 必须说明因果顺序假设
+        - description: 报告处理对渠道变量的直接效应估计（T -> M 两步法或异质交互），不要求 Baron-Kenny 三步法或 Sobel 占比
+          check: channel_effect_reported
+        - description: 必须说明渠道识别假设与主张边界（渠道相关不等同于总效应份额分解）
           check: causal_sequence_explained
     auto_fix: false
     halt_on_fail: true

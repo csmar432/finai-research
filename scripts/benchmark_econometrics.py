@@ -1008,7 +1008,7 @@ def main() -> None:
             status = "PASS" if result.passed else "FAIL"
             print(f"  [{name:15}] {status}  (MAD={result.max_abs_diff:.4f}, "
                   f"t={result.elapsed_ms:.1f}ms)")
-        except Exception:
+        except Exception as e:
             print(f"  [{name:15}] ERROR  {e}")
             results.append(BenchmarkResult(
                 method=name,

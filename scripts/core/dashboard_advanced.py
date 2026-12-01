@@ -33,10 +33,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from datetime import datetime, timedelta
+from typing import Any
 
 import pandas as pd
-import plotly.express as px
-import streamlit as st
+
+try:
+    import plotly.express as px
+    import streamlit as st
+
+    _STREAMLIT_UI_AVAILABLE = True
+except ImportError:
+    px = None  # type: ignore[assignment]
+    st = None  # type: ignore[assignment]
+    _STREAMLIT_UI_AVAILABLE = False
 
 from scripts.core.agent_state import (
     ErrorClassifier,
@@ -285,21 +294,25 @@ def render_cost_analytics():
                 "调用次数": stats["call_count"],
                 "输入Token": stats["total_input_tokens"],
                 "输出Token": stats["total_output_tokens"],
-                "成本 (USD)": f"${stats['total_cost']:.4f}"
+                "cost_usd": float(stats["total_cost"]),
             })
 
         df_agents = pd.DataFrame(agent_data)
-        df_agents = df_agents.sort_values("成本 (USD)", ascending=False)
+        df_agents = df_agents.sort_values("cost_usd", ascending=False)
 
-        st.dataframe(df_agents, use_container_width=True, hide_index=True)
+        df_display = df_agents.assign(
+            **{"成本 (USD)": df_agents["cost_usd"].map(lambda v: f"${v:.4f}")}
+        ).drop(columns=["cost_usd"])
+        st.dataframe(df_display, use_container_width=True, hide_index=True)
 
-        # 成本柱状图
+        # 成本柱状图（使用数值列排序与绘图，避免字符串按字典序错排）
         fig_bar = px.bar(
             df_agents.head(10),
             x="Agent",
-            y="成本 (USD)",
+            y="cost_usd",
             title="Top 10 Agent成本",
-            color="成本 (USD)",
+            color="cost_usd",
+            labels={"cost_usd": "成本 (USD)"},
             color_continuous_scale="Viridis"
         )
         fig_bar.update_layout(template="plotly_dark", height=400)
@@ -368,8 +381,8 @@ def render_execution_timeline():
         st.markdown("### 📊 事件时间线")
 
         if not df.empty:
-            # 事件计数按时间聚合
-            df["分钟"] = df["时间"].dt.floor("T")
+            # 事件计数按时间聚合（pandas 2.2+/3.0 使用 "min" 替代已弃用的 "T"）
+            df["分钟"] = df["时间"].dt.floor("min")
             events_per_minute = df.groupby(["分钟", "类型"]).size().reset_index(name="count")
 
             fig_timeline = px.line(
@@ -784,12 +797,10 @@ def render_dag_visualization():
         elif sv == "succeeded": color = "#22c55e"
         elif sv == "failed": color = "#ef4444"
 
-        # 按搜索过滤：隐藏不匹配的节点
+        # 按搜索过滤：隐藏不匹配的节点，且仅连接实际可见节点（避免悬空边）
         if search_q and search_q.lower() not in label.lower() and search_q.lower() not in node_id.lower():
-            pass  # 不加入 viz，但仍保持边连接
-        else:
-            viz._nodes.append(VizNode(id=node_id, label=label, type="agent", color=color, status=ds))
-
+            continue
+        viz._nodes.append(VizNode(id=node_id, label=label, type="agent", color=color, status=ds))
         viz._edges.append(VizEdge(source=prev, target=node_id, color="#6366f1"))
         prev = node_id
 
@@ -832,6 +843,10 @@ def render_dag_visualization():
 
 def render_advanced_views():
     """渲染所有高级视图"""
+    st.info(
+        "🧪 **Empirical Lab Studio v2.5** — 交互式因果识别、动态事件研究图、因果 DAG 审计与 R&R 工作台："
+        "运行 `finai lab --topic \"...\"` 生成 `output/empirical_explorer.html`，或运行 `finai studio` 启动统一工作台。"
+    )
 
     # 创建Tab
     tabs = st.tabs([

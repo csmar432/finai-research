@@ -365,22 +365,6 @@ def check_7_demo_output_exists() -> CheckResult:  # pragma: no cover
         expected="N/A",
         evidence=[],
     )
-    tex_files = list(demo_dir.glob("*.tex"))
-    pdf_files = list(demo_dir.glob("*.pdf"))
-    evidence = [f"  .tex files: {len(tex_files)}", f"  .pdf files: {len(pdf_files)}"]
-    if tex_files or pdf_files:
-        return CheckResult(
-            passed=True,
-            actual=f"{len(tex_files)} tex, {len(pdf_files)} pdf",
-            expected="≥1 demo output",
-            evidence=evidence,
-        )
-    return CheckResult(
-        passed=False,
-        actual="empty",
-        expected="≥1 demo output",
-        evidence=evidence,
-    )
 
 
 def check_8_validate_econometrics_exists() -> CheckResult:

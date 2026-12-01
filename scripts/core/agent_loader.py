@@ -36,9 +36,12 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
+
+if TYPE_CHECKING:
+    from scripts.core.orchestrator import AgentOrchestrator
 
 from scripts.core.agents.base import AgentConfig
 from scripts.core.analyst import (

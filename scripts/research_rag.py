@@ -70,7 +70,8 @@ def _try_import(name: str, package: str | None = None):
         return None
 
 
-FAISS_AVAILABLE = _try_import("faiss") is not None
+faiss = _try_import("faiss")
+FAISS_AVAILABLE = faiss is not None
 ST_AVAILABLE = _try_import("sentence_transformers") is not None
 CJK_AVAILABLE = _try_import("jieba") is not None
 

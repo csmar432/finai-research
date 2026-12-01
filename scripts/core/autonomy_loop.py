@@ -61,7 +61,10 @@ import re
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from scripts.core.hypothesis_explorer import HypothesisExplorer
 
 logger = logging.getLogger(__name__)
 

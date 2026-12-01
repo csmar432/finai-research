@@ -37,7 +37,9 @@ __all__ = [
 ]
 
 import asyncio
+import base64
 import json
+import logging
 import re
 import textwrap
 import uuid
@@ -46,6 +48,8 @@ from pathlib import Path
 from typing import Any
 
 from scripts.core.llm_gateway import LLMGateway
+
+logger = logging.getLogger(__name__)
 
 # ─── Pipeline Config ────────────────────────────────────────────────────────────
 
@@ -544,11 +548,18 @@ class VisualEvaluator:
         query_plan: dict,
         iteration: int,
     ) -> AgentOutput:
-        # Base64 encode image
+        # Base64 encode image and summarize image payload for critic context
+        image_note = f"图像路径: {chart_path} (未生成或不可读)"
+        image_b64 = ""
         try:
-            base64.b64encode(chart_path.read_bytes()).decode()
-        except Exception:
-            pass
+            img_bytes = chart_path.read_bytes()
+            image_b64 = base64.b64encode(img_bytes).decode("ascii")
+            image_note = (
+                f"图像文件: {chart_path.name} ({len(img_bytes)} bytes, "
+                f"base64_prefix={image_b64[:32]}...)"
+            )
+        except Exception as exc:
+            logger.debug("VisualEvaluator could not read chart image %s: %s", chart_path, exc)
 
         prompt = textwrap.dedent(f"""
             请评估以下学术图表的质量。
@@ -556,6 +567,7 @@ class VisualEvaluator:
             图表类型：{query_plan.get("chart_type", "条形图")}
             图表意图：{query_plan.get("intent", "")}
             变量：{query_plan.get("variables", [])}
+            图像产物：{image_note}
 
             请从以下维度评分（0-1）：
             1. 清晰度 (clarity) — 数据表达是否清晰、易读
