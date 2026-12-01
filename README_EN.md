@@ -41,7 +41,21 @@
 | **API reference** | [scripts/](scripts/) modules with type hints and docstrings |
 | **18 AI skills** | [knowledge/skills/](knowledge/skills/) |
 | **Troubleshooting FAQ** | [FAQ.md](FAQ.md) |
+| **IDE / Harness 1-click setup** | [docs/IDE_HARNESS_SETUP.md](docs/IDE_HARNESS_SETUP.md) (CC / Codex / WB / Cursor / Antigravity) |
 | **Chinese comprehensive guide** | [使用指南.md](使用指南.md) (1049 lines, 13 chapters) |
+
+### 🔌 IDE / Agent Harness One-Click Import (CC / Codex / WB / Cursor / Antigravity)
+
+Import FinAI's MCP servers, research rules, and skills into **Claude Code (`cc`), OpenAI Codex (`codex`), Windsurf/Workbench (`wb`), Cursor (`cursor`), and Antigravity (`agy` / `反重力`)** with safe merge + automatic `.bak` backup:
+
+```bash
+finai setup-ide --detect                                   # Detect local IDEs / harnesses
+finai setup-ide --target all --profile academic --dry-run  # Preview changes (no files written)
+finai setup-ide --target cc --profile academic --apply     # Apply to Claude Code (or codex / wb / cursor / antigravity / all)
+finai doctor                                               # Verify environment & API keys
+```
+
+See **[docs/IDE_HARNESS_SETUP.md](docs/IDE_HARNESS_SETUP.md)** for full config paths, JSON/TOML snippets, and verification steps.
 
 ---
 
@@ -123,7 +137,7 @@ coefficients, citations, or statistical claims. Regenerate it with
 
 ### 🏗 Engineering Quality
 
-- ✅ 678 test files, 7 CI jobs, 3-OS matrix (Ubuntu + macOS + Windows)
+- ✅ 697 test files, 7 CI jobs, 3-OS matrix (Ubuntu + macOS + Windows)
 - ✅ Coverage report, codecov badge
 - ✅ Pre-commit hooks (ruff + mypy + codespell + commitlint)
 - ✅ Dependabot (pip + GitHub Actions)
