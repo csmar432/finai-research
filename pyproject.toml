@@ -177,6 +177,9 @@ all = [
 [project.scripts]
 # 主入口（轻量、不调 LLM、避免误触发 API）
 finai = "scripts.cli:main"
+finai-lab = "scripts.cli:lab_cmd_entry"
+finai-studio = "scripts.cli:studio_cmd_entry"
+finai-audit = "scripts.cli:audit_cmd_entry"
 finai-pipeline = "scripts.cli:pipeline_cmd_wrapper"
 finai-test = "scripts.cli:test_cmd"
 finai-health = "scripts.cli:health_cmd"

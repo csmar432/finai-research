@@ -1232,6 +1232,367 @@ def _find_test(tests: Iterable[Any], *needles: str) -> Any | None:
     return None
 
 
+def _normalize_event_study_rows(raw: Any) -> list[dict[str, Any]]:
+    """Normalize event-study output into rows carrying BOTH ``period`` and ``horizon``."""
+    if raw is None:
+        return []
+    rows_in: list[Mapping[str, Any]] = []
+    if hasattr(raw, "to_dict") and callable(raw.to_dict):
+        try:
+            recs = raw.to_dict("records")
+            if isinstance(recs, list):
+                rows_in = [r for r in recs if isinstance(r, Mapping)]
+        except TypeError:
+            d = raw.to_dict()
+            if isinstance(d, Mapping):
+                raw = d
+    if not rows_in and isinstance(raw, Mapping):
+        horizons = raw.get("horizons") or raw.get("periods")
+        coefs = raw.get("coefs") or raw.get("estimates")
+        ses = raw.get("ses") or raw.get("std_errors")
+        if isinstance(horizons, list) and isinstance(coefs, list) and isinstance(ses, list):
+            ci_lo = raw.get("ci_lower") or []
+            ci_hi = raw.get("ci_upper") or []
+            pvals = raw.get("pvals") or raw.get("p_values") or []
+            for idx, (h, c, s) in enumerate(zip(horizons, coefs, ses)):
+                entry: dict[str, Any] = {"horizon": h, "coef": c, "se": s}
+                if idx < len(ci_lo):
+                    entry["ci_lower"] = ci_lo[idx]
+                if idx < len(ci_hi):
+                    entry["ci_upper"] = ci_hi[idx]
+                if idx < len(pvals):
+                    entry["pval"] = pvals[idx]
+                rows_in.append(entry)
+    elif not rows_in and isinstance(raw, list):
+        rows_in = [r for r in raw if isinstance(r, Mapping)]
+
+    normalized: list[dict[str, Any]] = []
+    for row in rows_in:
+        raw_p = row.get("period") if row.get("period") is not None else row.get("horizon")
+        if raw_p is None:
+            raw_p = row.get("rel_time") if row.get("rel_time") is not None else row.get("t")
+        p_num = _safe_finite_float(raw_p)
+        coef = _safe_finite_float(row.get("coef") if row.get("coef") is not None else row.get("estimate"))
+        se = _safe_finite_float(row.get("se") if row.get("se") is not None else row.get("std_error"))
+        if p_num is None or coef is None or se is None:
+            continue
+        p_val: int | float = int(p_num) if p_num.is_integer() else p_num
+        ci_lower = _safe_finite_float(row.get("ci_lower"))
+        ci_upper = _safe_finite_float(row.get("ci_upper"))
+        if ci_lower is None:
+            ci_lower = round(coef - 1.96 * se, 6)
+        if ci_upper is None:
+            ci_upper = round(coef + 1.96 * se, 6)
+        item: dict[str, Any] = {
+            "period": p_val,
+            "horizon": p_val,
+            "coef": round(coef, 6),
+            "se": round(se, 6),
+            "ci_lower": round(ci_lower, 6),
+            "ci_upper": round(ci_upper, 6),
+        }
+        pv = _safe_finite_float(row.get("pval") if row.get("pval") is not None else row.get("p_value"))
+        if pv is not None:
+            item["pval"] = round(pv, 6)
+        normalized.append(item)
+    normalized.sort(key=lambda r: r["period"])
+    return normalized
+
+
+def _compute_breakdown_m(
+    m_grid: list[float],
+    lower: list[float],
+    upper: list[float],
+) -> float | None:
+    """Estimate first M_bar where robust CI [lower, upper] includes 0."""
+    if not m_grid or len(m_grid) != len(lower) or len(m_grid) != len(upper):
+        return None
+    for idx, (m, lo, hi) in enumerate(zip(m_grid, lower, upper)):
+        if lo <= 0.0 <= hi:
+            if idx == 0:
+                return round(float(m), 4)
+            prev_m, prev_lo, prev_hi = m_grid[idx - 1], lower[idx - 1], upper[idx - 1]
+            # Linear interpolation for whichever bound crossed 0
+            if prev_lo > 0.0 >= lo and (prev_lo - lo) > 1e-12:
+                frac = prev_lo / (prev_lo - lo)
+                return round(float(prev_m + frac * (m - prev_m)), 4)
+            if prev_hi < 0.0 <= hi and (hi - prev_hi) > 1e-12:
+                frac = (-prev_hi) / (hi - prev_hi)
+                return round(float(prev_m + frac * (m - prev_m)), 4)
+            return round(float(m), 4)
+    return None
+
+
+def _extract_honest_did_summary(
+    results: Mapping[str, Any],
+    tests: Iterable[Any],
+) -> dict[str, Any]:
+    """Normalize HonestDiD sensitivity & optional Oster bounds into a compact dict."""
+    raw = results.get("honest_did_sensitivity") or results.get("honest_did")
+    out: dict[str, Any] = {}
+    if isinstance(raw, Mapping):
+        m_raw = raw.get("m_grid") or raw.get("m_bar_grid") or []
+        lo_raw = raw.get("lower") or raw.get("ci_lower") or []
+        hi_raw = raw.get("upper") or raw.get("ci_upper") or []
+        pts_raw = raw.get("point_estimates") or raw.get("estimates") or []
+        if isinstance(m_raw, list) and isinstance(lo_raw, list) and isinstance(hi_raw, list):
+            m_grid = [v for v in (_safe_finite_float(x) for x in m_raw) if v is not None]
+            lower = [v for v in (_safe_finite_float(x) for x in lo_raw) if v is not None]
+            upper = [v for v in (_safe_finite_float(x) for x in hi_raw) if v is not None]
+            n = min(len(m_grid), len(lower), len(upper))
+            if n > 0:
+                m_grid, lower, upper = m_grid[:n], lower[:n], upper[:n]
+                out["m_grid"] = [round(v, 4) for v in m_grid]
+                out["lower"] = [round(v, 6) for v in lower]
+                out["upper"] = [round(v, 6) for v in upper]
+                if isinstance(pts_raw, list) and len(pts_raw) >= n:
+                    pts = [_safe_finite_float(x) for x in pts_raw[:n]]
+                    if all(p is not None for p in pts):
+                        out["point_estimates"] = [round(float(p), 6) for p in pts if p is not None]
+                bm = _safe_finite_float(raw.get("breakdown_m") or raw.get("breakdown_value"))
+                if bm is None:
+                    bm = _compute_breakdown_m(m_grid, lower, upper)
+                if bm is not None:
+                    out["breakdown_m"] = bm
+        if not out:
+            # Single-point honest_did(m=0.5) fallback
+            m_val = _safe_finite_float(raw.get("m") if raw.get("m") is not None else raw.get("m_bar"))
+            lo_val = _safe_finite_float(raw.get("ci_lower") if raw.get("ci_lower") is not None else raw.get("lower"))
+            hi_val = _safe_finite_float(raw.get("ci_upper") if raw.get("ci_upper") is not None else raw.get("upper"))
+            if m_val is not None and lo_val is not None and hi_val is not None:
+                out = {
+                    "m_grid": [round(m_val, 4)],
+                    "lower": [round(lo_val, 6)],
+                    "upper": [round(hi_val, 6)],
+                    "breakdown_m": _compute_breakdown_m([m_val], [lo_val], [hi_val]),
+                }
+
+    # Optional Oster (2019) bounds from results or robustness tests
+    oster_raw = results.get("oster_bounds") or results.get("oster")
+    if oster_raw is None:
+        oster_test = _find_test(tests, "oster")
+        if oster_test is not None:
+            oster_raw = getattr(oster_test, "details", None) or {}
+    if isinstance(oster_raw, Mapping) and oster_raw:
+        oster_clean: dict[str, Any] = {}
+        for k in ("delta", "beta_star", "r_max", "r2_controlled", "r2_uncontrolled", "beta_controlled", "beta_uncontrolled"):
+            fv = _safe_finite_float(oster_raw.get(k))
+            if fv is not None:
+                oster_clean[k] = round(fv, 6)
+        if oster_clean:
+            out["oster"] = oster_clean
+    return out
+
+
+def _extract_placebo_summary(
+    results: Mapping[str, Any],
+    tests: Iterable[Any],
+    *,
+    main_coef: float | None = None,
+) -> dict[str, Any]:
+    """Normalize placebo distribution summary from modern_did_results or robustness tests."""
+    raw = results.get("placebo") if isinstance(results, Mapping) else None
+    placebo_test = _find_test(tests, "placebo")
+    coefs: list[float] = []
+    pvals: list[float] = []
+    true_coef = main_coef
+    tail_p: float | None = None
+
+    if isinstance(raw, Mapping):
+        if raw.get("true_coef") is not None:
+            true_coef = _safe_finite_float(raw.get("true_coef")) or true_coef
+        raw_c = raw.get("placebo_coefs") or raw.get("coefs") or []
+        if isinstance(raw_c, list):
+            coefs = [round(v, 6) for v in (_safe_finite_float(x) for x in raw_c) if v is not None]
+        raw_p = raw.get("placebo_pvals") or raw.get("pvals") or []
+        if isinstance(raw_p, list):
+            pvals = [round(v, 6) for v in (_safe_finite_float(x) for x in raw_p) if v is not None]
+        tail_p = _safe_finite_float(raw.get("tail_p") or raw.get("p_value") or raw.get("pval"))
+
+    if placebo_test is not None:
+        details = getattr(placebo_test, "details", None) or {}
+        if not coefs and isinstance(details, Mapping):
+            raw_c = details.get("placebo_coefs") or details.get("coefs") or []
+            if isinstance(raw_c, list):
+                coefs = [round(v, 6) for v in (_safe_finite_float(x) for x in raw_c) if v is not None]
+            raw_p = details.get("placebo_pvals") or details.get("pvals") or []
+            if isinstance(raw_p, list):
+                pvals = [round(v, 6) for v in (_safe_finite_float(x) for x in raw_p) if v is not None]
+        if tail_p is None:
+            tail_p = _safe_finite_float(getattr(placebo_test, "did_pval", None))
+        if true_coef is None:
+            true_coef = _safe_finite_float(getattr(placebo_test, "did_coef", None))
+
+    if not coefs and tail_p is None:
+        return {}
+
+    summary: dict[str, Any] = {}
+    if true_coef is not None:
+        summary["true_coef"] = round(float(true_coef), 6)
+    if coefs:
+        mean_c = sum(coefs) / len(coefs)
+        var_c = sum((c - mean_c) ** 2 for c in coefs) / max(len(coefs) - 1, 1)
+        summary["n_iter"] = len(coefs)
+        summary["mean"] = round(mean_c, 6)
+        summary["sd"] = round(math.sqrt(var_c), 6)
+        summary["placebo_coefs"] = coefs[:500]
+        if pvals:
+            summary["placebo_pvals"] = pvals[:500]
+        if true_coef is not None and tail_p is None:
+            tail_p = sum(1 for c in coefs if abs(c) >= abs(true_coef)) / len(coefs)
+    if tail_p is not None:
+        summary["tail_p"] = round(float(tail_p), 6)
+        summary["outside_mass"] = bool(tail_p < 0.05)
+    return summary
+
+
+def _infer_spec_tags(name: str, test_type: str) -> dict[str, str]:
+    hay = f"{name} {test_type}".lower()
+    fe = "Unit+Year FE"
+    if "industry" in hay or "sector" in hay or "交互" in hay:
+        fe = "Unit+Ind×Year FE"
+    elif "no_fe" in hay or "ols" in hay:
+        fe = "No FE"
+
+    cluster = "Firm"
+    if "city" in hay or "城市" in hay:
+        cluster = "City"
+    elif "province" in hay or "省" in hay:
+        cluster = "Province"
+    elif "industry" in hay or "sector" in hay or "行业" in hay:
+        cluster = "Industry"
+    elif "wild" in hay or "bootstrap" in hay:
+        cluster = "Wild Bootstrap"
+
+    winsor = "None"
+    if "outlier" in hay or "winsor" in hay or "缩尾" in hay or "extreme" in hay or "trim" in hay:
+        winsor = "1%/99%"
+
+    estimator = "TWFE"
+    if "sun_abraham" in hay or "sun-abraham" in hay:
+        estimator = "Sun-Abraham"
+    elif "bjs" in hay or "imputation" in hay:
+        estimator = "BJS"
+    elif "stacked" in hay:
+        estimator = "Stacked DID"
+    elif "callaway" in hay or hay.startswith("cs "):
+        estimator = "Callaway-Sant'Anna"
+    elif "psm" in hay:
+        estimator = "PSM-DID"
+    elif "ddd" in hay:
+        estimator = "DDD"
+    return {"fe": fe, "cluster": cluster, "winsor": winsor, "estimator": estimator}
+
+
+def _extract_spec_curve_summary(
+    results: Mapping[str, Any],
+    tests: Iterable[Any],
+    staggered_map: Mapping[str, Mapping[str, Any]],
+    *,
+    main_coef: float | None = None,
+) -> dict[str, Any]:
+    """Build normalized specification curve payload from robustness tests & staggered estimators."""
+    raw_sc = results.get("spec_curve") if isinstance(results, Mapping) else None
+    if isinstance(raw_sc, Mapping) and isinstance(raw_sc.get("specs"), list) and raw_sc["specs"]:
+        return dict(raw_sc)
+
+    specs: list[dict[str, Any]] = []
+    seen_names: set[str] = set()
+
+    # Add baseline TWFE if available
+    base_res = results.get("did_2x2") if isinstance(results, Mapping) else None
+    if isinstance(base_res, Mapping):
+        c_v = _safe_finite_float(base_res.get("coef"))
+        s_v = _safe_finite_float(base_res.get("se"))
+        p_v = _safe_finite_float(base_res.get("pval"))
+        if c_v is not None and s_v is not None:
+            specs.append({
+                "spec_id": "baseline_twfe",
+                "name": "Baseline TWFE",
+                "test_type": "baseline",
+                "coef": round(c_v, 6),
+                "se": round(s_v, 6),
+                "pval": round(p_v, 6) if p_v is not None else None,
+                "ci_lower": round(c_v - 1.96 * s_v, 6),
+                "ci_upper": round(c_v + 1.96 * s_v, 6),
+                "is_consistent": True,
+                "is_significant": bool(p_v is not None and p_v < 0.05),
+                "fe": "Unit+Year FE",
+                "cluster": "Firm",
+                "winsor": "None",
+                "estimator": "TWFE",
+                "note": "Primary baseline specification",
+            })
+            seen_names.add("baseline twfe")
+
+    # Add staggered estimators
+    for est_key, entry in staggered_map.items():
+        c_v = _safe_finite_float(entry.get("coef"))
+        s_v = _safe_finite_float(entry.get("se"))
+        p_v = _safe_finite_float(entry.get("pval"))
+        if c_v is None or s_v is None:
+            continue
+        tags = _infer_spec_tags(est_key, "staggered")
+        is_cons = True if main_coef is None else (c_v * main_coef >= 0)
+        specs.append({
+            "spec_id": f"est_{est_key}",
+            "name": est_key,
+            "test_type": "staggered",
+            "coef": round(c_v, 6),
+            "se": round(s_v, 6),
+            "pval": round(p_v, 6) if p_v is not None else None,
+            "ci_lower": round(c_v - 1.96 * s_v, 6),
+            "ci_upper": round(c_v + 1.96 * s_v, 6),
+            "is_consistent": is_cons,
+            "is_significant": bool(p_v is not None and p_v < 0.05),
+            **tags,
+            "note": f"Heterogeneity-robust estimator ({est_key})",
+        })
+        seen_names.add(est_key.lower())
+
+    # Add robustness tests
+    for idx, test in enumerate(tests):
+        t_name = str(getattr(test, "test_name", f"spec_{idx + 1}"))
+        t_type = str(getattr(test, "test_type", "robustness"))
+        if t_name.lower() in seen_names:
+            continue
+        c_v = _safe_finite_float(getattr(test, "did_coef", None))
+        s_v = _safe_finite_float(getattr(test, "did_se", None))
+        p_v = _safe_finite_float(getattr(test, "did_pval", None))
+        if c_v is None or s_v is None:
+            continue
+        tags = _infer_spec_tags(t_name, t_type)
+        specs.append({
+            "spec_id": f"rob_{idx + 1}",
+            "name": t_name,
+            "test_type": t_type,
+            "coef": round(c_v, 6),
+            "se": round(s_v, 6),
+            "pval": round(p_v, 6) if p_v is not None else None,
+            "ci_lower": round(c_v - 1.96 * s_v, 6),
+            "ci_upper": round(c_v + 1.96 * s_v, 6),
+            "is_consistent": bool(getattr(test, "is_consistent", True)),
+            "is_significant": bool(getattr(test, "is_significant", p_v is not None and p_v < 0.05)),
+            **tags,
+            "note": str(getattr(test, "note", "") or ""),
+        })
+        seen_names.add(t_name.lower())
+
+    if not specs:
+        return {}
+
+    ref_coef = main_coef if main_coef is not None else specs[0]["coef"]
+    same_sign = sum(1 for s in specs if (s["coef"] * ref_coef >= 0))
+    sig_cnt = sum(1 for s in specs if s.get("is_significant"))
+    return {
+        "baseline_coef": round(float(ref_coef), 6),
+        "n_specs": len(specs),
+        "sign_stability_pct": round(100.0 * same_sign / len(specs), 1),
+        "sig_pct": round(100.0 * sig_cnt / len(specs), 1),
+        "specs": specs,
+    }
+
+
 def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
     """Build the package from what the pipeline actually ran.
 
@@ -1242,6 +1603,8 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
     """
     pkg = empty_package(mode="core", unit="firm")
     topic = str(getattr(ctx, "topic", "") or "")
+    if topic:
+        pkg["topic"] = topic
     tables = getattr(ctx, "gold_tables", None)
     tests = _robustness_tests(ctx)
     results = getattr(ctx, "modern_did_results", None) or {}
@@ -1284,6 +1647,10 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
                     try:
                         pkg["main_p"] = float(val[pk])
                         pkg["main_col"] = pkg["main_col"] or str(key)
+                        if pkg.get("main_coef") is None and val.get("coef") is not None:
+                            c_num = _safe_finite_float(val.get("coef"))
+                            if c_num is not None:
+                                pkg["main_coef"] = c_num
                     except (TypeError, ValueError):
                         continue
                     break
@@ -1291,8 +1658,8 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
                 break
 
     # ── staggered estimators + inference block from modern_did_results ──
+    staggered_map: dict[str, dict[str, Any]] = {}
     if isinstance(results, Mapping):
-        staggered_map: dict[str, dict[str, Any]] = {}
         first_staggered_inf = ""
         for est_key in _STAGGERED_RESULT_KEYS:
             val = results.get(est_key)
@@ -1361,40 +1728,68 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
         if test is not None:
             pkg["slots"][slot] = str(getattr(test, "test_name", slot))
 
-    # ── figure gate, measured rather than asserted ──────────────────────
-    placebo = _find_test(tests, "placebo")
-    placebo_p = getattr(placebo, "did_pval", None) if placebo is not None else None
-    event_rows: list[Any] | None = None
+    # ── normalized event_study, honest_did, placebo, spec_curve ─────────
+    placebo_test = _find_test(tests, "placebo")
+    placebo_p = getattr(placebo_test, "did_pval", None) if placebo_test is not None else None
+    event_rows: list[dict[str, Any]] = []
     if isinstance(results, Mapping):
-        jes = results.get("joint_event_study")
-        if isinstance(jes, Mapping) and isinstance(jes.get("horizons"), list) and jes["horizons"]:
-            event_rows = [
-                {
-                    "horizon": h,
-                    "coef": c,
-                    "se": s,
-                    "ci_lower": lo,
-                    "ci_upper": hi,
-                    "pval": pv,
-                }
-                for h, c, s, lo, hi, pv in zip(
-                    jes.get("horizons", []),
-                    jes.get("coefs", []),
-                    jes.get("ses", []),
-                    jes.get("ci_lower", []),
-                    jes.get("ci_upper", []),
-                    jes.get("pvals", []),
-                )
-            ]
-        elif isinstance(results.get("event_study_data"), list):
-            event_rows = results.get("event_study_data")
-    if isinstance(event_rows, list) or placebo_p is not None:
+        for es_key in ("joint_event_study", "event_study_data", "event_study"):
+            if es_key in results and results[es_key] is not None:
+                event_rows = _normalize_event_study_rows(results[es_key])
+                if event_rows:
+                    break
+        # Optional multi-estimator dynamic series for Studio v2 overlay
+        es_series: dict[str, list[dict[str, Any]]] = {}
+        raw_series = results.get("event_study_series")
+        if isinstance(raw_series, Mapping):
+            for est_name, s_raw in raw_series.items():
+                norm_s = _normalize_event_study_rows(s_raw)
+                if norm_s:
+                    es_series[str(est_name)] = norm_s
+        for est_key in _STAGGERED_RESULT_KEYS:
+            val = results.get(est_key)
+            if isinstance(val, Mapping):
+                dyn = val.get("event_study") or val.get("dynamic_effects")
+                norm_s = _normalize_event_study_rows(dyn)
+                if norm_s and est_key not in es_series:
+                    es_series[est_key] = norm_s
+        if es_series:
+            pkg["event_study_series"] = es_series
+
+    if event_rows:
+        pkg["event_study"] = event_rows
+
+    if event_rows or placebo_p is not None:
         from scripts.research_framework.gold_tables import figure_gate_from_event_study
 
         pkg["figure_gate"] = figure_gate_from_event_study(
-            event_rows if isinstance(event_rows, list) else [],
+            event_rows,
             placebo_tail_p=placebo_p,
         )
+
+    honest_summary = _extract_honest_did_summary(
+        results if isinstance(results, Mapping) else {},
+        tests,
+    )
+    if honest_summary:
+        pkg["honest_did"] = honest_summary
+
+    placebo_summary = _extract_placebo_summary(
+        results if isinstance(results, Mapping) else {},
+        tests,
+        main_coef=_safe_finite_float(pkg.get("main_coef")),
+    )
+    if placebo_summary:
+        pkg["placebo"] = placebo_summary
+
+    spec_curve_summary = _extract_spec_curve_summary(
+        results if isinstance(results, Mapping) else {},
+        tests,
+        staggered_map,
+        main_coef=_safe_finite_float(pkg.get("main_coef")),
+    )
+    if spec_curve_summary:
+        pkg["spec_curve"] = spec_curve_summary
 
     pkg["dropped"] = [
         {"slot": name, "reason": _DROP_REASONS.get(name, "未跑")}
