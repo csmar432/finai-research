@@ -29,6 +29,19 @@ zero hardcoded secrets or API keys.
 
 from __future__ import annotations
 
+__all__ = [
+    "CANONICAL_HARNESSES",
+    "HARNESS_ALIASES",
+    "HARNESS_SPECS",
+    "HarnessSpec",
+    "detect_installed_harnesses",
+    "generate_harness_config",
+    "install_harness",
+    "render_setup_guide_markdown",
+    "resolve_harness_targets",
+    "serialize_codex_toml",
+]
+
 import json
 import re
 import shutil
