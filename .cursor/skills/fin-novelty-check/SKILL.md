@@ -10,11 +10,36 @@ argument-hint: [研究想法或IDEA_REPORT.md路径]
 
 ## 核心功能
 
+- **5-Tuple 结构化新颖性引擎 (`StructuredNoveltyEngine`)**：将研究想法规范化为五元组 $(T, Y, I, S, K)$ =（Treatment/外生冲击, Outcome/被解释变量, Identification/识别策略, Sample/样本情境, Mechanism/机制渠道），计算多维相似度与差异化空间，输出 `NOVELTY_POSITIONING.md`
 - **四维评估**：相似度 / 方法差异 / 样本独特性 / 机制新颖性
-- **顶刊检索**：JF / JFE / RFS / JME / arXiv / NBER
+- **顶刊检索**：JF / JFE / RFS / JME / AER / QJE / JPE / Econometrica / arXiv / NBER
 - **中文顶刊**：经济研究 / 金融研究 / 管理世界
 - **综合评分**：HIGH (≥8) / MEDIUM (6-8) / LOW (<6)
-- **定位策略**：差异化路径 + 潜在风险规避
+- **零凭空编造竞争文献（Zero Unverified Claims）**：所有竞争论文必须来自实时检索并附可核验 DOI / URL，严禁凭记忆虚构先例或夸大差异
+
+## v0.5 结构化新颖性引擎（推荐首选）
+
+在人工检索前，先运行 FinAI 内置的 `StructuredNoveltyEngine` 构建 $(T, Y, I, S, K)$ 五元组并生成 `output/fin-novelty/NOVELTY_POSITIONING.md`：
+
+```python
+from scripts.core.novelty_engine import StructuredNoveltyEngine
+
+engine = StructuredNoveltyEngine()
+report = engine.evaluate(
+    topic="碳排放权交易试点对企业绿色技术创新的影响",
+    treatment="碳排放权交易试点政策 (T)",
+    outcome="企业绿色发明专利申请量 (Y)",
+    identification="交错双重差分 + Callaway-Sant'Anna / HonestDiD (I)",
+    sample="2010-2023年中国A股高耗能上市公司 (S)",
+    mechanisms=["融资约束缓解", "绿色研发投入激励"],  # K
+)
+# 自动生成结构化定位矩阵与竞争文献差异化话术
+report.write_positioning_markdown("output/fin-novelty/NOVELTY_POSITIONING.md")
+```
+
+**输出契约**：
+- `output/fin-novelty/NOVELTY_REPORT.md` — 综合评分与审稿人风险评估
+- `output/fin-novelty/NOVELTY_POSITIONING.md` — $(T, Y, I, S, K)$ 差异化定位矩阵、最近邻竞争文献逐项对比（研究对象 / 识别方法 / 重叠边界 / 净边际贡献）与引言定位段落草稿
 
 ## 工作流程
 

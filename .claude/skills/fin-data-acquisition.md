@@ -15,7 +15,13 @@
 - ❌ **禁止**在用户未授权的情况下自动使用模拟数据
 - ❌ **禁止**跳过数据源检查直接运行实证脚本
 - ❌ **禁止**在正文中写入模拟数据的回归系数和统计量
+- ❌ **禁止代理变量洗白（Proxy Laundering）**：必须先通过 `EmpiricalCatalog`（`FINAI_EMPIRICAL_DATA_ROOT`）检索本地实证库，并通过 `ProxyLaunderingAuditor` 拦截粗粒度代理变量偷换与 `PolicyGrounder` 核查同期混淆政策重叠
 - ✅ 模拟数据仅在用户明确授权后才可使用
+
+### v0.4/v0.5 核心审计模块
+
+- `scripts/core/empirical_catalog.py` — `EmpiricalCatalog` + `ProxyLaunderingAuditor`（本地实证目录优先与反代理洗白审计）
+- `scripts/core/policy_grounder.py` — `PolicyGrounder`（中国/国际政策落地与同期混淆政策重叠核查）
 
 ### 核心模块
 

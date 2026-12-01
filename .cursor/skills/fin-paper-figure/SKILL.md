@@ -1,7 +1,8 @@
 ---
-description: Generate academic-quality figures (>=300 DPI) for economics and finance papers
+name: fin-paper-figure
+description: Generate publication-grade academic figures (>=300 DPI) for economics and finance papers using pub_styles.py (AER / 经济研究 / grayscale-safe), 7 core empirical_figures.py generators, and Empirical Lab Studio v2 (`finai lab`).
 trigger: "生成图|图表|figure|可视化|绘制|plot|图表生成|学术图表"
-version: 1.0
+version: 2.0
 dependencies:
   - FIGURE_PLAN.md
   - TABLE_PLAN.md
@@ -20,7 +21,39 @@ tags:
 
 # fin-paper-figure
 
-> Generate academic-quality figures (>=300 DPI) for economics and finance papers. Reads FIGURE_PLAN.md and actual data, then produces publication-ready figures using FinancialChartFactory.
+> Generate publication-grade academic figures (>=300 DPI) for economics and finance papers using `pub_styles.py` (`aer` / `jingji_yanjiu` / grayscale-safe), the 7 core `empirical_figures.py` generators, and `Empirical Lab Studio v2` (`finai lab`).
+
+## v0.4/v0.5 顶刊可视化标准引擎（推荐首选）
+
+1. **期刊样式与灰度安全预设 (`scripts/research_framework/pub_styles.py`)**:
+   - `get_journal_preset("aer")` / `get_journal_preset("jingji_yanjiu")` / `grayscale-safe` 亮度对比度校核（`luminance_contrast_ratio`）与 `journal_style_context(...)` 上下文管理器，确保黑白打印与 PDF 矢量嵌入零失真。
+2. **7 大核心实证图生成器 (`scripts/research_framework/empirical_figures.py`)**:
+   - `plot_event_study_pub`（动态事件研究 / 平行趋势 + 联合 F 检验标注）
+   - `plot_placebo_dual_axis`（安慰剂置换双轴密度 + 实证点估计竖线）
+   - `plot_bacon_decomposition`（Goodman-Bacon 交错 DID 权重分解散点图）
+   - `plot_sensitivity_bounds`（Rambachan-Roth HonestDiD 事前趋势敏感性边界图）
+   - `plot_heterogeneity_forest_pub`（异质性分组森林图 + 95%/90% 置信区间）
+   - `plot_grouped_event_study`（分队列/分组事件研究对比图）
+   - `plot_spec_curve`（Specification Curve 多规格敏感性曲线图）
+3. **交互式实证探索台 (`Empirical Lab Studio v2`)**:
+   - 运行 `finai lab` 启动 `Empirical Lab Studio v2`，在浏览器中交互式核验事件研究窗口、安慰剂分布、稳健性规格曲线与 `NumericLedger` 绑定数值，再一键导出 300+ DPI PDF/PNG 顶刊图。
+
+```python
+from scripts.research_framework.pub_styles import get_journal_preset, journal_style_context
+from scripts.research_framework.empirical_figures import (
+    plot_event_study_pub,
+    plot_placebo_dual_axis,
+    plot_bacon_decomposition,
+    plot_sensitivity_bounds,
+    plot_heterogeneity_forest_pub,
+    plot_grouped_event_study,
+    plot_spec_curve,
+)
+
+spec = get_journal_preset("aer")  # or "jingji_yanjiu" (grayscale-safe)
+with journal_style_context(spec):
+    plot_event_study_pub(event_df, style=spec, save_path="figures/fig1_event_study.pdf")
+```
 
 ## Step 0: Environment Check
 
