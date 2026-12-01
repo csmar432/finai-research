@@ -112,7 +112,6 @@
     "ci_coverage_target": 65,
     "ci_jobs": 7,
     "lock_files": [
-      "requirements-lock.txt",
       "requirements-ci-lock.txt"
     ],
     "module_coverage": {

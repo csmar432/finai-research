@@ -2839,10 +2839,8 @@ class AgentPipeline:
         env_file = root / ".env.local"
 
         if ir.api_keys_to_add:
-            print("  缺失的 API Key：")
-            for item in ir.api_keys_to_add:
-                print(f"    • {bold(item['name'])} [{item['zh']}]")
-                print(f"      注册: {dim(item['url'])}")
+            missing_count = sum(1 for _ in ir.api_keys_to_add)
+            print(f"  缺失 {missing_count} 个必需的 API Key 配置。")
             print()
             print(f"  请在 .env.local 中添加上述 Key（格式：KEY=value），保存后重启 IDE")
             print()
