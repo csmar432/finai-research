@@ -95,8 +95,36 @@ def test_cli_main_builds_html(tmp_path):
     assert out_html.stat().st_size > 2000
 
 
+def _extract_script_blocks(html_text: str) -> list[str]:
+    from html.parser import HTMLParser
+
+    class _ScriptExtractor(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=False)
+            self._in_script = False
+            self._buf: list[str] = []
+            self.scripts: list[str] = []
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            if tag.lower() == "script":
+                self._in_script = True
+                self._buf = []
+
+        def handle_endtag(self, tag: str) -> None:
+            if tag.lower() == "script" and self._in_script:
+                self.scripts.append("".join(self._buf))
+                self._in_script = False
+
+        def handle_data(self, data: str) -> None:
+            if self._in_script:
+                self._buf.append(data)
+
+    parser = _ScriptExtractor()
+    parser.feed(html_text)
+    return parser.scripts
+
+
 def test_studio_v25_theme_tokens_tooltips_print_and_js_integrity(tmp_path):
-    import re
     import shutil
     import subprocess
 
@@ -142,7 +170,7 @@ def test_studio_v25_theme_tokens_tooltips_print_and_js_integrity(tmp_path):
 
     # Zero unescaped </script> inside script payload (XSS check)
     assert "<script>alert(1)</script>" not in rendered
-    scripts = re.findall(r"<script[^>]*>(.*?)</script>", rendered, flags=re.DOTALL)
+    scripts = _extract_script_blocks(rendered)
     assert len(scripts) == 2  # early theme bootstrap + main studio script
     for s in scripts:
         assert "</script>" not in s

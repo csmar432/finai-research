@@ -199,9 +199,30 @@ class TestGetHtml:
         assert b"workflow_demo.html" in content or b"not found" in content.lower()
 
     def test_studio_hub_has_theme_bento_and_valid_js(self, wvs, tmp_path):
-        import re
+        from html.parser import HTMLParser
         import shutil
         import subprocess
+
+        class _ScriptExtractor(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__(convert_charrefs=False)
+                self._in_script = False
+                self._buf: list[str] = []
+                self.scripts: list[str] = []
+
+            def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+                if tag.lower() == "script":
+                    self._in_script = True
+                    self._buf = []
+
+            def handle_endtag(self, tag: str) -> None:
+                if tag.lower() == "script" and self._in_script:
+                    self.scripts.append("".join(self._buf))
+                    self._in_script = False
+
+            def handle_data(self, data: str) -> None:
+                if self._in_script:
+                    self._buf.append(data)
 
         raw = wvs.render_studio_hub_html(tmp_path).decode("utf-8")
         for marker in (
@@ -220,7 +241,9 @@ class TestGetHtml:
         assert "https://cdn." not in raw
         assert "unpkg.com" not in raw
 
-        scripts = re.findall(r"<script[^>]*>(.*?)</script>", raw, flags=re.DOTALL)
+        parser = _ScriptExtractor()
+        parser.feed(raw)
+        scripts = parser.scripts
         assert len(scripts) == 2
         node_bin = shutil.which("node")
         if node_bin:
