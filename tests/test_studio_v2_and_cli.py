@@ -344,6 +344,8 @@ def test_workflow_viz_server_root_studio_hub_and_trace(tmp_path: Path):
                 assert "/empirical" in body
                 assert "/trace" in body
                 assert "/wf_stream" in body
+                assert '[data-theme="dark"]' in body
+                assert "finai-studio-theme" in body
 
             # GET /empirical renders on the fly from empirical_package.json (200)
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/empirical", timeout=5) as r:
@@ -351,12 +353,14 @@ def test_workflow_viz_server_root_studio_hub_and_trace(tmp_path: Path):
                 ebody = r.read().decode("utf-8")
                 assert "Hub Test" in ebody
                 assert "tab-event-study" in ebody
+                assert '[data-theme="dark"]' in ebody
 
             # GET /trace HTML & JSON
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/trace", timeout=5) as r:
                 assert r.status == 200
                 tbody = r.read().decode("utf-8")
                 assert "Test claim" in tbody
+                assert '[data-theme="dark"]' in tbody
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/trace?format=json", timeout=5) as r:
                 assert r.status == 200
                 tdata = json.loads(r.read().decode("utf-8"))
