@@ -70,6 +70,7 @@ class PipelineContext:
 
     # Data
     df: pd.DataFrame | None = None
+    panel_profile: dict[str, Any] = field(default_factory=dict)
 
     # DID Results
     did_results: dict[str, Any] = field(default_factory=dict)
@@ -82,6 +83,9 @@ class PipelineContext:
 
     # Robustness
     robustness_report: Any = None
+
+    # Figure manifest (populated by step3b)
+    figure_manifest: list[dict[str, Any]] = field(default_factory=list)
 
     # Validation Gates
     gate_results: dict[str, Any] = field(default_factory=dict)
@@ -387,10 +391,30 @@ class EnhancedPipeline:
 
         df = self._build_panel(data)
         self.ctx.df = df
+        profile_dict: dict[str, Any] = {}
+        if not df.empty:
+            try:
+                from scripts.core.panel_profiler import profile_panel
+
+                profile = profile_panel(df)
+                profile_dict = profile.to_dict()
+                self.ctx.panel_profile = profile_dict
+                _log.info(
+                    "[Step 1] PanelProfile: %d units × %d periods, adoption=%s, treated_clusters=%d (wb=%s)",
+                    profile.n_units,
+                    profile.n_periods,
+                    profile.adoption_type,
+                    profile.treated_clusters,
+                    profile.recommend_wild_bootstrap,
+                )
+            except Exception as exc:
+                _log.warning("[Step 1] panel_profiler skipped: %s", exc)
+
         self.ctx.step_results["step1"] = {
             "status": "ok" if not df.empty else "error",
             "n_obs": len(df),
             "provenance": provenance,
+            "profile": profile_dict,
             "simulated": bool(df.attrs.get("simulated") or (
                 not df.empty and "_simulated" in df.columns and bool(df["_simulated"].iloc[0])
             )),
@@ -449,6 +473,39 @@ class EnhancedPipeline:
             df = data.copy()
         else:
             df = pd.DataFrame()
+
+        # Non-destructive column aliasing for standard panel schemas (e.g. firm_id/y/treat)
+        if not df.empty:
+            try:
+                from scripts.core.panel_profiler import profile_panel
+
+                prof = profile_panel(df)
+                if "ticker" not in df.columns and prof.unit_col and prof.unit_col in df.columns:
+                    df["ticker"] = df[prof.unit_col]
+                if "year" not in df.columns and prof.time_col and prof.time_col in df.columns:
+                    df["year"] = df[prof.time_col]
+                if "roa" not in df.columns and prof.y_col and prof.y_col in df.columns:
+                    df["roa"] = df[prof.y_col]
+                if "esg_high" not in df.columns:
+                    for cand in ("treat", "treated", "treatment", "group"):
+                        if cand in df.columns:
+                            df["esg_high"] = df[cand]
+                            break
+                if "post" not in df.columns and "year" in df.columns:
+                    if prof.cohort_col and prof.cohort_col in df.columns:
+                        g_num = pd.to_numeric(df[prof.cohort_col], errors="coerce").fillna(0)
+                        pos_g = g_num[g_num > 0]
+                        median_g = float(pos_g.median()) if not pos_g.empty else float(df["year"].median())
+                        df["post"] = (pd.to_numeric(df["year"], errors="coerce") >= median_g).astype(int)
+                    elif "did" in df.columns and "esg_high" in df.columns:
+                        df["post"] = (pd.to_numeric(df["did"], errors="coerce").fillna(0) > 0).astype(int)
+                if "did" not in df.columns and "esg_high" in df.columns and "post" in df.columns:
+                    df["did"] = (
+                        pd.to_numeric(df["esg_high"], errors="coerce").fillna(0).astype(int)
+                        * pd.to_numeric(df["post"], errors="coerce").fillna(0).astype(int)
+                    )
+            except Exception as exc:
+                _log.debug("[Step 1] column aliasing skipped: %s", exc)
 
         # 确保有必要的列（不再静默换成 demo，除非 allow_demo）
         required_cols = ["ticker", "year", "roa", "esg_high", "post", "did"]
@@ -517,12 +574,25 @@ class EnhancedPipeline:
             report = explore_did_suite(
                 engine, level=level, cluster_var=cluster
             )
-            # Normalize keys expected by later steps / summary
+            # Normalize keys expected by later steps / summary / figures
             results = dict(report.results)
             if "parallel_trends_test" in results and "parallel_trends" not in results:
                 results["parallel_trends"] = results["parallel_trends_test"]
             if "bacon" in results and "bacon_decomp" not in results:
                 results["bacon_decomp"] = results["bacon"]
+            # Bridge honest_did_sensitivity into honest_did plotting schema if needed
+            hds = results.get("honest_did_sensitivity")
+            if isinstance(hds, dict):
+                m_grid = hds.get("m_grid") or hds.get("m_bar_grid")
+                lo = hds.get("lower") or hds.get("ci_lower")
+                hi = hds.get("upper") or hds.get("ci_upper")
+                if isinstance(m_grid, list) and isinstance(lo, list) and isinstance(hi, list) and m_grid:
+                    results["honest_did"] = {
+                        **hds,
+                        "m_grid": m_grid,
+                        "lower": lo,
+                        "upper": hi,
+                    }
 
             for name in report.succeeded:
                 _log.info("[Step 2] ✅ %s", name)
@@ -603,6 +673,22 @@ class EnhancedPipeline:
                 runner.add_test("remove_extreme", {"n_remove": 5})
                 report = runner.run_all()
             self.ctx.robustness_report = report
+
+            # Bridge robustness_report payloads (placebo / oster) into modern_did_results
+            for t in getattr(report, "tests", []) or []:
+                t_key = f"{getattr(t, 'test_name', '')} {getattr(t, 'test_type', '')}".lower()
+                details = getattr(t, "details", None) or {}
+                if "placebo" in t_key and "placebo" not in self.ctx.modern_did_results:
+                    p_coefs = details.get("placebo_coefs") or details.get("coefs")
+                    if p_coefs:
+                        self.ctx.modern_did_results["placebo"] = {
+                            "placebo_coefs": list(p_coefs),
+                            "placebo_pvals": list(details.get("placebo_pvals") or details.get("pvals") or []),
+                            "true_coef": float(base_result.get("coef", self._get_main_did_coef())),
+                            "tail_p": getattr(t, "did_pval", None),
+                        }
+                elif "oster" in t_key and "oster_bounds" not in self.ctx.modern_did_results and details:
+                    self.ctx.modern_did_results["oster_bounds"] = dict(details)
 
             _log.info(
                 f"[Step 3] Robustness: {len(report.tests)} tests, "
@@ -1398,6 +1484,7 @@ class EnhancedPipeline:
             _log.warning("[Step 3b] plotting dependencies unavailable: %s", exc)
             errors["import"] = str(exc)
 
+        self.ctx.figure_manifest = list(generated)
         manifest = {
             "style": style,
             "formats": list(formats),
@@ -1416,6 +1503,7 @@ class EnhancedPipeline:
         explorer_path: Path | None = None
         pkg_path = self.output_dir / "empirical_package.json"
         gold_md = self.output_dir / "GOLD_TABLES.md"
+        trace_idx = self.output_dir / "trace_index.json"
         if build_explorer and (generated or pkg_path.exists()):
             try:
                 from scripts.core.empirical_explorer_html import (
@@ -1427,6 +1515,7 @@ class EnhancedPipeline:
                     figures_dir=fig_dir,
                     output_html=self.output_dir / "empirical_explorer.html",
                     gold_tables_path=gold_md if gold_md.exists() else None,
+                    trace_index_path=trace_idx if trace_idx.exists() else None,
                     title=f"FinAI Empirical Explorer — {self.topic}",
                 )
             except Exception as exc:
