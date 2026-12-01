@@ -528,9 +528,10 @@ def test_report_generator_docx_table_and_md_outline(tmp_path: Path) -> None:
     assert docx_out.is_file()
 
 
-def test_workflow_viz_server_exits_nonzero_when_port_busy(tmp_path: Path) -> None:
+def test_workflow_viz_server_exits_nonzero_when_port_busy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from scripts import workflow_viz_server
 
+    monkeypatch.setattr(workflow_viz_server, "OUTPUT_DIR", workflow_viz_server.OUTPUT_DIR)
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("localhost", 0))

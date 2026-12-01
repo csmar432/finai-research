@@ -583,7 +583,11 @@ def get_empirical_html(html_path: Path | None = None) -> tuple[bytes, int]:
     if html_path is not None:
         target = Path(html_path)
     elif OUTPUT_DIR is not None:
-        target = Path(OUTPUT_DIR) / "empirical_explorer.html"
+        candidate = Path(OUTPUT_DIR) / "empirical_explorer.html"
+        if candidate.exists() or (Path(OUTPUT_DIR) / "empirical_package.json").exists():
+            target = candidate
+        else:
+            target = EMPIRICAL_HTML_FILE
     else:
         target = EMPIRICAL_HTML_FILE
 
@@ -949,6 +953,7 @@ def main(argv: list[str] | None = None):
     args = parser.parse_args(argv)
 
     global OUTPUT_DIR
+    prev_output_dir = OUTPUT_DIR
     if args.output_dir:
         OUTPUT_DIR = Path(args.output_dir)
 
@@ -962,6 +967,7 @@ def main(argv: list[str] | None = None):
     print("=" * 50)
 
     if not server.start(open_browser=not args.no_browser):
+        OUTPUT_DIR = prev_output_dir
         return 1
 
     print("\n  按 Ctrl+C 停止服务\n")
