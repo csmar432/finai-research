@@ -346,11 +346,13 @@ class ReportGenerator:
         output_dir: str | Path = "output/",
         language: str = "en",
         provenance_tracker=None,
+        numeric_ledger=None,
     ):
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.language = language
         self.tracker = provenance_tracker
+        self.numeric_ledger = self._coerce_numeric_ledger(numeric_ledger)
         self._sections: list[dict] = []
         self._tables: list[dict] = []
         self._figures: list[dict] = []
@@ -361,6 +363,28 @@ class ReportGenerator:
             "abstract_en": "", "abstract_zh": "",
             "keywords_en": [], "keywords_zh": [],
         }
+
+    @staticmethod
+    def _coerce_numeric_ledger(ledger):
+        """Accept a NumericLedger, dict, or JSON path; return NumericLedger or None."""
+        if ledger is None:
+            return None
+        from collections.abc import Mapping
+        from scripts.core.numeric_provenance import NumericLedger
+
+        if isinstance(ledger, NumericLedger):
+            return ledger
+        if isinstance(ledger, (str, Path)):
+            return NumericLedger.from_json(ledger)
+        if isinstance(ledger, Mapping):
+            if "entries" in ledger and "schema_version" in ledger:
+                return NumericLedger.from_dict(ledger)
+            return NumericLedger.from_empirical_package(ledger)
+        return None
+
+    def set_numeric_ledger(self, ledger) -> None:
+        """Attach or replace the NumericLedger used for LaTeX/Word macro rendering."""
+        self.numeric_ledger = self._coerce_numeric_ledger(ledger)
 
     def set_title(self, title_zh: str, title_en: str = ""):
         self._metadata["title_zh"] = title_zh
@@ -423,12 +447,33 @@ class ReportGenerator:
             "caption": caption,
         })
 
+    def _prepare_tex_macros(self, text: str) -> str:
+        """Convert ``{{emp:key}}`` placeholders to ``\\empval{key}`` when a ledger is active."""
+        if not text or self.numeric_ledger is None or len(self.numeric_ledger) == 0:
+            return text
+        import re as _re
+        return _re.sub(
+            r"\{\{\s*emp:([A-Za-z0-9_.:-]+)\s*\}\}",
+            r"\\empval{\1}",
+            text,
+        )
+
+    def _render_plain_macros(self, text: str) -> str:
+        """Deterministically render ``\\empval{key}`` and ``{{emp:key}}`` for non-LaTeX output."""
+        if not text or self.numeric_ledger is None or len(self.numeric_ledger) == 0:
+            return text
+        from scripts.core.numeric_provenance import render_macros_in_text
+        return render_macros_in_text(text, self.numeric_ledger, latex_escape=False)
+
     # ─────────────────────────────────────
     # LATEX GENERATION
     # ─────────────────────────────────────
     def generate_tex(self, filename: str = "paper.tex") -> Path:
         """Generate LaTeX document."""
         path = self.output_dir / filename
+        if self.numeric_ledger is not None and len(self.numeric_ledger) > 0:
+            from scripts.core.numeric_provenance import compile_latex_macros
+            compile_latex_macros(self.numeric_ledger, self.output_dir / "empirical_macros.tex")
         lines = self._build_tex_content()
         path.write_text("\n".join(lines), encoding="utf-8")
         _log.info(f"LaTeX saved: {path}")
@@ -470,13 +515,17 @@ class ReportGenerator:
         if self.tracker is not None:
             lines.append(PROVENANCE_LATEX_MACROS)
 
+        # Numeric provenance macros (if numeric_ledger is available)
+        if self.numeric_ledger is not None and len(self.numeric_ledger) > 0:
+            lines.append("\\input{empirical_macros.tex}")
+
         lines.extend([
             "\\begin{document}",
             f"\\title{{{title}}}",
             "\\date{\\today}",
             "\\maketitle",
             "\\begin{abstract}",
-            abstract,
+            self._prepare_tex_macros(abstract),
             "\\end{abstract}",
             "\\newpage",
         ])
@@ -487,7 +536,7 @@ class ReportGenerator:
                 lines.append(f"\\section{{{sec['title']}}}")
             elif level == 2:
                 lines.append(f"\\subsection{{{sec['title']}}}")
-            lines.append(sec["content"])
+            lines.append(self._prepare_tex_macros(sec["content"]))
             lines.append("")
 
         # Tables
@@ -641,12 +690,12 @@ class ReportGenerator:
             "摘要 / Abstract" if self.language == "zh" else "Abstract",
             level=1
         )
-        doc.add_paragraph(abstract)
+        doc.add_paragraph(self._render_plain_macros(abstract))
 
         # Sections
         for sec in self._sections:
             doc.add_heading(sec["title"], level=sec.get("level", 1) + 1)
-            doc.add_paragraph(sec["content"])
+            doc.add_paragraph(self._render_plain_macros(sec["content"]))
 
         # ── REAL EMBEDDED TABLES ──
         for tbl in self._tables:
@@ -873,6 +922,7 @@ class ReportGenerator:
         references: list | None = None,
         journal: str = "经济研究",
         output_dir: str | Path | None = None,
+        numeric_ledger=None,
     ) -> Path:
         """Generate a complete paper as .tex and .pdf.
 
@@ -899,6 +949,10 @@ class ReportGenerator:
         # ── Output directory ───────────────────────────────────────────────────────
         out_dir = Path(output_dir) if output_dir else self.output_dir
         out_dir.mkdir(parents=True, exist_ok=True)
+        self.output_dir = out_dir
+
+        if numeric_ledger is not None:
+            self.set_numeric_ledger(numeric_ledger)
 
         # Determine language from journal
         is_chinese = any(j in journal for j in [
