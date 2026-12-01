@@ -1370,12 +1370,61 @@ function downloadPatchedPackage() {{
 }}
 
 // ── Paper Traceability Split-Pane ─────────────────────────────────────────
+function normalizeTraceItems(ti) {{
+  if (Array.isArray(ti)) return ti;
+  if (!ti || typeof ti !== 'object') return [];
+  if (Array.isArray(ti.claims)) return ti.claims;
+  if (Array.isArray(ti.entries)) return ti.entries;
+  const out = [];
+  (ti.macros || []).forEach(m => out.push({{
+    kind: 'macro',
+    section: m.section || 'Manuscript',
+    claim: `${{m.raw || m.key}} -> ${{m.formatted ?? 'UNBOUND'}}`,
+    table_ref: m.table_ref || m.source || '',
+    verified: m.bound !== false,
+    ...m,
+  }}));
+  (ti.table_refs || []).forEach(t => out.push({{
+    kind: 'table_ref',
+    section: t.section || 'Manuscript',
+    claim: t.snippet || t.raw || `Table ${{t.label || ''}}`,
+    table_ref: t.slot || t.label || '',
+    verified: t.resolved !== false,
+    ...t,
+  }}));
+  (ti.figure_refs || []).forEach(f => out.push({{
+    kind: 'figure_ref',
+    section: f.section || 'Manuscript',
+    claim: f.snippet || f.raw || `Figure ${{f.label || ''}}`,
+    figure_ref: f.figure_path || f.label || '',
+    verified: f.resolved !== false,
+    ...f,
+  }}));
+  (ti.causal_overclaims || []).forEach(c => out.push({{
+    kind: 'causal_overclaim',
+    section: c.section || 'Manuscript',
+    claim: c.snippet || c.phrase || 'Causal overclaim',
+    source: c.reason || c.pattern || '',
+    verified: false,
+    ...c,
+  }}));
+  (ti.audit_findings || []).forEach(af => out.push({{
+    kind: 'audit_finding',
+    section: af.location || 'Manuscript',
+    claim: af.message || af.code || 'Audit finding',
+    source: af.code || '',
+    verified: af.severity !== 'error',
+    ...af,
+  }}));
+  return out;
+}}
+
 function renderTracePane() {{
   const left = document.getElementById('trace-left');
   const right = document.getElementById('trace-right');
   const q = (document.getElementById('trace-search')?.value || '').toLowerCase();
   const ti = EMPIRICAL_DATA.trace_index || {{}};
-  const items = Array.isArray(ti.claims) ? ti.claims : (Array.isArray(ti.entries) ? ti.entries : (Array.isArray(ti) ? ti : []));
+  const items = normalizeTraceItems(ti);
   const filtered = items.filter(it => JSON.stringify(it).toLowerCase().includes(q));
   document.getElementById('trace-count').textContent = `${{filtered.length}} items`;
 

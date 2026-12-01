@@ -1116,6 +1116,15 @@ def audit_manuscript(text: str, pkg: Mapping[str, Any] | None = None) -> list[Pa
                     "有机制节标题但未见表/系数：机制必须是处理→M 的表，不是道歉段",
                 )
             )
+    if pkg is not None and body.strip():
+        from scripts.core.numeric_provenance import NumericLedger, bind_and_audit_manuscript
+
+        ledger = NumericLedger.from_empirical_package(pkg)
+        if len(ledger) > 0:
+            num_report = bind_and_audit_manuscript(body, ledger, strict=False)
+            for nf in num_report.findings:
+                if nf.code in {"numeric_drift", "unbound_macro"}:
+                    findings.append(PackageFinding(nf.severity, nf.code, nf.message))
     return findings
 
 

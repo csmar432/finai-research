@@ -476,3 +476,44 @@ def test_report_generator_numeric_ledger_tex_and_macros(tmp_path: Path):
     # Plain-text rendering helper for non-LaTeX outputs
     rendered = gen._render_plain_macros("Effect is {{emp:did.main.coef}} and \\empval{econ_mag.pct_of_pre_mean}.")
     assert rendered == "Effect is 0.0425 and 8.76%."
+
+
+# ─── 6. Wave-1 Cross-Module Integration Glue ─────────────────────────────────
+
+
+def test_audit_manuscript_flags_numeric_drift_and_unbound_macro():
+    from scripts.core.empirical_package import audit_manuscript
+
+    pkg = _sample_empirical_package()
+    drifted = (
+        "# Empirical Results\n"
+        "The baseline DID estimate is coef = 0.0999 (p = 0.0040), "
+        "and we also report {{emp:did.missing.key}}.\n"
+    )
+    findings = audit_manuscript(drifted, pkg)
+    codes = {f.code for f in findings}
+    assert "numeric_drift" in codes
+    assert "unbound_macro" in codes
+
+
+def test_empirical_explorer_accepts_manuscript_trace_index(tmp_path: Path):
+    from scripts.core.empirical_explorer_html import build_empirical_explorer_html
+
+    pkg = _sample_empirical_package()
+    manuscript = (
+        "# Results\n"
+        "Table 1 reports coef = {{emp:did.main.coef}} (p = {{emp:did.main.pval}}). "
+        "Figure 1 shows the event study.\n"
+    )
+    trace_index = build_trace_index(manuscript, pkg)
+    out_html = tmp_path / "explorer.html"
+    build_empirical_explorer_html(
+        package_data=pkg,
+        trace_index=trace_index,
+        output_html=out_html,
+    )
+    html = out_html.read_text(encoding="utf-8")
+    assert "normalizeTraceItems" in html
+    assert "did.main.coef" in html
+    assert "traceability_score" in html
+
