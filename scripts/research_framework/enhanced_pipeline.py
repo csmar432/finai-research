@@ -78,6 +78,11 @@ class PipelineContext:
     # Modern DID Results
     modern_did_results: dict[str, Any] = field(default_factory=dict)
 
+    # Unified Causal Method Router & Structural Causal DAG Audit
+    method: str = "auto"
+    causal_result: dict[str, Any] = field(default_factory=dict)
+    causal_dag_audit: dict[str, Any] = field(default_factory=dict)
+
     # Gold-slot tables (structure facts / stepwise / tighter / sample flow / T→M)
     gold_tables: Any = None
 
@@ -113,6 +118,13 @@ class PipelineContext:
             "df_shape": self.df.shape if self.df is not None else None,
             "did_results_keys": list(self.did_results.keys()),
             "modern_did_keys": list(self.modern_did_results.keys()),
+            "method": self.method,
+            "causal_method": self.causal_result.get("method") if isinstance(self.causal_result, dict) else None,
+            "causal_dag_passed": (
+                self.causal_dag_audit.get("summary", {}).get("passed")
+                if isinstance(self.causal_dag_audit, dict)
+                else None
+            ),
             "latex_version": self.latex_version,
             "gate_results_keys": list(self.gate_results.keys()),
             "latex_lint_issues": len(self.latex_lint_issues),
@@ -161,6 +173,9 @@ class EnhancedPipeline:
         allow_demo: bool = False,
         panel_path: str | Path | None = None,
         mechanism_vars: Sequence[str] = (),
+        method: str = "auto",
+        causal_kwargs: dict[str, Any] | None = None,
+        dag_edges: Sequence[tuple[str, str]] | None = None,
         **kwargs,
     ):
         self.topic = topic
@@ -182,6 +197,9 @@ class EnhancedPipeline:
         self.panel_path = panel_path or kwargs.get("panel_path")
         # Named mechanism channels. Never auto-invented: the caller names M.
         self.mechanism_vars = list(mechanism_vars or kwargs.get("mechanism_vars") or ())
+        self.method = str(method or kwargs.get("method") or "auto").strip().lower()
+        self.causal_kwargs = dict(causal_kwargs or kwargs.get("causal_kwargs") or {})
+        self.dag_edges = list(dag_edges or kwargs.get("dag_edges") or ())
         self.enable_hitl = enable_hitl
         self.hitl_timeout = hitl_timeout
         # 审批通过回调：签名 on_gate_approved(stage_name: str, ctx: PipelineContext)
@@ -192,6 +210,7 @@ class EnhancedPipeline:
             topic=topic,
             language=language,
             output_dir=self.output_dir,
+            method=self.method,
         )
 
         self._init_modules()
@@ -551,6 +570,20 @@ class EnhancedPipeline:
             _log.info("[Step 2] 现代 DID 已禁用，跳过")
             return results
 
+        if self.method not in {"auto", "did", "twfe", "staggered_did", "modern_did"}:
+            routed = self.step2_causal_route()
+            if routed:
+                results[routed["method"]] = {
+                    "coef": routed["estimate"],
+                    "se": routed["se"],
+                    "pval": routed["pval"],
+                    "ci_lower": routed["ci_low"],
+                    "ci_upper": routed["ci_high"],
+                    "n_obs": routed["n_obs"],
+                }
+                self.ctx.modern_did_results = results
+            return results
+
         try:
             from scripts.core.empirical_explore import explore_did_suite
             from scripts.research_framework.modern_did import ModernDiDEngine
@@ -614,6 +647,71 @@ class EnhancedPipeline:
             self.ctx.step_results["step2"] = {"status": "error", "error": str(exc)}
 
         return results
+
+    def step2_causal_route(self, **kwargs: Any) -> dict[str, Any]:
+        """Optional unified causal method router hook (did/iv/rdd/synthetic_did/synthetic_control/causal_ml)."""
+        if self.ctx.df is None or self.ctx.df.empty:
+            _log.warning("[Step 2 / CausalRouter] 无数据，跳过")
+            return {}
+        try:
+            from scripts.research_framework.causal_router import CausalMethodRouter
+
+            router = CausalMethodRouter()
+            call_kwargs = dict(self.causal_kwargs)
+            call_kwargs.update(kwargs)
+            method = str(call_kwargs.pop("method", self.method) or "auto")
+            contract = router.route(self.ctx.df, method=method, **call_kwargs)
+            payload = contract.to_dict()
+            self.ctx.causal_result = payload
+            self.ctx.step_results["step2_causal_route"] = {
+                "status": "ok",
+                "method": contract.method,
+                "estimate": contract.estimate,
+                "se": contract.se,
+                "pval": contract.pval,
+                "n_obs": contract.n_obs,
+            }
+            _log.info("[Step 2 / CausalRouter] ✅ %s", contract.raw_summary)
+            return payload
+        except Exception as exc:
+            _log.warning("[Step 2 / CausalRouter] 路由失败: %s", exc)
+            self.ctx.step_results["step2_causal_route"] = {"status": "error", "error": str(exc)}
+            return {}
+
+    def run_causal_dag_audit(
+        self,
+        package: dict[str, Any] | None = None,
+        edges: Sequence[tuple[str, str]] | None = None,
+    ) -> dict[str, Any]:
+        """Run structural Causal DAG audit and attach Studio-ready payload to ctx.causal_dag_audit."""
+        try:
+            from scripts.core.causal_dag_auditor import build_causal_dag_payload
+
+            pkg = package
+            if pkg is None:
+                pkg_path = self.output_dir / "empirical_package.json"
+                if pkg_path.exists():
+                    pkg = json.loads(pkg_path.read_text(encoding="utf-8"))
+                else:
+                    pkg = {
+                        "x_construct": self.topic,
+                        "y_construct": "outcome",
+                        "variable_jobs": [],
+                        "mechanism_channels": list(self.mechanism_vars),
+                    }
+            dag_edges = list(edges) if edges is not None else (self.dag_edges or None)
+            payload = build_causal_dag_payload(pkg, edges=dag_edges)
+            self.ctx.causal_dag_audit = payload
+            self.ctx.step_results["causal_dag_audit"] = {
+                "status": "ok" if payload["summary"]["passed"] else "warning",
+                "passed": payload["summary"]["passed"],
+                "n_errors": payload["summary"]["n_errors"],
+                "n_warnings": payload["summary"]["n_warnings"],
+            }
+            return payload
+        except Exception as exc:
+            _log.warning("[CausalDAG] audit skipped: %s", exc)
+            return {}
 
     # ── Step 3: Robustness ─────────────────────────────────────────────────
 
@@ -1590,6 +1688,13 @@ class EnhancedPipeline:
             )
             self.ctx.step_results["empirical_package"] = str(path)
             _log.info("[empirical_package] wrote %s", path)
+            dag_payload = self.run_causal_dag_audit(pkg)
+            if dag_payload:
+                dag_path = self.output_dir / "causal_dag_payload.json"
+                dag_path.write_text(
+                    json.dumps(dag_payload, ensure_ascii=False, indent=2, default=str),
+                    encoding="utf-8",
+                )
             return path
         except Exception as exc:
             _log.warning("[empirical_package] skip write: %s", exc)
@@ -1781,6 +1886,12 @@ def _cli_main():
         help="Named mechanism channels (columns). Never auto-invented; "
              "an M that is also a control is refused.",
     )
+    parser.add_argument(
+        "--method",
+        type=str,
+        default="auto",
+        help="Causal identification method: auto, did, iv, rdd, synthetic_did, synthetic_control, causal_ml",
+    )
     args = parser.parse_args()
 
     print(f"\n{'='*60}")
@@ -1807,6 +1918,7 @@ def _cli_main():
         allow_demo=args.allow_demo,
         panel_path=args.panel or None,
         mechanism_vars=args.mechanism,
+        method=args.method,
     )
 
     ctx = pipeline.run()
