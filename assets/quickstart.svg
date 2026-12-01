@@ -67,5 +67,5 @@
     <rect x="80" y="733" width="294" height="26" rx="13" fill="#f7f5ef" stroke="#0b7a53"/>
     <text x="227.0" y="751" fill="#0b7a53" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">SEPARATE EMPIRICAL HAND-OFF</text>
   </g>
-<text x="94" y="800" fill="#10231c" font-size="15" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">python -m scripts.research_framework.enhanced_pipeline --topic "..." --explore [--panel FILE]</text>
+<text x="94" y="800" fill="#10231c" font-size="15" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">finai setup-ide --detect   &amp;&amp;   finai lab --panel data/firm_panel.dta --journal "AER"</text>
 </svg>

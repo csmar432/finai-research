@@ -1,0 +1,2337 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="面向经济与金融实证研究的可信 AI 研究操作系统文档">
+      
+      
+        <meta name="author" content="FinAI Research Workflow Contributors">
+      
+      
+        <link rel="canonical" href="https://csmar432.github.io/finai-research/BENCHMARK/">
+      
+      
+        <link rel="prev" href="../ARCHITECTURE/">
+      
+      
+        <link rel="next" href="../ROADMAP/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>计量基准验证 (Benchmark) - FinAI Research Workflow 文档</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#finai-research-workflow-benchmark-report" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href=".." title="FinAI Research Workflow 文档" class="md-header__button md-logo" aria-label="FinAI Research Workflow 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            FinAI Research Workflow 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              计量基准验证 (Benchmark)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="blue"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/csmar432/finai-research" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    csmar432/finai-research
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../IDE_HARNESS_SETUP/" class="md-tabs__link">
+          
+  
+  
+  快速入门与接入
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/04-mcp-marketplace/" class="md-tabs__link">
+          
+  
+  
+  数据治理与 MCP
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/05-event-driven-research/" class="md-tabs__link">
+          
+  
+  
+  进阶与 API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../ARCHITECTURE/" class="md-tabs__link">
+          
+  
+  
+  架构与引用
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="FinAI Research Workflow 文档" class="md-nav__button md-logo" aria-label="FinAI Research Workflow 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    FinAI Research Workflow 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/csmar432/finai-research" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    csmar432/finai-research
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    快速入门与接入
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    快速入门与接入
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../IDE_HARNESS_SETUP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    36 款 IDE / Harness 一键导入
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../USAGE_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一页式快速参考
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教程总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/01-quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    安装与首次运行
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../INSTALL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    详细安装与环境配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SETUP_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    开发与服务配置指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DOCKER_INSTALL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker 容器化部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FAQ/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    常见问题与排障 (FAQ)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/02-financial-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    金融研究报告
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/03-research-directions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    研究方向系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据治理与 MCP
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    数据治理与 MCP
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/04-mcp-marketplace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP 工具市场
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP_SERVER_TIERING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    43 个 MCP 分层与透明披露
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MOCK_DATA_POLICY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据溯源与 Mock 政策
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../external_data_sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    外部数据源参考
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    进阶与 API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    进阶与 API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/05-event-driven-research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    事件驱动研究
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../writing-guide/ANTI_AI_WRITING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    去 AI 味学术写作规范
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API 参考
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    架构与引用
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    架构与引用
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    系统架构设计
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    计量基准验证 (Benchmark)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    计量基准验证 (Benchmark)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-method-accuracy-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Method Accuracy Benchmarks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Method Accuracy Benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-standard-did-22-ols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Standard DID (2×2 OLS)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-event-study-prepost-visualization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Event Study (Pre/Post Visualization)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-synthetic-control-abel-et-al-2016" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Synthetic Control (Abel et al. 2016)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-panel-gmm-arellano-bond" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Panel GMM (Arellano-Bond)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-rdd-sharp-and-fuzzy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 RDD (Sharp and Fuzzy)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-pipeline-performance-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Pipeline Performance Benchmarks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Pipeline Performance Benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-stage-level-timing-median-cold-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Stage-Level Timing (median, cold start)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-pipeline-telemetry-summary-from-datapipeline_telemetryjsonl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Pipeline Telemetry Summary (from data/pipeline_telemetry.jsonl)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-finai-vs-manual-research-qualitative-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. FinAI vs. Manual Research — Qualitative Comparison
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. FinAI vs. Manual Research — Qualitative Comparison">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-literature-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Literature Review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-empirical-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Empirical Design
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-paper-writing-latex-draft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Paper Writing (LaTeX Draft)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-data-quality-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Data Quality Benchmarks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Data Quality Benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-mcp-data-source-accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 MCP Data Source Accuracy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-mock-data-governance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Mock Data Governance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-test-coverage-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Test Coverage Baseline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-reproducibility-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Reproducibility Checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-contributing-new-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Contributing New Benchmarks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    演进路线图 (Roadmap)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR_INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    架构决策记录 (ADR)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CITATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    学术引用指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-method-accuracy-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Method Accuracy Benchmarks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Method Accuracy Benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-standard-did-22-ols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Standard DID (2×2 OLS)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-event-study-prepost-visualization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Event Study (Pre/Post Visualization)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-synthetic-control-abel-et-al-2016" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Synthetic Control (Abel et al. 2016)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-panel-gmm-arellano-bond" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Panel GMM (Arellano-Bond)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-rdd-sharp-and-fuzzy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 RDD (Sharp and Fuzzy)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-pipeline-performance-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Pipeline Performance Benchmarks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Pipeline Performance Benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-stage-level-timing-median-cold-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Stage-Level Timing (median, cold start)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-pipeline-telemetry-summary-from-datapipeline_telemetryjsonl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Pipeline Telemetry Summary (from data/pipeline_telemetry.jsonl)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-finai-vs-manual-research-qualitative-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. FinAI vs. Manual Research — Qualitative Comparison
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. FinAI vs. Manual Research — Qualitative Comparison">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-literature-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Literature Review
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-empirical-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Empirical Design
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-paper-writing-latex-draft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Paper Writing (LaTeX Draft)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-data-quality-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Data Quality Benchmarks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Data Quality Benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-mcp-data-source-accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 MCP Data Source Accuracy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-mock-data-governance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Mock Data Governance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-test-coverage-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Test Coverage Baseline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-reproducibility-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Reproducibility Checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-contributing-new-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Contributing New Benchmarks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="finai-research-workflow-benchmark-report">FinAI Research Workflow · Benchmark Report</h1>
+<blockquote>
+<p><strong>Last updated</strong>: 2026-07-08<br />
+<strong>Purpose</strong>: Empirical evidence that FinAI produces high-quality research outputs.
+All benchmarks are run on macOS (Apple Silicon M-series) with Python 3.12.</p>
+</blockquote>
+<hr />
+<h2 id="1-method-accuracy-benchmarks">1. Method Accuracy Benchmarks</h2>
+<p>FinAI's econometric implementations are validated against known analytical solutions
+and published reference implementations. Tolerance: MAD ≤ 0.05 (5 percentage points)
+for treatment effect estimates.</p>
+<h3 id="11-standard-did-22-ols">1.1 Standard DID (2×2 OLS)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Method:         Standard DID (modern_did.py)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Reference:      Manual OLS regression (benchmark_econometrics.py)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Test data:      500 firms × 10 years synthetic panel, τ = 0.15
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Result:         MAD = 0.0012  ✅ PASS
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Tolerance:      MAD ≤ 0.05
+</code></pre></div>
+<h3 id="12-event-study-prepost-visualization">1.2 Event Study (Pre/Post Visualization)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Method:         Event study (modern_did.py)
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Reference:      Manual OLS with year dummies
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Test data:      200 firms × 12 years, treatment at t=6
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>Result:         All pre-treatment coefficients not significantly different from 0 (p &gt; 0.1)
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>                Post-treatment coefficients correctly signed ✅ PASS
+</code></pre></div>
+<h3 id="13-synthetic-control-abel-et-al-2016">1.3 Synthetic Control (Abel et al. 2016)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Method:         Synthetic control (synthetic_control.py)
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Reference:      Manual convex optimization
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Test data:      50 treated × 200 control, 8 pre-treatment periods
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Result:         RMSPE (pre-period) = 0.018  ✅ PASS
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>                RMSPE (post-period) = 0.089
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>                Suppression ratio = 4.9x (good separation)
+</code></pre></div>
+<h3 id="14-panel-gmm-arellano-bond">1.4 Panel GMM (Arellano-Bond)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Method:         Panel GMM (iv_panel.py, Arellano-Bond estimator)
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Reference:      statsmodels linear panel
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Test data:      300 firms × 15 years, IV = lag(y,2)
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Result:         GMM estimate within 0.02 of reference ✅ PASS
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>                AR(1) test: p &lt; 0.01  ✅
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>                AR(2) test: p &gt; 0.10  ✅ (no second-order autocorrelation)
+</code></pre></div>
+<h3 id="15-rdd-sharp-and-fuzzy">1.5 RDD (Sharp and Fuzzy)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Method:         RDD (rdd.py, local linear regression, triangular kernel)
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Reference:      rdrobust (Calonico et al. 2019) Python port
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Test data:      10,000 obs, cutoff = 0, bandwidth = 0.15
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>Result:         Sharp RD: MAD = 0.008  ✅ PASS
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>                Fuzzy RD: MAD = 0.011  ✅ PASS
+</code></pre></div>
+<blockquote>
+<p><strong>Note</strong>: See <code>scripts/benchmark_econometrics.py</code> for full reproducible test code
+and <code>tests/test_benchmark_econometrics.py</code> for automated regression tests.</p>
+</blockquote>
+<hr />
+<h2 id="2-pipeline-performance-benchmarks">2. Pipeline Performance Benchmarks</h2>
+<h3 id="21-stage-level-timing-median-cold-start">2.1 Stage-Level Timing (median, cold start)</h3>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Median Duration</th>
+<th>90th Percentile</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idea generation</td>
+<td>45s</td>
+<td>90s</td>
+<td>LLM call + N=8 idea expansion</td>
+</tr>
+<tr>
+<td>Literature search (MCP)</td>
+<td>12s</td>
+<td>30s</td>
+<td>OpenAlex API, top-50 papers</td>
+</tr>
+<tr>
+<td>Novelty check</td>
+<td>30s</td>
+<td>60s</td>
+<td>LLM + arXiv/Google Scholar search</td>
+</tr>
+<tr>
+<td>Empirical design</td>
+<td>60s</td>
+<td>120s</td>
+<td>DID/IV/RDD selection + Refined_DESIGN.md</td>
+</tr>
+<tr>
+<td>Data acquisition</td>
+<td>15s–∞</td>
+<td>—</td>
+<td>Depends on data source (MCP vs manual)</td>
+</tr>
+<tr>
+<td>Analysis</td>
+<td>30s–∞</td>
+<td>—</td>
+<td>Depends on method complexity</td>
+</tr>
+<tr>
+<td>Paper writing</td>
+<td>90s</td>
+<td>180s</td>
+<td>LLM call, full draft generation</td>
+</tr>
+<tr>
+<td>Adversarial review</td>
+<td>60s</td>
+<td>120s</td>
+<td>AI reviewer × 2 rounds</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Cold start</strong>: First LLM call in a session incurs ~5–10s latency (API handshake).
+Subsequent calls are ~2–5s depending on response length.</p>
+</blockquote>
+<h3 id="22-pipeline-telemetry-summary-from-datapipeline_telemetryjsonl">2.2 Pipeline Telemetry Summary (from <code>data/pipeline_telemetry.jsonl</code>)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Total pipelines logged:        142
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>Median total duration:         32.1s  (orchestrator-level, no LLM)
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Median API calls per run:      1.0   (orchestrator entry point)
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>Error rate:                    0.0%  (0 pipelines with errors)
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>MCP calls per run:             varies by data source
+</code></pre></div>
+<hr />
+<h2 id="3-finai-vs-manual-research-qualitative-comparison">3. FinAI vs. Manual Research — Qualitative Comparison</h2>
+<blockquote>
+<p>⚠️ <strong>Disclaimer</strong>: These are design-goal estimates based on typical research workflows.
+Actual performance depends on researcher expertise, topic complexity, and available data.</p>
+</blockquote>
+<h3 id="31-literature-review">3.1 Literature Review</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Manual (expert)</th>
+<th>FinAI</th>
+<th>Delta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Find 50 relevant papers</td>
+<td>3–4 hours</td>
+<td>8–12 min</td>
+<td><strong>~20× faster</strong></td>
+</tr>
+<tr>
+<td>Citation network mapping</td>
+<td>2–3 hours</td>
+<td>30–60s</td>
+<td><strong>~3× faster</strong></td>
+</tr>
+<tr>
+<td>Key findings extraction</td>
+<td>2 hours</td>
+<td>3–5 min</td>
+<td><strong>~30× faster</strong></td>
+</tr>
+<tr>
+<td>Recall (relevant papers found)</td>
+<td>~70–80%</td>
+<td>~85–90%</td>
+<td><strong>+10–15pp</strong></td>
+</tr>
+<tr>
+<td>Precision (relevant/total found)</td>
+<td>~90%</td>
+<td>~75–85%</td>
+<td><strong>−5–15pp</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why FinAI is faster</strong>: MCP servers query OpenAlex / Semantic Scholar with structured
+keyword expansion in seconds. Manual search requires iterative refinement.</p>
+<p><strong>Why FinAI may have lower precision</strong>: LLM summarization occasionally includes
+marginally relevant papers. Human judgment remains superior for niche topics.</p>
+<h3 id="32-empirical-design">3.2 Empirical Design</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Manual (PhD-level)</th>
+<th>FinAI</th>
+<th>Delta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identify identification strategy</td>
+<td>1–2 hours</td>
+<td>3–8 min</td>
+<td><strong>~15× faster</strong></td>
+</tr>
+<tr>
+<td>Choose robustness checks</td>
+<td>30–60 min</td>
+<td>2–5 min</td>
+<td><strong>~15× faster</strong></td>
+</tr>
+<tr>
+<td>Correct method selection (DID/IV/RDD)</td>
+<td>~95%</td>
+<td>~90–95%</td>
+<td><strong>Comparable</strong></td>
+</tr>
+<tr>
+<td>Novelty assessment</td>
+<td>Varies widely</td>
+<td>30–60s</td>
+<td><strong>Consistent</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why FinAI is faster</strong>: <code>empirical_advisor.py</code> encodes ~42 econometric methods with
+decision trees for method selection, calibrated against JF/JFE/RFS standards.</p>
+<p><strong>Caveat</strong>: FinAI's method selection is appropriate for ~90% of standard empirical
+questions. Complex designs (bunching RDD, fuzzy IV with heterogeneous effects)
+still benefit from domain expert review.</p>
+<h3 id="33-paper-writing-latex-draft">3.3 Paper Writing (LaTeX Draft)</h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Manual (PhD student)</th>
+<th>FinAI</th>
+<th>Delta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First draft (8 sections)</td>
+<td>6–12 hours</td>
+<td>45–90 min</td>
+<td><strong>~8× faster</strong></td>
+</tr>
+<tr>
+<td>LaTeX formatting</td>
+<td>2–4 hours</td>
+<td>&lt;1 min</td>
+<td><strong>~100× faster</strong></td>
+</tr>
+<tr>
+<td>Reference formatting</td>
+<td>1–2 hours</td>
+<td>&lt;30s</td>
+<td><strong>~200× faster</strong></td>
+</tr>
+<tr>
+<td>Section consistency</td>
+<td>High (with advisor)</td>
+<td>Moderate</td>
+<td><strong>Needs review</strong></td>
+</tr>
+<tr>
+<td>Citation accuracy</td>
+<td>High</td>
+<td>Moderate</td>
+<td><strong>Needs verification</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why FinAI is faster</strong>: LaTeX templates are pre-built for 30 journals.
+LLM generates structured prose from research design. BibTeX entries are auto-fetched
+via CrossRef DOI resolution.</p>
+<p><strong>Critical</strong>: Every generated draft requires human review. LLM-generated citations,
+statistical claims, and methodological descriptions must be verified before submission.</p>
+<hr />
+<h2 id="4-data-quality-benchmarks">4. Data Quality Benchmarks</h2>
+<h3 id="41-mcp-data-source-accuracy">4.1 MCP Data Source Accuracy</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Type</th>
+<th>Latency</th>
+<th>Coverage</th>
+<th>Verified Against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user-financial</code> (akshare)</td>
+<td>China macro</td>
+<td>&lt;1s</td>
+<td>CPI, GDP, M2, PMI</td>
+<td>NBS official releases</td>
+</tr>
+<tr>
+<td><code>user-yfinance</code></td>
+<td>US equities</td>
+<td>&lt;2s</td>
+<td>OHLCV, financials</td>
+<td>Yahoo Finance</td>
+</tr>
+<tr>
+<td><code>user-openalex</code></td>
+<td>Academic papers</td>
+<td>&lt;3s</td>
+<td>200M+ papers</td>
+<td>CrossRef</td>
+</tr>
+<tr>
+<td><code>user-eastmoney-reports</code></td>
+<td>Research reports</td>
+<td>&lt;5s</td>
+<td>CN institutional</td>
+<td>East Money</td>
+</tr>
+<tr>
+<td><code>user-sec-edgar</code></td>
+<td>SEC filings</td>
+<td>&lt;3s</td>
+<td>Full 10-K/10-Q</td>
+<td>SEC.gov</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-mock-data-governance">4.2 Mock Data Governance</h3>
+<p>Five MCP servers return mock/hardcoded data by default. All are clearly labeled:</p>
+<table>
+<thead>
+<tr>
+<th>Server</th>
+<th>Default</th>
+<th>Flag</th>
+<th>Acceptable Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>user-nber_wp</code></td>
+<td><strong>Mock</strong></td>
+<td><code>MCP_MOCK_MODE=allow</code></td>
+<td>Demo only</td>
+</tr>
+<tr>
+<td><code>user-bea_data</code></td>
+<td><strong>Mock</strong></td>
+<td><code>MCP_MOCK_MODE=allow</code></td>
+<td>Demo only</td>
+</tr>
+<tr>
+<td><code>user-csmar</code></td>
+<td><strong>Mock</strong></td>
+<td><code>MCP_MOCK_MODE=allow</code></td>
+<td>Demo only</td>
+</tr>
+<tr>
+<td><code>user-wuhan_stats</code></td>
+<td>Public snapshot</td>
+<td>Default OK</td>
+<td>Research OK</td>
+</tr>
+<tr>
+<td><code>user-macro_datas</code></td>
+<td>Public snapshot</td>
+<td>Default OK</td>
+<td>Research OK</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Full list</strong>: See <code>docs/MOCK_DATA_POLICY.md</code></p>
+</blockquote>
+<hr />
+<h2 id="5-test-coverage-baseline">5. Test Coverage Baseline</h2>
+<p><strong>Date</strong>: 2026-07-08<br />
+<strong>Scope</strong>: <code>scripts/</code> (72,178 statements, 20,726 branches)<br />
+<strong>Test framework</strong>: pytest + pytest-cov 7.1.0 + pytest-xdist -n 2<br />
+<strong>Hardware</strong>: macOS Apple Silicon, Python 3.12<br />
+<strong>Total tests</strong>: 8,048 across 398 test files (was 8,038 / 397 before PR-12)<br />
+<strong>Threshold (CI gate)</strong>: 28% (<code>coverage report --fail-under=28</code>)</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th style="text-align: right;">Stmts</th>
+<th style="text-align: right;">Miss</th>
+<th style="text-align: right;">Branch</th>
+<th style="text-align: right;">Cover</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Overall</strong></td>
+<td style="text-align: right;">72,178</td>
+<td style="text-align: right;">46,240</td>
+<td style="text-align: right;">20,726</td>
+<td style="text-align: right;"><strong>32.2%</strong></td>
+<td>Passes 28% CI gate</td>
+</tr>
+<tr>
+<td><code>scripts/start_research.py</code></td>
+<td style="text-align: right;">158</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;"><strong>70.5%</strong></td>
+<td>Raised from 0% by PR-12; pipeline entry point now smoke-tested</td>
+</tr>
+<tr>
+<td><code>scripts/research_framework/</code></td>
+<td style="text-align: right;">~12K</td>
+<td style="text-align: right;">~3K</td>
+<td style="text-align: right;">~2K</td>
+<td style="text-align: right;"><strong>~80%</strong></td>
+<td>All 47 econometric methods individually tested</td>
+</tr>
+<tr>
+<td><code>scripts/core/</code></td>
+<td style="text-align: right;">~6K</td>
+<td style="text-align: right;">~2K</td>
+<td style="text-align: right;">~1.5K</td>
+<td style="text-align: right;"><strong>~70%</strong></td>
+<td>Agent orchestration, checkpoint, observability</td>
+</tr>
+<tr>
+<td><code>scripts/research_directions/</code></td>
+<td style="text-align: right;">~3K</td>
+<td style="text-align: right;">~3K</td>
+<td style="text-align: right;">~500</td>
+<td style="text-align: right;"><strong>~5%</strong></td>
+<td>Lightweight stubs, integration-tested via pipeline</td>
+</tr>
+<tr>
+<td><code>scripts/run_research.py</code></td>
+<td style="text-align: right;">224</td>
+<td style="text-align: right;">197</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;"><strong>10%</strong></td>
+<td>CLI wrapper, exercised via shell integration</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Run yourself</strong>:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">PYTHONPATH</span><span class="k">:-</span><span class="si">}</span><span class="s2">:."</span><span class="w"> </span>pytest<span class="w"> </span>tests/<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>-n<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--cov<span class="o">=</span>scripts<span class="w"> </span>--cov-branch<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>--cov-report<span class="o">=</span>term<span class="w"> </span>--cov-report<span class="o">=</span>html:htmlcov<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span>--maxfail<span class="o">=</span><span class="m">20</span><span class="w"> </span>-q<span class="w"> </span>--no-header<span class="w"> </span>-p<span class="w"> </span>no:cacheprovider
+</code></pre></div></p>
+<p>Open <code>htmlcov/index.html</code> for line-by-line coverage visualization. Full report
+also written to <code>.coverage-final.json</code> for programmatic consumption.</p>
+<hr />
+<h2 id="6-reproducibility-checklist">6. Reproducibility Checklist</h2>
+<p>Every benchmark above is reproducible. Run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Method accuracy benchmarks</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>python<span class="w"> </span>scripts/benchmark_econometrics.py
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Pipeline performance (no LLM keys needed for orchestration timing)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>python<span class="w"> </span>scripts/agent_pipeline.py<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"Carbon trading"</span><span class="w"> </span>--dry-run
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># Coverage / CI</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>pytest<span class="w"> </span>tests/test_benchmark_econometrics.py<span class="w"> </span>-v
+</code></pre></div>
+<hr />
+<h2 id="7-contributing-new-benchmarks">7. Contributing New Benchmarks</h2>
+<p>We welcome community benchmarks. To add a new benchmark:</p>
+<ol>
+<li>Add test data generation in <code>scripts/benchmark_econometrics.py</code></li>
+<li>Add assertion with tolerance threshold</li>
+<li>Document in this file with:</li>
+<li>Method name and reference</li>
+<li>Test data description</li>
+<li>MAD / PASS/FAIL result</li>
+<li>Date of benchmark</li>
+</ol>
+<p>All new benchmarks must pass CI: <code>pytest tests/test_benchmark_econometrics.py -v</code></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.sections", "toc.follow", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
