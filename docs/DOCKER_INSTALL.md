@@ -1,12 +1,12 @@
 # Docker Desktop 安装指南
 
-> 本指南帮助你在 macOS（及 Linux）上安装并配置 Docker Desktop，使其能够运行本项目的 `{{MCP_COUNT}}` 个 MCP 数据服务器容器（数字由 `scripts/count_mcp.py` 自动统计）。
+> 本指南帮助你在 macOS、Linux 与 Windows (WSL2) 上安装并配置 Docker Desktop，用于容器化隔离运行 FinAI Research Workflow 及 **43 个 MCP 数据服务器**（Model Context Protocol，日常桌面使用推荐直接通过 `finai setup-ide` 以原生 stdio 模式零容器运行）。
 
 ---
 
-## 一、为什么需要 Docker
+## 一、为什么需要 Docker（可选隔离部署）
 
-本项目包含 **`{{MCP_COUNT}}` 个 MCP 数据服务器**（MicroContext Protocol），每个服务器对应一种数据类型或 API：
+本项目包含 **43 个 MCP 数据服务器**（Model Context Protocol），每个服务器对应一种数据类型或研究工具：
 
 - **金融数据**: yfinance（美股）、tushare（A股）、eastmoney（研报）
 - **宏观数据**: fed-data、wb-data、imf-data、oecd-data

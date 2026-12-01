@@ -1,347 +1,141 @@
 ---
 description: MCP数据工具配置与使用指南
-description_en: MCP data tools configuration and usage guide — all 43 servers with tool examples
+description_en: MCP data tools configuration and usage guide — all 43 servers with Layer-0 local-first fail-closed routing
 alwaysApply: true
 ---
 
 # MCP工具配置与使用指南
 
+## 数据获取优先级铁律（Layer-0 Local Panel First & Fail-Closed）
+
+> **强制顺序（严禁颠倒！）**：
+> 1. **Layer 0 — 本地实证库与用户面板优先**：先通过 `EmpiricalCatalog` 检查 `FINAI_EMPIRICAL_DATA_ROOT` 与项目 `data/` 目录中的真实面板（CSMAR / Wind / CNRDS / 海关 / 专利明细），并通过 `ProxyLaunderingAuditor` 校验变量粒度，严禁跳过本地细粒度面板去抓取粗粒度代理变量。
+> 2. **Layer 1 — 本地已验证缓存**：复用 DuckDB / SQLite 溯源缓存。
+> 3. **Layer 2–5 — MCP 实时数据接口**：按需调用下方已启用且真实联网的 MCP 服务器。
+> 4. **Layer 6 — Fail-Closed 终止保护**：默认 `allow_synthetic=False` 且 `MCP_MOCK_MODE=disabled`。所有真实层均不可用时**立即显式报错并交由研究者决策**；模拟/演示数据仅在用户显式授权（`--allow-demo` / `MCP_MOCK_MODE=allow`）时用于教学演示，严禁进入论文回归或正文。
+
+---
+
 ## 快速导航
 
-| 你想要... | 使用这个工具 |
+| 你想要... | 推荐工具 / 数据源 |
 |---|---|
-| 搜学术论文（全文） | `user-openalex`、`user-arxiv`、`user-context7`、`user-semantic-scholar` |
-| 查A股行情/财务 | `user-tushare`（需Token）或 akshare（免费备选） |
-| 查A股财务（免费） | `user-yfinance`（中概股/港股ADR） |
-| 查宏观指标（GDP/CPI/M2） | `user-financial`（免费akshare+WorldBank） |
-| 查美国国债收益率/经济日历 | `user-eodhd`（需Key）或 `user-fed-data`（免费） |
-| 读研报、看新闻、找分析师 | `user-eastmoney-reports`（免费） |
-| 查外汇/大宗商品/航运 | `user-enhanced-finance`（免费） |
-| SEC年报/10-K/8-K | `user-sec-edgar`（免费） |
+| 企业微观面板（A股/专利/海关） | 先查 `FINAI_EMPIRICAL_DATA_ROOT` & `data/`；在线补充用 `user-tushare`（需 Token） |
+| 搜学术论文与引文网络 | `user-openalex`（4亿+，免费）、`user-arxiv`、`user-semantic-scholar`、`user-context7` |
+| 查中国宏观指标（GDP/CPI/M2） | `user-financial`（免费 akshare + World Bank）、`user-macro-stats` |
+| 查全球宏观指标 | `user-wb-data`、`user-imf-data`、`user-oecd-data`、`user-fed-data`（均免费） |
 | 美股行情/财务/期权/ETF | `user-yfinance`（免费） |
-| 网络搜索（中英文） | `user-brave-search`（需Key）或 WebSearch |
-| 中国省级/市级统计 | `user-province-stats`、`user-hubei-stats` |
-
-**核心原则：每个数据需求都有四层fallback，确保任何情况下都能获取数据。**
+| SEC 年报/10-K/10-Q/8-K | `user-sec-edgar`（免费公开） |
+| 读 A 股研报、新闻、分析师排行 | `user-eastmoney-reports`（免费） |
+| 查外汇/大宗商品/航运指数 | `user-enhanced-finance`（免费） |
+| 中国省级/地方统计 | `user-province-stats`、`user-hubei-stats` |
+| 网络与财经新闻搜索 | `user-brave-search`（需 Key）、`user-newsapi`（需 Key） |
 
 ---
 
 ## MCP服务概览（43个目录服务器）
 
-### 学术文献（5个）
+> **精确构成（5 + 4 + 3 + 10 + 18 + 3 = 43）**：28 个免 Key 免费 · 12 个需 API Key · 3 个 opt-in 法律风险源默认禁用。部分无机构 Key 或静态快照源默认受 `MCP_MOCK_MODE=disabled` 保护。
 
-| 服务 | 功能 | API Key |
-|---|---|---|
-| `user-openalex` | OpenAlex论文元数据（2亿+，免费） | 无需 |
-| `user-arxiv` | ArXiv论文搜索（免费） | 无需 |
-| `user-context7` | 论文全文索引（免费） | 无需 |
-| `user-semantic-scholar` | Semantic Scholar（需Key可选） | 免费层够用 |
-| `user-nber-wp` | NBER工作论文（免费） | 无需 |
+### 1. 学术文献（5个）
 
-### A股数据（4个）
-
-| 服务 | 功能 | API Key | 免费备选 |
+| 服务 | 功能 | API Key | 数据模式说明 |
 |---|---|---|---|
-| `user-tushare` | A股财务/行情/融资融券 | TUSHARE_TOKEN | akshare / baostock |
-| `user-eastmoney-reports` | 研报/新闻/概念/分析师 | 无需 | — |
-| `user-wind` | Wind数据 | 无Key（需Wind账号） | akshare |
-| `user-csmar` | CSMAR国泰安 | CSMAR_API_KEY（机构） | akshare |
+| `user-openalex` | OpenAlex 论文与引文图谱（4亿+） | 无需 | 实时公开 API（主力推荐） |
+| `user-arxiv` | ArXiv 预印本搜索与元数据 | 无需 | 实时公开 API |
+| `user-context7` | 论文与技术文档全文索引 | 无需 | 实时公开 API |
+| `user-semantic-scholar` | Semantic Scholar 学术检索 | 可选（提速） | 实时公开 API |
+| `user-nber-wp` | NBER 工作论文示例源 | 无需 | 静态演示源（默认 `MCP_MOCK_MODE=disabled` 拦截，检索真文请用 OpenAlex） |
 
-### 美股/全球市场（3个）
+### 2. A股与国内机构数据（4个）
+
+| 服务 | 功能 | API Key | 说明 |
+|---|---|---|---|
+| `user-tushare` | A股财务/日线/融资融券 | `TUSHARE_TOKEN` | 实时 Pro 接口 |
+| `user-eastmoney-reports` | 研报/个股新闻/板块/分析师 | 无需 | 实时公开接口（需安装 `akshare`） |
+| `user-wind` | Wind 金融终端适配 | 需机构授权 | 混合/受控源（无授权默认拦截模拟分支） |
+| `user-csmar` | CSMAR 国泰安演示适配 | 需机构数据 | 建议优先将下载好的真实 CSMAR 表放入 `data/` |
+
+### 3. 美股与全球金融市场（3个）
 
 | 服务 | 功能 | API Key |
 |---|---|---|
-| `user-yfinance` | 美股/港股行情/财务/期权/ETF | 无需 |
-| `user-sec-edgar` | SEC 10-K/10-Q/8-K公告 | 无需 |
-| `user-enhanced-finance` | 外汇/航运指数/白银/期货 | 无需 |
+| `user-yfinance` | 美股/港股行情、财务报表、期权链、ETF 持仓 | 无需（需安装 `yfinance`） |
+| `user-sec-edgar` | SEC EDGAR 10-K / 10-Q / 8-K 官方披露文件 | 无需 |
+| `user-enhanced-finance` | 外汇即期/历史、BDI 航运指数、大宗商品 | 无需 |
 
-### 宏观经济（10个）
+### 4. 宏观经济（10个）
 
-| 服务 | 功能 | API Key |
+| 服务 | 功能 | API Key | 说明 |
+|---|---|---|---|
+| `user-financial` | 中国与主要经济体宏观（GDP/CPI/M2/PMI） | 无需 | 实时公开接口 |
+| `user-fed-data` | 美联储 FRED / 利率与货币序列 | 无需（可选 `FRED_API_KEY`） | 实时公开接口 |
+| `user-wb-data` | 世界银行全球发展指标 | 无需 | 实时公开 API |
+| `user-imf-data` | IMF SDMX-JSON 宏观序列 | 无需 | 实时公开 API |
+| `user-oecd-data` | OECD 季度国民账户与经济指标 | 无需 | 实时公开 API |
+| `user-eodhd` | 美债收益率曲线与全球经济日历 | `EODHD_API_KEY` | Keyed API |
+| `user-macro-stats` | 宏观统计指标查询 | 无需 | 本地/公开统计 |
+| `user-bea-data` | 美国经济分析局快照 | `BEA_API_KEY`（可选） | 静态快照默认受 `MCP_MOCK_MODE` 保护 |
+| `user-macro-ceic` | CEIC 宏观适配 | 需授权 | 受控源 |
+| `user-macro-datas` | 宏观统计公报快照与指引 | 无需 | 静态快照受 `MCP_MOCK_MODE` 保护 |
+
+### 5. 专题数据库、区域统计与研究工具（18个）
+
+| 服务 | 功能 | API Key / 依赖说明 |
 |---|---|---|
-| `user-financial` | 中国宏观（GDP/CPI/M2/EPU，akshare+WorldBank） | 无需 |
-| `user-eodhd` | 国债收益率/经济日历 | EODHD_API_KEY |
-| `user-fed-data` | 美联储/FOMC数据 | 无需 |
-| `user-wb-data` | 世界银行宏观指标 | 无需 |
-| `user-imf-data` | IMF世界经济展望 | 无需 |
-| `user-oecd-data` | OECD经济数据 | 无需 |
-| `user-bea-data` | 美国经济分析局GDP | 无需 |
-| `user-macro-ceic` | CEIC中国宏观 | 无需 |
-| `user-macro-datas` | 宏观数据聚合 | 无需 |
-| `user-macro-stats` | 宏观统计 | 无需 |
+| `user-sipo` | 中国专利检索接口 | 需配置 `SIPO_API_KEY`（无 Key 默认 Fail-Closed） |
+| `user-chinese-customs` | 中国海关贸易接口 | 需配置海关 API Key（无 Key 默认 Fail-Closed） |
+| `user-cnrd` | CNRDS 研究数据接口 | 需配置 `CNRDS_API_KEY`（无 Key 默认 Fail-Closed） |
+| `user-third-party-esg` | 第三方 ESG 评级接口 | 需配置对应 API Key（无 Key 默认 Fail-Closed） |
+| `user-province-stats` | 中国分省年度统计面板 | 无需（本地核验数据集） |
+| `user-hubei-stats` | 湖北省统计数据 | 无需 |
+| `user-wuhan-stats` | 武汉市统计年鉴快照 | 静态年鉴快照（受 `MCP_MOCK_MODE` 保护） |
+| `user-eastmoney-fund` | 公募基金净值与持仓 | 无需（部分子工具受控） |
+| `user-eastmoney-bond` | 债券行情与收益率 | 无需（部分子工具受控） |
+| `user-eastmoney-option` | 期权行情数据 | 无需（部分子工具受控） |
+| `user-cryptocompare` | 加密货币历史与实时行情 | 无需（可选 Key 提额） |
+| `user-brave-search` | 中英文网页与政策搜索 | 需 `BRAVE_SEARCH_API_KEY` |
+| `user-newsapi` | 全球财经新闻检索 | 需 `NEWSAPI_API_KEY` |
+| `user-latex-mcp` | LaTeX 语法与排版检查 | 无需（本地工具） |
+| `user-pandas-mcp` | Pandas 数据清洗与描述统计 | 无需（本地工具） |
+| `user-filesystem-mcp` | 受控工作区文件读写 | 无需（本地工具） |
+| `user-playwright-mcp` | 浏览器自动化抓取 | 无需（需 `playwright`） |
+| `user-e2b-mcp` | E2B 云端安全代码沙箱 | 需 `E2B_API_KEY` |
 
-### 工具类（10个）
+### 6. 默认禁用的 Opt-In 合规风险源（3个）
 
-| 服务 | 功能 |
-|---|---|
-| `user-brave-search` | 网络搜索（中英文，需Key） | BRAVE_SEARCH_API_KEY |
-| `user-latex-mcp` | LaTeX排版检查 |
-| `user-pandas-mcp` | 数据处理（pandas） |
-| `user-playwright-mcp` | 浏览器自动化 |
-| `user-e2b-mcp` | 云端代码执行 |
-| `user-filesystem-mcp` | 文件系统操作 |
-| `user-province-stats` | 中国省级统计 |
-| `user-hubei-stats` | 湖北省统计 |
-| `user-wuhan-stats` | 武汉市统计 |
-| `user-cryptocompare` | 加密货币（BTC/ETH等） |
-| `user-newsapi` | 全球财经新闻（需Key） |
-| `user-eastmoney-fund` | 公募基金数据 |
-| `user-eastmoney-bond` | 债券数据 |
-| `user-eastmoney-option` | 期权数据 |
+- `user-cnki`、`user-wanfang`、`user-chinese-literature`：涉及版权与反爬合规风险，**所有 Profile 默认均不注册**（详见根目录 `LEGAL_CONSENT.md`）。
 
-### 美股数据（user-yfinance）
+---
 
+## 一键注册与常用调用示例
+
+```bash
+# 一键安全写入当前 IDE / CLI Agent（支持 36 款平台，自动备份 .bak）
+finai setup-ide --target cursor --profile academic --apply
+
+# 查看 43 个 MCP 目录状态
+python scripts/register_mcp_servers.py --list
 ```
-server: user-yfinance
-tool: get_yf_quote
-params: { "ticker": "AAPL" }
 
-server: user-yfinance
-tool: get_yf_historical
-params: { "ticker": "MSFT", "start_date": "2024-01-01", "end_date": "2024-12-31" }
+```text
+# OpenAlex 文献检索（4亿+ 学术成果，免 Key）
+server: user-openalex
+tool: get_openalex_works
+params: { "query": "carbon trading green innovation", "per_page": 25 }
 
-server: user-yfinance
-tool: get_yf_financials
-params: { "ticker": "GOOGL" }
-
-server: user-yfinance
-tool: get_yf_etf_holdings
-params: { "ticker": "SPY" }
-
-server: user-yfinance
-tool: get_yf_options
-params: { "ticker": "SPY" }
-```
-**无需API Key**，直接使用 Yahoo Finance。
-
-### SEC EDGAR（user-sec-edgar）
-
-```
-server: user-sec-edgar
-tool: get_sec_cik_by_ticker
-params: { "ticker": "AAPL" }
-
+# SEC EDGAR 官方年报检索（免 Key）
 server: user-sec-edgar
 tool: get_sec_10k
 params: { "cik": "0000320183", "year": 2024 }
 
-server: user-sec-edgar
-tool: get_sec_8k
-params: { "cik": "0000320183", "limit": 10 }
-```
-**无需API Key**，SEC数据完全免费公开。
-
-### OpenAlex（user-openalex）
-
-```
-server: user-openalex
-tool: get_openalex_works
-params: { "query": "carbon trading innovation policy", "per_page": 25 }
-
-server: user-openalex
-tool: get_openalex_authors
-params: { "author_id": "A123456789" }
-```
-**无需API Key**，2亿+学术成果。
-
-### Context7（user-context7）
-
-```
-server: user-context7
-tool: get_context7_by_arxiv
-params: { "arxiv_id": "2301.12345" }
-
-server: user-context7
-tool: get_context7_by_query
-params: { "query": "digital finance fintech", "max_results": 10 }
-
-server: user-context7
-tool: get_context7_by_doi
-params: { "doi": "10.1000/xyz123" }
-```
-**无需API Key**，论文全文获取。
-
-### CryptoCompare（user-cryptocompare）
-
-```
-server: user-cryptocompare
-tool: get_cc_price
-params: { "symbol": "BTC" }
-
-server: user-cryptocompare
-tool: get_cc_historical
-params: { "symbol": "ETH", "start_date": "2024-01-01", "end_date": "2024-12-31" }
-
-server: user-cryptocompare
-tool: get_cc_top_coins
-params: { "limit": 20 }
-```
-**无需API Key**，免费tier足够研究使用。
-
-### NewsAPI（user-newsapi）
-
-```
-server: user-newsapi
-tool: get_news_search
-params: { "query": "Federal Reserve interest rate", "language": "en" }
-
-server: user-newsapi
-tool: get_news_top_headlines
-params: { "category": "business", "country": "us" }
-```
-需要 `NEWSAPI_API_KEY`（免费注册：https://newsapi.org/register）
-
-## 宏观数据（MCP）
-
-### 1. 全球宏观指标（user-financial / World Bank API）
-
-```
-server: user-financial
+# 世界银行宏观序列（免 Key）
+server: user-wb-data
 tool: get_wb_indicator
-params: { "country_code": "USA", "indicator": "wb_gdp_usd" }
-```
+params: { "country_code": "CHN", "indicator": "NY.GDP.MKTP.CD" }
 
-覆盖：全球所有国家，指标包括GDP/CPI/人口/贸易/债务。
-**无需API Key**，直接调用 World Bank API。
-
-### 2. 中国宏观指标（user-financial / akshare）
-
-```
-server: user-financial
-tool: get_macro_china
-params: { "indicator": "cpi" }
-```
-
-可用指标：cpi, ppi, gdp, pmi, m2, fdi, retail, lpr, shibor, new_financial_credit
-**无需API Key**，akshare 本地缓存数据。
-
-### 3. 英国/日本/德国/澳大利亚/加拿大宏观（user-financial）
-
-```
-server: user-financial
-tool: get_macro_uk
-params: { "indicator": "cpi" }
-
-server: user-financial
-tool: get_macro_japan
-params: { "indicator": "unemployment_rate" }
-```
-
-**无需API Key**。
-
-### 4. 美国国债收益率曲线（user-eodhd）
-
-```
-server: user-eodhd
-tool: get_ust_yield_rates
-params: { "year": 2024 }
-```
-
-### 5. 经济日历（user-eodhd）
-
-```
-server: user-eodhd
-tool: get_economic_events
-params: { "country": "US", "limit": 200 }
-```
-
-## A股数据
-
-### 1. A股行情/财务/资金流（user-tushare）
-
-```
+# A 股日线与财务（需 TUSHARE_TOKEN）
 server: user-tushare
 tool: get_daily_quote
 params: { "ts_code": "000001.SZ", "start_date": "20240101", "end_date": "20241231" }
-
-server: user-tushare
-tool: get_financial_report
-params: { "ts_code": "000001.SZ", "report_type": "income" }
-
-server: user-tushare
-tool: get_margin_data
-params: { "data_type": "hsgt" }
-```
-
-需要 `TUSHARE_TOKEN` 环境变量（https://tushare.pro/register）
-
-## 研报与新闻（user-eastmoney-reports）
-
-```
-server: user-eastmoney-reports
-tool: get_research_report
-params: { "ts_code": "000001.SZ", "max_results": 20 }
-
-server: user-eastmoney-reports
-tool: get_board_concept
-params: { "data_type": "spot" }
-
-server: user-eastmoney-reports
-tool: get_board_industry
-params: { "industry_code": "884856" }
-
-server: user-eastmoney-reports
-tool: get_stock_news
-params: { "ts_code": "000001.SZ", "limit": 20 }
-
-server: user-eastmoney-reports
-tool: get_analyst_rank
-params: { "year": 2024 }
-```
-
-## 外汇/大宗商品/航运（user-enhanced-finance）
-
-```
-server: user-enhanced-finance
-tool: get_forex_spot
-params: {}
-
-server: user-enhanced-finance
-tool: get_forex_hist
-params: { "currency_pair": "USD/CNY", "start_date": "20240101", "end_date": "20241231" }
-
-server: user-enhanced-finance
-tool: get_shipping_index
-params: { "index_name": "bdi" }
-
-server: user-enhanced-finance
-tool: get_commodity_price
-params: { "commodity": "silver" }
-```
-
-## 文献检索
-
-### 1. 网络搜索
-
-```
-server: user-brave-search
-tool: brave_web_search
-params: { "query": "碳排放权交易 绿色创新 DID 双重差分" }
-```
-
-### 2. 学术论文
-
-```
-server: user-arxiv
-tool: semantic_search
-params: { "query": "carbon trading innovation policy effect" }
-```
-
-
-
-## 数据获取优先级
-
-1. **优先使用MCP** → 实时数据，无需手动下载
-2. **外部数据文件** → 放入 `data/` 目录
-3. **模拟数据** → 仅用于演示，需用户确认
-
-## 数据目录结构
-
-```
-论文-研报工作流/
-├── data/ # 外部数据输入目录
-├── papers/ # 论文输出目录
-├── scripts/ # 分析脚本
-│ └── research_framework/ # 通用研究框架
-└── mcp_servers/ # 自定义MCP服务器
 ```

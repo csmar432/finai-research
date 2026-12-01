@@ -9,7 +9,55 @@ tags: [paper, review, adversarial, quality]
 
 # fin-review-loop
 
-经济金融论文的对抗性review循环。对草稿进行多轮严格评审，检查实证严谨性、方法正确性、理论贡献和写作质量，给出可操作的修改建议。（AI review 不能替代同行评审，草稿必须经研究者核实后投稿。）
+经济金融论文的顶刊级对抗性评审与 R&R 闭环工作流。融合 `econ-review` 顶级经济学匿名审稿方法论与 FinAI v0.5 可执行证伪攻击引擎（`AdversarialRefereeAgent`）及回复信工作台（`RRWorkbench`）。（AI review 不能替代同行评审，草稿必须经研究者核实后投稿。）
+
+## econ-review 顶刊审稿核心纪律（强制执行）
+
+1. **先重构后批判（Reconstruct Before Critique）**：先准确重构论文的经济学对象、核心主张、识别假设与证据链，再按实际研究设计激活审计维度，禁止套用机械清单。
+2. **六大核心审计维度**：
+   - **Identification（识别策略）**：平行趋势/交错 DID 负权重、IV 排他性与弱工具变量、RDD 操纵与带宽、bad-control/collider、同期混淆政策。
+   - **Inference（统计推断）**：聚类层级匹配、小聚类野靴带（Wild Cluster Bootstrap）或随机化推断、多重假设检验（Romano-Wolf / FDR）、样本选择与损耗。
+   - **Economic Magnitude（经济显著性）**：除 $p$ 值外必须核查处理前均值占比、1-SD 影响、福利/MDE 与基准可比性。
+   - **External Validity（外部有效性）**：样本边界、局部估计量（LATE/ATT）外推限制与结论边界校准。
+   - **Mechanism（机制严谨性）**：严禁将处理后中介变量作为控制变量放入主回归；核查江艇两步法 $T \to M$、基期调节与竞争性解释排除。
+   - **Replication（复现与数据透明）**：数据源溯源、样本筛选流、变量定义、随机种子与 AEA Data Editor 复现包完备度。
+3. **证据锚定问题台账（Evidence-Grounded Findings Ledger）与零未核验主张（Zero Unverified Claims）**：
+   - 每条发现必须落库为结构化 `ReviewFinding`：`finding_id`、`severity`（`fatal` / `major` / `minor`）、`category`、`anchor`（精确到章节/公式/表列/图号/代码行）、`evidence_type`、`evidence`、`verification_status`（`verified` / `supported` / `partially_supported` / `in_conflict` / `inconclusive_from_text` / `bounded`）、`recommended_fix` 与 `resolved_when`。
+   - 严禁编造原文引文、表格数字、DOI 或心算数值差异；无法核验时必须如实标注 `inconclusive_from_text` 或 `bounded`。
+4. **审稿意见与文字编辑严格分离（Referee Report vs Editing Comments）**：
+   - 实质性科学问题（识别、推断、经济幅度、机制、外部有效性、复现）归入 **Referee Report**；语法、符号一致性、排版与风格微调归入独立的 **Editing Comments**，禁止混排。
+5. **分级修改行动计划（Prioritized Fix Plan）**：
+   - 按 `P0 (fatal)` → `P1 (major)` → `P2 (minor & editing)` 严格排序，每条附可观测闭环验收条件。
+
+## v0.5 可执行证伪攻击 + R&R 工作台
+
+```python
+from scripts.core.llm_reviewer import (
+    LLMReviewer,
+    ReviewFinding,
+    build_prioritized_fix_plan,
+    render_referee_report_markdown,
+)
+from scripts.core.adversarial_referee import AdversarialRefereeAgent
+from scripts.core.rr_workbench import (
+    attach_adversarial_results,
+    parse_llm_reviewer_json,
+    write_rr_bundle,
+)
+
+# 1. 顶刊匿名审稿（AER / QJE / JFE / 经济研究）+ 结构化 Findings Ledger 与 Markdown 审稿报告
+reviewer = LLMReviewer(enable_cache=False)
+review = reviewer.review(paper_content=draft_text, venue="AER")  # 或 "经济研究"
+report_md = render_referee_report_markdown(review, venue="AER")
+
+# 2. AdversarialReferee: 运行 8 项可执行计量证伪攻击（而非纸上谈兵）
+adv_report = AdversarialRefereeAgent().run(df=panel_df, package=empirical_pkg)
+
+# 3. RRWorkbench: 解析审稿意见、挂载可执行证伪结果、导出点对点 R&R 回复信（Markdown + LaTeX）
+comments = parse_llm_reviewer_json(review.to_dict())
+comments = attach_adversarial_results(comments, adv_report)
+write_rr_bundle(comments, output_dir="output/fin-review/rr_round_1/")
+```
 
 ## 触发条件
 
@@ -25,8 +73,9 @@ tags: [paper, review, adversarial, quality]
 | 文献覆盖 (Literature Coverage) | 15% | >= 5.0 |
 | 写作清晰 (Writing Clarity) | 15% | >= 5.0 |
 | 学术影响 (Academic Impact) | 10% | >= 5.0 |
+
 > 其中"写作清晰"维度必须包含 AI 味检测：全文不得出现 AI 典型句式
-> （详见 docs/writing-guide/ANTI_AI_WRITING_GUIDE.md），
+> （详见 `docs/writing-guide/ANTI_AI_WRITING_GUIDE.md`），
 > 结论段必须包含底气要素（具体数字/经济规模/机制描述/对比发现之一）。
 
 ## 评审难度级别

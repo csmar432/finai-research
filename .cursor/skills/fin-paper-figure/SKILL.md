@@ -1,6 +1,6 @@
 ---
 name: fin-paper-figure
-description: Generate publication-grade academic figures (>=300 DPI) for economics and finance papers using pub_styles.py (AER / 经济研究 / grayscale-safe), 7 core empirical_figures.py generators, and Empirical Lab Studio v2 (`finai lab`).
+description: Generate publication-grade academic figures (>=300 DPI) for economics and finance papers using pub_styles.py (AER / 经济研究 / grayscale-safe), 7 core empirical_figures.py generators, and Empirical Lab Studio v2.5 (`finai lab`).
 trigger: "生成图|图表|figure|可视化|绘制|plot|图表生成|学术图表"
 version: 2.0
 dependencies:
@@ -21,7 +21,7 @@ tags:
 
 # fin-paper-figure
 
-> Generate publication-grade academic figures (>=300 DPI) for economics and finance papers using `pub_styles.py` (`aer` / `jingji_yanjiu` / grayscale-safe), the 7 core `empirical_figures.py` generators, and `Empirical Lab Studio v2` (`finai lab`).
+> Generate publication-grade academic figures (>=300 DPI) for economics and finance papers using `pub_styles.py` (`aer` / `jingji_yanjiu` / grayscale-safe), the 7 core `empirical_figures.py` generators, and `Empirical Lab Studio v2.5` (`finai lab`).
 
 ## v0.4/v0.5 顶刊可视化标准引擎（推荐首选）
 
@@ -35,8 +35,8 @@ tags:
    - `plot_heterogeneity_forest_pub`（异质性分组森林图 + 95%/90% 置信区间）
    - `plot_grouped_event_study`（分队列/分组事件研究对比图）
    - `plot_spec_curve`（Specification Curve 多规格敏感性曲线图）
-3. **交互式实证探索台 (`Empirical Lab Studio v2`)**:
-   - 运行 `finai lab` 启动 `Empirical Lab Studio v2`，在浏览器中交互式核验事件研究窗口、安慰剂分布、稳健性规格曲线与 `NumericLedger` 绑定数值，再一键导出 300+ DPI PDF/PNG 顶刊图。
+3. **交互式实证探索台 (`Empirical Lab Studio v2.5`)**:
+   - 运行 `finai lab` 启动 `Empirical Lab Studio v2.5`，在浏览器中交互式核验事件研究窗口、安慰剂分布、稳健性规格曲线与 `NumericLedger` 绑定数值，再一键导出 300+ DPI PDF/PNG 顶刊图。
 
 ```python
 from scripts.research_framework.pub_styles import get_journal_preset, journal_style_context
@@ -868,6 +868,47 @@ class ProvenanceTracker:
         self._save()
         print(f"  Provenance recorded: {entity}")
 ```
+
+## Step 5b: 图表注释规范（强制）
+
+所有生成的图表 caption 必须包含以下要素，否则不得输出：
+
+**不合格（禁止）**：
+```python
+fig.suptitle("TR 和 ESP 的趋势变化")  # ❌ 仅描述"展示什么"
+ax.set_title("图1 平行趋势检验")       # ❌ 无解读
+```
+
+**合格（必须）**：
+```python
+# 平行趋势图的 caption
+caption = (
+    "图1 平行趋势检验。纵轴为事件研究法估计的ATT系数，横轴为相对政策实施年份（0为政策实施时点）。"
+    "政策前（t-5至t-1）处理组与对照组系数均不显著异于零且置信区间包含0，支持平行趋势假设；"
+    "政策后（t+1至t+3）处理组系数持续为正且逐步上升（ATT从0.58上升至1.25），"
+    "表明LCCP政策显著促进了试点城市TR提升。"
+)
+```
+
+**Caption 必须包含**（三者缺一不可）：
+1. **图表读法**：坐标轴含义、参考线意义
+2. **核心发现**：政策前平行/政策后上升等关键结论
+3. **具体数字**：ATT 值、置信区间、倍数等
+
+**代码示例**：
+```python
+def _save_with_provenance_caption(fig, ax, filename, title, key_finding, numbers):
+    """保存图表时自动生成合格 caption。"""
+    # 自动组合 caption
+    caption = f"{title}。{key_finding}。{numbers}"
+    ax.set_title(caption, fontsize=config.title_fontsize, fontweight='bold', pad=10)
+    fig.savefig(...)
+```
+
+**自动化检测**：
+生成图表后，用 `scripts/paper_language_checker.py` 检测 caption 中的数字和解读关键词。
+
+---
 
 ## Step 6: Generate All Figures from FIGURE_PLAN.md
 

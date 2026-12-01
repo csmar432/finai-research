@@ -1,21 +1,24 @@
 # Agent Orchestration Architecture
 
 > Created: 2026-05-28
-> Last Updated: 2026-08-08 (dual-track writing vs empirical clarified)
+> Last Updated: 2026-12-01 (v0.6+ unified `finai` CLI, 6-method Causal Router, Studio v2.5, `\empval{}` & Red-Team Referee integrated)
 > Status: Active
 
-This document describes the two distinct orchestrator systems in the codebase and their architectural boundaries.
+This document describes the dual-track empirical & writing architecture, the v0.4–v0.6 trustworthy research engines, and the two orchestrator systems in the codebase.
 
-## 0. Writing vs Empirical dual-track (read this first)
+## 0. Writing vs Empirical dual-track & Unified `finai` CLI (read this first)
 
-FinAI is **two cooperating tracks**, not one fused DAG. Writing does not call modern DID; empirics do not write the paper.
+FinAI is **two cooperating tracks** connected by a machine-verified contract (`empirical_package.json` + `numeric_ledger.json`), not one fused black-box prompt. Writing does not estimate regressions; empirics do not hallucinate prose.
 
-| Track | Entry | What it does | What it does **not** do |
+| Track / Layer | Unified CLI / Entry | What it does | What it does **not** do |
 |-------|-------|--------------|-------------------------|
-| **Writing** | `start_research.py` → `agent_pipeline.py` (`agent_host_entry.py` for batch) | outline → literature → plotting → writing → refinement (+ `--novelty-check`) | DID/IV/RDD estimation |
-| **Empirical (demo)** | `research_framework/pipeline.py --mode full\|design\|review` | Demo TWFE smoke; template `REFINED_DESIGN.md` | Staggered DID / CS / production panels |
-| **Empirical (real)** | `python -m scripts.research_framework.enhanced_pipeline` or `import modern_did` | Modern DID / robustness / latex gates | Paper prose / HITL writing stages |
-| **Data** | `universal_data_fetcher.py` + MCP | Fetch / cache panels | Run regressions or drafts |
+| **Environment & 36 Harnesses** | `finai doctor` · `finai setup-ide` (`ide_harness_setup.py`) | Diagnose keys/deps; non-destructively merge MCP/rules/skills across 36 IDEs, extensions, CLI agents & desktop hosts | Run regressions or drafts |
+| **Data & Policy Governance** | `EmpiricalCatalog` · `ProxyLaunderingAuditor` · `PolicyGrounder` · `universal_data_fetcher.py` | Layer-0 local panel discovery, anti-proxy-laundering checks, concurrent policy overlap grounding, 43 stdio MCP fallback (Fail-Closed) | Silently substitute mock or macro-for-firm proxies |
+| **Empirical (production)** | `finai lab` / `python -m scripts.research_framework.enhanced_pipeline` | `CausalMethodRouter` (DID / IV / RDD / SDID / Event Study / GMM across **63** econometric modules), `CausalDAGAuditor` (`d-separation`), `DSLEstimator`/`PPIRegressor` debiasing, gold tables, 19 robustness checks, **Empirical Lab Studio v2.5** (`empirical_explorer.html`), `empirical_package.json` + `numeric_ledger.json` | Paper prose / HITL writing stages |
+| **Write-Gate Audit** | `finai audit <empirical_package.json>` (`empirical_package.py`) | Verify main effect significance, control jobs, two-family $T \to M$ channels, inference floor & clean event-study figure before causal claims | Modify underlying panel estimates |
+| **Writing** | `finai draft` / `start_research.py` → `agent_pipeline.py` (`agent_host_entry.py` for batch) | `StructuredNoveltyEngine` 5-Tuple positioning (`finai novelty`) → outline → literature → plotting (`pub_styles.py` + 7 `empirical_figures.py`) → `\empval{}` `NumericLedger`-bound writing → 3-layer `ClaimCitationAuditor` across **30** journal templates | DID/IV/RDD estimation |
+| **Executable Review & R&R** | `finai review --adversarial` (`llm_reviewer.py` + `adversarial_referee.py` + `rr_workbench.py` + `replication_package.py`) | `econ-review` Findings Ledger & P0/P1/P2 Fix Plan + 8 executable empirical falsification attacks + point-by-point R&R response bundle + AEA Data Editor replication README | Replace human researcher sign-off |
+| **Empirical (legacy scaffold)** | `research_framework/pipeline.py --mode full\|design\|review` | Lightweight TWFE smoke & `REFINED_DESIGN.md` scaffold | Staggered DID / CS / production empirical packages |
 
 Hand-off: finish empirics → feed tables/figures into writing (`report_generator` / `agent_pipeline`). Do not treat `pipeline.py` as “the research entry.”
 

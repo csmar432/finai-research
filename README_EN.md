@@ -9,7 +9,7 @@
 # FinAI Research Workflow
 
 **The Trustworthy AI Research OS for Empirical Economics & Finance**
-*From governed data panels, a 6-method causal engine, and Offline Empirical Lab Studio v2 — to `\empval{}` zero-drift drafting, executable red-team refereeing, and AEA replication packages.*
+*From governed data panels, a 6-method causal engine, and Offline Empirical Lab Studio v2.5 — to `\empval{}` zero-drift drafting, executable red-team refereeing, and AEA replication packages.*
 
 [简体中文](README.md) | **English**
 
@@ -47,7 +47,7 @@ Generic LLM paper wrappers hallucinate coefficients, hijack DOIs, collapse ident
 | **Causal Identification** | Generic prose or naive two-way fixed effects OLS | ✅ **6-Method Causal Router + d-separation DAG**: routes staggered DID, IV/2SLS, RDD, Synthetic Control/SDID, Event Study & Panel GMM with backdoor/collider checks |
 | **Adversarial Review** | Shallow text-only critique with no empirical falsification | ✅ **Executable Adversarial Referee #2**: runs live placebo tests, HonestDiD sensitivity, wild cluster bootstrap, and alternative specs to stress-test claims |
 | **LLM Variable Debiasing** | Plugging raw LLM scores into regressions introduces measurement bias | ✅ **DSL / PPI++ Statistical Debiasing**: Design-based Supervised Learning & Prediction-Powered Inference for unbiased estimation with AI-coded variables |
-| **Empirical Exploration** | Scattered one-off scripts and non-publication plots | ✅ **Offline Empirical Lab Studio v2**: local interactive workbench for regression tables, event-study figures, robustness matrices & AEA replication export |
+| **Empirical Exploration** | Scattered one-off scripts and non-publication plots | ✅ **Offline Empirical Lab Studio v2.5**: Light/Dark interactive workbench for regression tables, event-study figures, robustness matrices & AEA replication export |
 
 ---
 
@@ -58,7 +58,7 @@ FinAI separates the **Empirical Track** and **Writing Track** via a machine-audi
 ```mermaid
 flowchart LR
     A["1. Data Catalog & Policy Grounder\nLocal Panels First · 43 MCP · Fail-Closed"] --> B["2. finai lab 6-Method Causal Engine\nDID · IV · RDD · SDID · Event Study · GMM\n+ d-separation DAG & DSL/PPI++ Debiasing"]
-    B --> C["3. Publication Viz & Studio v2\nOffline Lab Workbench · 300+ DPI Plots\nGOLD_TABLES.md + empirical_package.json"]
+    B --> C["3. Publication Viz & Studio v2.5\nOffline Lab Workbench · 300+ DPI Plots\nGOLD_TABLES.md + empirical_package.json"]
     C --> D["4. \empval{} Zero-Drift Drafting\n30 Top-Journal LaTeX Templates\n3-Layer Anti-DOI-Hijacking Auditor"]
     D --> E["5. Executable Red-Team Referee\nAdversarial Referee #2\nPlacebo · HonestDiD · Wild Bootstrap"]
     E -- "Identification / Robustness Failure" --> B
@@ -107,10 +107,10 @@ finai setup-ide --target all --profile academic --apply
 finai doctor   # Verify environment, API keys, and local data root
 ```
 
-### Step 3: Launch Empirical Lab Studio v2 or the Paper Pipeline
+### Step 3: Launch Empirical Lab Studio v2.5 or the Paper Pipeline
 
 ```bash
-# Empirical track: run the 6-method causal engine + Offline Empirical Lab Studio v2
+# Empirical track: run the 6-method causal engine + Offline Empirical Lab Studio v2.5
 finai lab --panel data/firm_panel.csv --topic "Carbon trading and corporate green innovation"
 
 # Zero-data smoke test (explicit --allow-demo opt-in; never pollutes real projects)
@@ -130,9 +130,9 @@ FinAI integrates out-of-the-box with **36 AI IDEs, VSCode extensions, CLI agents
 | Category | Supported Platforms (36) | Integration / Target Alias |
 |---|---|---|
 | **AI-Native IDEs (12)** | **Cursor** · **Windsurf / Workbench (`wb`)** · **Antigravity (`agy`)** · **Trae** · **Kiro** · **Qoder** · **Zed** · **JetBrains AI / Junie** · **MarsCode** · **CodeBuddy** · **PearAI** · **Void** | `finai setup-ide --target cursor\|wb\|agy\|... --apply` |
-| **VSCode Extensions (9)** | **GitHub Copilot** · **Cline** · **Roo Code** · **Kilo Code** · **Continue** · **Augment Code** · **Amazon Q Developer** · **Tongyi Lingma** · **Baidu Comate** | MCP JSON + `.github/copilot-instructions.md` / rules |
-| **CLI Agents (9)** | **Claude Code (`cc`)** · **OpenAI Codex (`codex`)** · **Gemini CLI** · **OpenCode** · **Aider** · **Goose** · **Amp** · **Droid** · **OpenHands** | `CLAUDE.md` / `AGENTS.md` + `.mcp.json` / `.codex/config.toml` |
-| **Desktop MCP Hosts (4)** | **Claude Desktop** · **Cherry Studio** · **LM Studio** · **5ire / Chatwise** | Standard MCP JSON export & safe-merge |
+| **VSCode Extensions (10)** | **GitHub Copilot** · **Cline** · **Roo Code** · **Kilo Code** · **Continue** · **Augment Code** · **Amazon Q Developer** · **Tongyi Lingma** · **Baidu Comate** · **Sourcegraph Cody** | MCP JSON + `.github/copilot-instructions.md` / rules |
+| **CLI Agents (10)** | **Claude Code (`cc`)** · **OpenAI Codex (`codex`)** · **Gemini CLI** · **OpenCode** · **Aider** · **Goose** · **Amp** · **Droid** · **OpenHands** · **Sweep / Devin CLI** | `CLAUDE.md` / `AGENTS.md` + `.mcp.json` / `.codex/config.toml` |
+| **Desktop MCP Hosts (4)** | **Claude Desktop** · **Cherry Studio** · **LM Studio** · **Jan / ChatWise** | Standard MCP JSON export & safe-merge |
 
 ```bash
 finai setup-ide --target cc --profile academic --apply           # Claude Code
@@ -190,8 +190,8 @@ Choose a profile matching your hardware and data access (`python scripts/registe
 
 **Highlights**:
 - **Equities & Filings**: `user-yfinance` (free), `user-sec-edgar` (10-K/10-Q/8-K, free), `user-tushare` (key), `user-eastmoney-reports` (free)
-- **Global Macro**: `user-fed-data`, `user-wb-data`, `user-imf-data`, `user-oecd-data`, `user-bea-data`, `user-financial` (all free)
-- **Academic Literature**: `user-openalex` (400M+ papers & citation graph), `user-arxiv`, `user-nber-wp`, `user-context7`, `user-semantic-scholar`
+- **Global Macro**: `user-fed-data`, `user-wb-data`, `user-imf-data`, `user-oecd-data`, `user-province-stats`, `user-financial` (all free)
+- **Academic Literature**: `user-openalex` (400M+ papers & citation graph), `user-arxiv`, `user-semantic-scholar`, `user-context7`
 
 See [docs/tutorials/04-mcp-marketplace.md](docs/tutorials/04-mcp-marketplace.md) and [docs/MCP_SERVER_TIERING.md](docs/MCP_SERVER_TIERING.md) for the full catalog.
 
@@ -203,8 +203,8 @@ See [docs/tutorials/04-mcp-marketplace.md](docs/tutorials/04-mcp-marketplace.md)
 ```text
 Stage 0  Health Check       → finai doctor / scripts/health_check.py
 Stage 1  Idea Generation    → fin-idea-discovery · fin-generate-idea (8–12 falsifiable ideas)
-Stage 2  Literature Review  → fin-lit-review (OpenAlex / ArXiv / NBER / Semantic Scholar)
-Stage 3  Novelty Check      → fin-novelty-check (NoveltyGate vs recent literature)
+Stage 2  Literature Review  → fin-lit-review (OpenAlex / ArXiv / Semantic Scholar)
+Stage 3  Novelty Check      → fin-novelty-check (5-Tuple structured novelty positioning)
 Stage 4  Empirical Design   → fin-experiment-design (DID / IV / RDD / SDID + DAG checks)
 Stage 5  Data Acquisition   → fin-data-acquisition (local panel → cache → 43 MCP, fail-closed)
 Stage 6  Empirical Lab      → finai lab / enhanced_pipeline (gold tables + T→M channels + robustness)
@@ -213,7 +213,7 @@ Stage 7  Paper Drafting     → fin-paper-plan · fin-paper-draft · fin-paper-f
 Stage 8  Red-Team Review    → fin-review-loop · fin-submit-check (executable referee + submission checks)
 ```
 
-Additional skills: `fin-full-pipeline` · `fin-paper-writing` · `fin-brief-generator` · `fin-ref-paper` · `fin-viz-launch`.
+Additional skills: `fin-full-pipeline` · `fin-paper-writing` · `fin-brief-generator` · `fin-ref-paper` · `fin-viz-launch` · `fin-arch-diagram`.
 
 </details>
 

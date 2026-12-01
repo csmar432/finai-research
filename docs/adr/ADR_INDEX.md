@@ -1,18 +1,19 @@
 # ADR 同步状态
 
 > 本文件记录所有 ADR（架构决策记录）的当前实现状态。
-> 上次同步：2026-06-09
+> 上次同步：2026-12-01 (`v0.6.0+`)
 
 ---
 
-## ADR-001: 七层数据 Fallback 策略
+## ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略
 
-**状态**: ✅ **已实现**
+**状态**: ✅ **已实现（v0.6+ 升级为 Layer-0 本地面板最高优先 + Fail-Closed 零静默 Mock）**
 
 | 项目 | 状态 | 对应模块 |
 |------|------|---------|
+| Layer 0: 本地实证库优先 + 反代理洗白 | ✅ | `scripts/core/empirical_catalog.py` → `EmpiricalCatalog` + `ProxyLaunderingAuditor` |
 | 7层 Fallback 链 | ✅ | `scripts/research_framework/data_fetcher.py` → `CachedDataFetcher.fetch_with_fallback()` |
-| 层级1: MCP Primary | ✅ | 41个 MCP 服务器 |
+| 层级1: MCP Primary | ✅ | 43 个 MCP 服务器（28 免 Key + 12 需 Key + 3 opt-in 默认禁用） |
 | 层级2: MCP Secondary (akshare) | ✅ | `user-financial` 等 |
 | 层级3: CSMAR | ✅ | `user-csmar` |
 | 层级4: Wind | ✅ | `user-wind` |
@@ -93,9 +94,9 @@
 | 工具注册表 | ✅ | `scripts/core/mcp_tool_market.py` → `ToolRegistry` |
 | 动态注册 | ✅ | `ToolRegistry.register()` |
 | 工具选择器 | ✅ | `scripts/core/tool_selector.py` |
-| Schema 验证 | ✅ | `scripts/mcp_schema_check.py` (v0.1.0) |
-| 41个 MCP 服务器 | ✅ | `mcp_servers/` |
-| 216个工具 inputSchema.description | ✅ | 全部补全 (v0.1.0) |
+| Schema 验证 | ✅ | `scripts/mcp_schema_check.py` |
+| 43 个 MCP 服务器 | ✅ | `mcp_servers/`（支持 `finai setup-ide` 一键导入 36 款宿主） |
+| 216+ 个工具 inputSchema.description | ✅ | 全部补全 |
 | 工具 Capabilities | ✅ | `mcp_servers/*/tools/*.json` |
 
 ---

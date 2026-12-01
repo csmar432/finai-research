@@ -35,7 +35,31 @@ from scripts.core.llm_reviewer import (
 )
 
 CURSOR_SKILLS_DIR = ROOT / ".cursor" / "skills"
+AGENTS_SKILLS_DIR = ROOT / ".agents" / "skills"
+KNOWLEDGE_SKILLS_DIR = ROOT / "knowledge" / "skills"
 CLAUDE_SKILLS_DIR = ROOT / ".claude" / "skills"
+GITHUB_SKILLS_DIR = ROOT / ".github" / "skills"
+
+EXPECTED_ALL_18_SKILLS: set[str] = {
+    "fin-arch-diagram",
+    "fin-brief-generator",
+    "fin-data-acquisition",
+    "fin-experiment-design",
+    "fin-full-pipeline",
+    "fin-generate-idea",
+    "fin-idea-discovery",
+    "fin-lit-review",
+    "fin-novelty-check",
+    "fin-paper-convert",
+    "fin-paper-draft",
+    "fin-paper-figure",
+    "fin-paper-plan",
+    "fin-paper-writing",
+    "fin-ref-paper",
+    "fin-review-loop",
+    "fin-submit-check",
+    "fin-viz-launch",
+}
 
 CORE_SKILL_EXPECTATIONS: dict[str, list[str]] = {
     "fin-novelty-check": [
@@ -149,11 +173,67 @@ class TestCoreResearchSkillsUpgrade:
             p.name for p in CURSOR_SKILLS_DIR.iterdir()
             if p.is_dir() and (p / "SKILL.md").is_file()
         }
+        agents_names = {
+            p.name for p in AGENTS_SKILLS_DIR.iterdir()
+            if p.is_dir() and (p / "SKILL.md").is_file()
+        }
+        know_names = {
+            p.stem for p in KNOWLEDGE_SKILLS_DIR.glob("*.md")
+            if p.name != "README.md"
+        }
         claude_names = {
             p.stem for p in CLAUDE_SKILLS_DIR.glob("*.md")
             if p.name != "README.md"
         }
-        assert cursor_names == claude_names
+        github_names = {
+            p.stem for p in GITHUB_SKILLS_DIR.glob("*.md")
+            if p.name != "README.md"
+        }
+        assert len(EXPECTED_ALL_18_SKILLS) == 18
+        assert cursor_names == EXPECTED_ALL_18_SKILLS
+        assert agents_names == EXPECTED_ALL_18_SKILLS
+        assert know_names == EXPECTED_ALL_18_SKILLS
+        assert claude_names == EXPECTED_ALL_18_SKILLS
+        assert github_names == EXPECTED_ALL_18_SKILLS
+
+    @pytest.mark.parametrize("skill_name", sorted(EXPECTED_ALL_18_SKILLS))
+    def test_all_18_skills_valid_frontmatter_and_5way_parity(
+        self, skill_name: str
+    ) -> None:
+        cursor_file = CURSOR_SKILLS_DIR / skill_name / "SKILL.md"
+        agents_file = AGENTS_SKILLS_DIR / skill_name / "SKILL.md"
+        know_file = KNOWLEDGE_SKILLS_DIR / f"{skill_name}.md"
+        claude_file = CLAUDE_SKILLS_DIR / f"{skill_name}.md"
+        github_file = GITHUB_SKILLS_DIR / f"{skill_name}.md"
+
+        assert cursor_file.is_file() and agents_file.is_file()
+        assert know_file.is_file() and claude_file.is_file() and github_file.is_file()
+
+        cursor_bytes = cursor_file.read_bytes()
+        assert cursor_bytes == agents_file.read_bytes(), (
+            f"Operational SKILL.md drift for {skill_name} between .cursor/skills and .agents/skills"
+        )
+        know_bytes = know_file.read_bytes()
+        assert know_bytes == claude_file.read_bytes() == github_file.read_bytes(), (
+            f"Flat .md drift for {skill_name} across knowledge/skills, .claude/skills, .github/skills"
+        )
+
+        fm = _parse_yaml_frontmatter(cursor_bytes.decode("utf-8"))
+        assert fm.get("name") == skill_name, f"Missing or mismatched frontmatter name in {cursor_file}"
+        assert isinstance(fm.get("description"), str) and len(fm["description"].strip()) >= 10
+
+    def test_sync_skills_check_flag_reports_zero_drift(self) -> None:
+        import subprocess
+
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "sync_skills.py"), "--check"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert proc.returncode == 0, f"sync_skills.py --check failed:\n{proc.stdout}\n{proc.stderr}"
+        assert "zero skill drift" in proc.stdout
 
 
 # ═════════════════════════════════════════════════════════════════════════════

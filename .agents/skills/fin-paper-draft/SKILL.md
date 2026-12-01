@@ -40,6 +40,17 @@ python -m scripts.core.empirical_package audit output/empirical_package.json --m
 
 无包文件的纯写作轨可跳过。有包则四件同时（主栏显著、控制有职务、活机制表、图干净）才许把结果写成「研究发现」。正文禁止备忘录腔（不应解释为 / 升为主结果），参考文献表不写 DOI。
 
+## v0.4/v0.5 顶刊零幻觉写作与复现契约（强制启用）
+
+1. **零数值幻觉宏绑定 (`NumericLedger` + `\empval{}`)**:
+   - 正文与摘要中所有回归系数、标准误、$p$ 值、样本量与经济幅度必须绑定自 `scripts/core/numeric_provenance.py` 的 `NumericLedger`，生成 `numeric_macros.tex` 并在 `.tex` 正文中通过 `\empval{main_did_coef}` 引用，杜绝手抄漂移与幻觉数字。
+2. **反 DOI 劫持与引文核验 (`ClaimCitationAuditor` / `CitationVerifier`)**:
+   - 每条核心文献引用必须通过 `scripts/core/citation_verifier.py` 核验 DOI、作者/年份/期刊一致性、撤稿状态以及引文主张与原文摘要是否一致（防 DOI 劫持与张冠李戴）。
+3. **顶刊官方模板 (`AER` & `《经济研究》`)**:
+   - 通过 `scripts/journal_template.py` 选用 `AER`（`templates/latex/aer.tex`，含 Online Appendix、JEL Classification、`booktabs`/`threeparttable`）或 `经济研究`（`templates/latex/jingji_yanjiu.tex`，含 `ctexart`、`\zhdash`、`gbt7714-author-year`、中图/JEL 分类号与三线表）。
+4. **AEA Data Editor 复现包 (`replication_package.py`)**:
+   - 完稿时同步调用 `scripts/core/replication_package.py` 的 `generate_aea_readme(...)`，自动输出符合 AEA Data Editor 标准的 `README.md` 与含 SHA-256 校验和及随机种子审计的 `replication_manifest.json`。
+
 ## 输出文件
 
 ```
@@ -851,55 +862,25 @@ TR，反映出能源系统绩效的基础水平更高。
 
 ---
 
-## 机制分析三段式模板
+## 机制分析三段式模板（两步法 $T \to M$ 与分族交叉印证）
 
-机制分析（中介效应/异质性/渠道检验）必须采用以下三段式结构。
+机制分析严禁使用传统 Baron-Kenny 中介三步法将处理后变量 $M$ 放入主回归做坏控制，也严禁声称 Sobel 中介占比或“完全中介”。必须遵循江艇（2022）两步法与多推断族交叉印证规范：
 
 ### 标准结构
 
 ```latex
-\subsection{三、机制检验}
+\subsection{三、作用机制检验}
 
-\textbf{机制一：[M1 机制名称]}
+\textbf{机制一：[M1 渠道名称（构念须独立于被解释变量 Y）]}
 
-\textbf{（一）理论假说}：
-[引用理论或文献，说明为什么 M1 是潜在传导渠道。
-例：根据 Porter Hypothesis，环境规制通过激励企业绿色创新（机制 M1）
-而非调整产业结构（机制 M2）来提升环境绩效。]
+\textbf{（一）理论传导链条}：
+[引用经济学理论与制度背景，阐明外生政策冲击 $T$ 如何作用于机制变量 $M_1$，以及现有文献为何确认 $M_1$ 会进一步影响结果变量 $Y$。]
 
-\textbf{（二）实证设计}：
-[描述如何检验该机制：中介效应三步法 / 交互项 / 分样本。
-例：参照 Baron and Kenny (1986) 的中介效应三步法，首先检验 X 对 Y 的
-总效应（总效应 = c），然后检验 X 对中介变量 M 的效应（a），最后同时
-放入 X 和 M，检验 M 的中介效应（b）。]
+\textbf{（二）实证检验设计（双推断族）}：
+[第一族（直接渠道回归）：以 $M_1$ 为被解释变量检验政策处理项对渠道变量的因果效应（$T \to M_1$）；第二族（基期异质暴露或外部冲击交互）：利用政策前基期特征分组或三重交互检验高暴露组的边际效应是否显著更强，排除单一变量同源相关。]
 
 \textbf{（三）结果解读}：
-[报告核心系数和显著性，结合理论解释机制是否成立。
-例：表~\ref{tab:mechanism} 报告了机制检验结果。第(1)列显示，总效应 c = 0.463
-（p < 0.01），LCCP 政策显著提升 TR。第(2)列显示，X 对 M 的效应 a = 0.312
-（p < 0.05），表明政策显著激励了绿色技术创新。第(3)列同时放入 X 和 M 后，
-M 的系数 b = 0.186（p < 0.01）且 X 的系数 c' = 0.305（p < 0.05）。
-Sobel 检验表明，M 的中介效应占总效应的 34.1%（z = 2.87, p < 0.01），
-即绿色技术创新是 LCCP 政策影响 TR 的重要传导渠道，H2 得到支持。]
-```
-
-### 中介效应标准叙述句式
-
-```latex
-% 完全中介（X 的效应完全通过 M 传导）
-检验结果显示，M 的中介效应占总效应的 [X]%（Sobel z = [z值], p < 0.01），
-且 X 的直接效应 c' 不再显著（β = [值], p = [值]），表明 M 完全中介了
-X 对 Y 的影响。
-
-% 部分中介（X 的效应部分通过 M 传导）
-检验结果显示，M 的中介效应占总效应的 [X]%（Sobel z = [z值], p < 0.01），
-且 X 的直接效应 c' 依然显著（β = [值], p < 0.01），表明 M 部分中介了
-X 对 Y 的影响，[X]% 的效应通过 M 传导，剩余 [Y]% 为直接效应。
-
-% 不成立（X → M 不显著）
-尽管理论预测 M 是潜在传导渠道，但表~\ref{tab:mechanism} 显示，X 对 M
-的效应不显著（a = [值], p = [值]），可能的原因包括：[具体解释]。
-因此，M 并非本文的主要传导渠道。
+[使用 \empval{} 宏报告系数、标准误与样本均值占比，不将处理后 $M_1$ 放入主方程，也不计算中介占比。]
 ```
 
 ---

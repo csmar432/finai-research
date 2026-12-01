@@ -1,7 +1,7 @@
 # FinAI Research Workflow 文档中心
 
 > **面向经济与金融实证研究的下一代可信 AI 研究操作系统**
-> 集成本地面板优先的 43 个 MCP 数据源、6 类因果识别引擎（63 个计量模块）、离线 Empirical Lab Studio v2、`\empval{}` 零幻觉 LaTeX 写作、3 层反 DOI 劫持审计、可执行对抗性审稿人 #2 与 AEA 复现包导出。
+> 集成本地面板优先的 43 个 MCP 数据源、6 类因果识别引擎（63 个计量模块）、离线 Empirical Lab Studio v2.5、`\empval{}` 零幻觉 LaTeX 写作、3 层反 DOI 劫持审计、可执行对抗性审稿人 #2 与 AEA 复现包导出。
 
 !!! info "学术诚信与零幻觉契约"
     AI 生成的因果识别策略、统计结果与参考文献必须由研究者独立核验后方可投稿。系统默认启用 **Fail-Closed 数据路由**（禁用静默 Mock 数据，详见 [数据溯源与 Mock 政策](MOCK_DATA_POLICY.md)）。
@@ -13,7 +13,7 @@
 | 模块 | 核心能力 |
 |---|---|
 | **6 类因果路由 + d-separation DAG** | 覆盖现代交错 DID（CS / SunAb / Borusyak）、IV/2SLS、RDD、合成控制 SDID、事件研究与面板 GMM，共 **63** 个计量方法模块（61/63 含单元测试），并支持 **DSL / PPI++** LLM 标注变量去偏 |
-| **离线 Empirical Lab Studio v2** | 通过 `finai lab` 启动本地交互式实证工作台，一站式查看黄金回归表、平行趋势图、稳健性矩阵与 `empirical_package.json` 契约 |
+| **离线 Empirical Lab Studio v2.5** | 通过 `finai lab` 启动本地 Light/Dark 双主题交互式实证工作台，一站式查看黄金回归表、平行趋势图、稳健性矩阵与 `empirical_package.json` 契约 |
 | **`\empval{}` 零漂移写作 + 反 DOI 劫持** | 正文全部系数、$t$ 值与样本量绑定实证包账本；参考文献经 OpenAlex + CrossRef + Semantic Scholar 三层元数据交叉核验；支持 **30** 种中英日德顶刊模板 |
 | **可执行红队审稿人 #2** | 不仅输出评审意见，更直接运行安慰剂检验、HonestDiD 敏感性与 Wild Bootstrap 压测薄弱结论 |
 | **36 款 IDE & Agent Harness 生态** | 一键安全合并接入 Claude Code、Codex、Cursor、Windsurf、Antigravity（反重力）、VSCode 扩展与桌面 MCP 宿主 |
@@ -32,7 +32,7 @@ finai setup-ide --detect
 finai setup-ide --target all --profile academic --apply
 finai doctor
 
-# 3. 启动离线实证实验室 Empirical Lab Studio v2（或用 --allow-demo 零数据体验）
+# 3. 启动离线实证实验室 Empirical Lab Studio v2.5（或用 --allow-demo 零数据体验）
 finai lab --panel data/firm_panel.csv --topic "碳排放权交易与企业绿色创新"
 finai audit ./output/empirical_package.json
 ```
@@ -44,7 +44,7 @@ finai audit ./output/empirical_package.json
 ```text
 Data Catalog & Policy Grounder (本地面板优先 · 43 MCP)
   → finai lab 6-Method Causal Engine (DID / IV / RDD / SDID / Event Study / GMM + DAG + DSL/PPI++)
-  → Publication Viz & Empirical Lab Studio v2 (300+ DPI 图表 + empirical_package.json)
+  → Publication Viz & Empirical Lab Studio v2.5 (300+ DPI 图表 + empirical_package.json)
   → \empval{} Zero-Drift Drafting (30 顶刊 LaTeX 模板 + 3 层反 DOI 劫持审计)
   → Executable Red-Team Referee #2 (可执行稳健性压测 + 人工门控 HITL)
   → AEA Replication Package (复现脚本 + 数据溯源清单 + 投稿级 PDF)
@@ -60,7 +60,7 @@ Data Catalog & Policy Grounder (本地面板优先 · 43 MCP)
 - **[Docker 部署指南](DOCKER_INSTALL.md)** — 容器化隔离运行环境
 
 ### 实证研究与数据治理
-- **[系统架构设计](ARCHITECTURE.md)** — 双轨架构、Empirical Lab Studio v2 与实证包写门控设计
+- **[系统架构设计](ARCHITECTURE.md)** — 双轨架构、Empirical Lab Studio v2.5 与实证包写门控设计
 - **[研究方向设计](tutorials/03-research-directions.md)** — DID / IV / RDD / SDID 实证识别与稳健性设计
 - **[MCP 工具市场](tutorials/04-mcp-marketplace.md)** · **[MCP 分层说明](MCP_SERVER_TIERING.md)** · **[外部数据源参考](external_data_sources.md)**
 - **[金融研究报告](tutorials/02-financial-report.md)** · **[事件驱动研究](tutorials/05-event-driven-research.md)**
