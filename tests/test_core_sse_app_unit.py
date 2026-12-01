@@ -104,11 +104,27 @@ def _try_load_sse_app():
 
 @pytest.fixture(scope="module")
 def sa():
-    """Try to load sse_app; skip all tests if it fails."""
-    mod = _try_load_sse_app()
-    if mod is None:
-        pytest.skip("sse_app requires dependencies that are not installed")
-    yield mod
+    """Try to load sse_app; skip all tests if it fails.
+
+    Snapshot/restore every fake module we inject so FakeFastAPI never leaks
+    into later tests (e.g. real ``scripts.core.sse_app`` imports under xdist).
+    """
+    names = [
+        "fastapi", "fastapi.middleware", "fastapi.middleware.cors",
+        "fastapi.responses", "sse_starlette", "sse_app_test_module",
+    ]
+    saved = {n: sys.modules[n] for n in names if n in sys.modules}
+    try:
+        mod = _try_load_sse_app()
+        if mod is None:
+            pytest.skip("sse_app requires dependencies that are not installed")
+        yield mod
+    finally:
+        for n in names:
+            if n in saved:
+                sys.modules[n] = saved[n]
+            else:
+                sys.modules.pop(n, None)
 
 
 class TestSseAppSurface:
