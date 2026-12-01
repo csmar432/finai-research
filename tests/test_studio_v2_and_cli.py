@@ -466,3 +466,48 @@ def test_cli_lab_flagship_end_to_end_with_local_panel(tmp_path: Path):
     assert "Staggered Carbon Policy" in explorer_html
     assert "tab-sensitivity" in explorer_html
     assert "tab-spec-curve" in explorer_html
+
+
+def test_studio_v2_embeds_causal_dag_and_rr_workbench_tabs(tmp_path: Path) -> None:
+    from scripts.core.causal_dag_auditor import build_causal_dag_payload
+    from scripts.core.empirical_explorer_html import build_empirical_explorer_html
+    from scripts.core.rr_workbench import RefereeComment, build_rr_workbench_payload
+
+    pkg = {
+        "topic": "Carbon Policy & Innovation",
+        "x_construct": "carbon_policy",
+        "y_construct": "green_patents",
+        "mechanism_channels": ["rd_spending"],
+        "variable_jobs": {
+            "firm_size": "pre-treatment baseline scale",
+            "rd_spending": "post-treatment innovation channel",
+        },
+    }
+    dag_payload = build_causal_dag_payload(pkg)
+    rr_payload = build_rr_workbench_payload(
+        [
+            RefereeComment(
+                id="R1-1",
+                category="Identification",
+                severity="major",
+                comment_text="Check whether rd_spending is a post-treatment bad control.",
+                status="open",
+            )
+        ]
+    )
+
+    out_html = tmp_path / "studio_w2.html"
+    build_empirical_explorer_html(
+        package_data=pkg,
+        causal_dag_payload=dag_payload,
+        rr_workbench_payload=rr_payload,
+        output_html=out_html,
+    )
+    html = out_html.read_text(encoding="utf-8")
+    assert "tab-causal-dag" in html
+    assert "tab-rr-workbench" in html
+    assert "renderCausalDag" in html
+    assert "exportRRResponseLetter" in html
+    assert "R1-1" in html
+    assert "https://cdn." not in html
+
