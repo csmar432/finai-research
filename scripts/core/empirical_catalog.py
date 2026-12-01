@@ -232,7 +232,7 @@ def _read_sample(path: Path, sample_rows: int = 50) -> tuple[list[str], list[dic
 
     if suffix in {".parquet", ".pq"}:
         try:
-            import pyarrow.parquet as pq  # type: ignore[import-untyped]
+            import pyarrow.parquet as pq
 
             pf = pq.ParquetFile(path)
             cols = list(pf.schema_arrow.names)
