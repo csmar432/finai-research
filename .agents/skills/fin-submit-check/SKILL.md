@@ -310,11 +310,18 @@ grep "Overfull\|Underfull" paper.log
 3. 跳过检查 → 继续投稿流程
 ```
 
-## 依赖项
+## 依赖项与 v0.5 投稿前自动化审计门
 
-- `scripts/journal_template.py` — 期刊模板和格式验证
+在手工核查十大类别前，先运行 FinAI 自动化投稿门禁（零 P0 Fatal 发现、零数值漂移、零 DOI 劫持、AEA 复现包完备）：
+
+- `scripts/core/numeric_provenance.py`（`NumericLedger` + `\empval{}` 零数值漂移审计）
+- `scripts/core/citation_verifier.py`（`ClaimCitationAuditor` / `CitationVerifier` 反 DOI 劫持与撤稿核查）
+- `scripts/core/replication_package.py`（`generate_aea_readme` 生成 AEA Data Editor `README.md` 与 SHA-256 清单）
+- `scripts/core/latex_lint.py`（`LatexLintChecker` 零 ERROR 校验）
+- `scripts/core/llm_reviewer.py`（确认 `Findings Ledger` 中无未闭环的 `fatal` / `P0` 项）
+- `scripts/journal_template.py` — 期刊模板（`AER` / `经济研究` 等 30 套）和格式验证
 - `scripts/health_check.py` — LaTeX 环境检查
-- `scripts/research_framework/fin_charts.py` — 图表分辨率检查
+- `scripts/research_framework/pub_styles.py` & `scripts/research_framework/empirical_figures.py` — 图表灰度安全与分辨率检查
 
 ## 约束
 

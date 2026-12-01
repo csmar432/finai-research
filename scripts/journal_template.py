@@ -438,7 +438,7 @@ TEMPLATES["JFE"] = JournalTemplate(
     \centering
     \caption{描述性统计}
     \label{tab:summary}
-    \begin{tabular}{lccccc}
+    \begin{tabular}{lcccc}
         \hline
         变量 & 均值 & 标准差 & 最小值 & 最大值 \\
         \hline
@@ -5465,32 +5465,31 @@ def main():
         return
 
     if args.list:
-        # P1-3 fix 2026-07-12: show canonical JOURNAL_METADATA count (30) to match
-        # README and count_assets.py. The actual TEMPLATES dict has 45 file
-        # templates, but 15 of them don't have full JOURNAL_METADATA (DOI/ISSN/
-        # publisher/IF), so the canonical count for "publishable journals with
-        # full metadata" is 30.
-        # See module docstring (line ~286) for the original audit note.
-        # NOTE: JOURNAL_METADATA keys are lowercase ('jf'), TEMPLATES keys are
-        # uppercase ('JF'), so we do case-insensitive lookup.
-        templates_upper = {k.upper(): k for k in TEMPLATES.keys()}
-        canonical_templates = [
-            TEMPLATES[templates_upper[k.upper()]]
+        all_templates_map = get_all_templates()
+        templates_upper = {k.upper(): k for k in all_templates_map.keys()}
+        canonical_keys = [
+            templates_upper[k.upper()]
             for k in JOURNAL_METADATA.keys()
             if k.upper() in templates_upper
         ]
+        canonical_set = set(canonical_keys)
+        canonical_templates = [all_templates_map[k] for k in canonical_keys]
+        extra_templates = [
+            tmpl for key, tmpl in all_templates_map.items() if key not in canonical_set
+        ]
         if args.category:
             canonical_templates = [t for t in canonical_templates if t.category == args.category]
-        total_templates = len(TEMPLATES)
+            extra_templates = [t for t in extra_templates if t.category == args.category]
+        total_templates = len(all_templates_map)
         print(f"\n{'='*70}")
-        print(f"  可用期刊模板 ({len(canonical_templates)} 可编译, {len(JOURNAL_METADATA)} 元数据, 共 {total_templates} 文件模板)")
+        print(
+            f"  可用期刊模板 ({len(JOURNAL_METADATA)} 核心元数据期刊, "
+            f"共 {total_templates} 个 get_all_templates() 可用模板)"
+        )
         print(f"{'='*70}")
-        print("  说明: 30 = JOURNAL_METADATA 中有完整元数据的期刊;")
-        print(f"        {total_templates} = TEMPLATES 字典中的全部 LaTeX 文件模板;")
-        print(f"        {len(canonical_templates)} = 上述交集 (有元数据 且 有文件模板).")
-        print("        2 个有元数据但无文件模板: CVPR / ICLR.")
-        print("        详见模块 docstring §P2-2 审计说明。")
-        templates = canonical_templates
+        print("  说明: 30 = JOURNAL_METADATA 中有完整元数据的旗舰期刊;")
+        print(f"        {total_templates} = get_all_templates() 暴露的全部模板（含多语种模板）.")
+        templates = [*canonical_templates, *extra_templates]
 
         # 按类别分组
         by_category = {}
@@ -5537,7 +5536,7 @@ def main():
     else:
         parser.print_help()
         print("\n可用模板:")
-        for name in TEMPLATES:
+        for name in get_all_templates():
             print(f"  - {name}")
 
 
@@ -5567,12 +5566,12 @@ def _build_multilang_latex(mt) -> str:
         "% Multi-language template",
         "",
         f"\\documentclass[{mt.font_size}]{{article}}",
-        "\\usepackage[authoryear, round]{{natbib}}",
-        "\\usepackage{{amsmath, amssymb, amsthm}}",
-        "\\usepackage{{booktabs}}",
-        "\\usepackage[left=1in, right=1in, top=1in, bottom=1in]{{geometry}}",
-        "\\usepackage{{setspace}}",
-        "\\setstretch{{1.3}}",
+        "\\usepackage[authoryear, round]{natbib}",
+        "\\usepackage{amsmath, amssymb, amsthm}",
+        "\\usepackage{booktabs}",
+        "\\usepackage[left=1in, right=1in, top=1in, bottom=1in]{geometry}",
+        "\\usepackage{setspace}",
+        "\\setstretch{1.3}",
         "",
         "\\begin{document}",
         "",
@@ -5585,7 +5584,7 @@ def _build_multilang_latex(mt) -> str:
         "",
         sections_str,
         "",
-        "\\bibliographystyle{{ecta}}",
+        "\\bibliographystyle{ecta}",
         f"{mt.bibliography_command}",
         "",
         "\\end{document}",

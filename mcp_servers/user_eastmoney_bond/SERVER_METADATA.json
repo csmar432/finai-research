@@ -17,5 +17,6 @@
     "收益率曲线",
     "国债",
     "企业债"
-  ]
+  ],
+  "data_mode": "keyed_api_or_mock"
 }

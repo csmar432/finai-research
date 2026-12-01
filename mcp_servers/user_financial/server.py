@@ -34,7 +34,11 @@ except ImportError:
     pass
 
 import requests
-import akshare as ak
+
+try:
+    import akshare as ak
+except ImportError:
+    ak = None  # type: ignore[assignment]
 
 try:
     from mcp.server import Server, NotificationOptions
@@ -374,6 +378,11 @@ def _df_to_json(df) -> str:
 
 
 def _akshare_fetch(indicator_map: dict, indicator: str) -> str:
+    if ak is None:
+        return json.dumps({
+            "error": "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)",
+            "success": False,
+        }, ensure_ascii=False)
     entry = indicator_map.get(indicator)
     if not entry:
         return json.dumps({"error": f"Unknown indicator: {indicator}", "success": False}, ensure_ascii=False)
@@ -466,7 +475,8 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
 
 
 async def main():
-    print(f"user-financial MCP Server starting... (akshare {ak.__version__})", file=sys.stderr, flush=True)
+    ak_ver = getattr(ak, "__version__", "not installed")
+    print(f"user-financial MCP Server starting... (akshare {ak_ver})", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(
             read_stream, write_stream,

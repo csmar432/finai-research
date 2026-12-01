@@ -12,6 +12,32 @@ import importlib
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from scripts.core.adversarial_referee import (
+        AdversarialRefereeAgent,
+        AdversarialReport,
+        AttackResult,
+        FalsificationExecutor,
+        RefereeResponseBuilder,
+    )
+    from scripts.core.causal_dag_auditor import (
+        CausalDAG,
+        CausalDAGAuditor,
+        DAGAuditReport,
+        audit_package_dag,
+        build_causal_dag_payload,
+    )
+    from scripts.core.empirical_catalog import (
+        AuditDecision,
+        DatasetProfile,
+        EmpiricalCatalog,
+        ProxyLaunderingAuditor,
+    )
+    from scripts.core.ide_harness_setup import (
+        HARNESS_REGISTRY,
+        detect_installed_harnesses,
+        install_harness,
+        list_supported_harnesses,
+    )
     from scripts.core.langsmith_integration import (
         LangSmithTracer,
         LocalTracer,
@@ -19,6 +45,19 @@ if TYPE_CHECKING:
         traceable,
     )
     from scripts.core.memory import ContextUnit, ResearchMemory
+    from scripts.core.novelty_engine import (
+        NoveltyReport,
+        ResearchTuple,
+        StructuredNoveltyEngine,
+    )
+    from scripts.core.numeric_provenance import (
+        LedgerEntry,
+        NumericAuditReport,
+        NumericLedger,
+        bind_and_audit_manuscript,
+        compile_latex_macros,
+        render_macros_in_text,
+    )
     from scripts.core.observability import (
         AgentObserver,
         EvaluationReport,
@@ -34,6 +73,11 @@ if TYPE_CHECKING:
         wrap_tool_selector,
     )
     from scripts.core.planner import ResearchPlanner, Task, TaskStatus, TaskType
+    from scripts.core.policy_grounder import (
+        PolicyGrounder,
+        PolicyRecord,
+        PolicyValidationResult,
+    )
     from scripts.core.provenance import (
         ChartMetadata,
         ProvenanceNode,
@@ -45,6 +89,12 @@ if TYPE_CHECKING:
         set_tracker,
     )
     from scripts.core.reflector import QUALITY_FLAGS, Evaluation, ResearchReflector
+    from scripts.core.rr_workbench import (
+        RefereeComment,
+        RRWorkbench,
+        build_rr_workbench_payload,
+        write_rr_bundle,
+    )
     from scripts.core.session import (
         ResearchSession,
         SessionConfig,
@@ -110,60 +160,52 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "ToolResult": ("tool_selector", "ToolResult"),
     "ToolSelection": ("tool_selector", "ToolSelection"),
     "ToolSelector": ("tool_selector", "ToolSelector"),
+    # v0.6.0 Flagship Core Engines
+    # Numeric Provenance Ledger (\empval{} / {{emp:...}})
+    "NumericLedger": ("numeric_provenance", "NumericLedger"),
+    "LedgerEntry": ("numeric_provenance", "LedgerEntry"),
+    "NumericAuditReport": ("numeric_provenance", "NumericAuditReport"),
+    "compile_latex_macros": ("numeric_provenance", "compile_latex_macros"),
+    "render_macros_in_text": ("numeric_provenance", "render_macros_in_text"),
+    "bind_and_audit_manuscript": ("numeric_provenance", "bind_and_audit_manuscript"),
+    # Executable Adversarial Referee
+    "AdversarialRefereeAgent": ("adversarial_referee", "AdversarialRefereeAgent"),
+    "FalsificationExecutor": ("adversarial_referee", "FalsificationExecutor"),
+    "RefereeResponseBuilder": ("adversarial_referee", "RefereeResponseBuilder"),
+    "AdversarialReport": ("adversarial_referee", "AdversarialReport"),
+    "AttackResult": ("adversarial_referee", "AttackResult"),
+    # Empirical Catalog & Proxy-Laundering Auditor
+    "EmpiricalCatalog": ("empirical_catalog", "EmpiricalCatalog"),
+    "ProxyLaunderingAuditor": ("empirical_catalog", "ProxyLaunderingAuditor"),
+    "DatasetProfile": ("empirical_catalog", "DatasetProfile"),
+    "AuditDecision": ("empirical_catalog", "AuditDecision"),
+    # Policy Grounder
+    "PolicyGrounder": ("policy_grounder", "PolicyGrounder"),
+    "PolicyRecord": ("policy_grounder", "PolicyRecord"),
+    "PolicyValidationResult": ("policy_grounder", "PolicyValidationResult"),
+    # Structured 5-Tuple Novelty Engine
+    "StructuredNoveltyEngine": ("novelty_engine", "StructuredNoveltyEngine"),
+    "ResearchTuple": ("novelty_engine", "ResearchTuple"),
+    "NoveltyReport": ("novelty_engine", "NoveltyReport"),
+    # Structural Causal DAG Auditor
+    "CausalDAGAuditor": ("causal_dag_auditor", "CausalDAGAuditor"),
+    "CausalDAG": ("causal_dag_auditor", "CausalDAG"),
+    "DAGAuditReport": ("causal_dag_auditor", "DAGAuditReport"),
+    "audit_package_dag": ("causal_dag_auditor", "audit_package_dag"),
+    "build_causal_dag_payload": ("causal_dag_auditor", "build_causal_dag_payload"),
+    # R&R Workbench
+    "RRWorkbench": ("rr_workbench", "RRWorkbench"),
+    "RefereeComment": ("rr_workbench", "RefereeComment"),
+    "write_rr_bundle": ("rr_workbench", "write_rr_bundle"),
+    "build_rr_workbench_payload": ("rr_workbench", "build_rr_workbench_payload"),
+    # 36-IDE / Agent Harness Installer
+    "HARNESS_REGISTRY": ("ide_harness_setup", "HARNESS_REGISTRY"),
+    "install_harness": ("ide_harness_setup", "install_harness"),
+    "detect_installed_harnesses": ("ide_harness_setup", "detect_installed_harnesses"),
+    "list_supported_harnesses": ("ide_harness_setup", "list_supported_harnesses"),
 }
 
-__all__ = [
-    # Memory
-    "ResearchMemory",
-    "ContextUnit",
-    # Provenance
-    "ProvenanceNode",
-    "ProvenanceTracker",
-    "ChartMetadata",
-    "register_chart",
-    "register_data_source",
-    "get_tracker",
-    "set_tracker",
-    "reset_tracker",
-    # Planner
-    "ResearchPlanner",
-    "Task",
-    "TaskStatus",
-    "TaskType",
-    # Reflector
-    "Evaluation",
-    "QUALITY_FLAGS",
-    "ResearchReflector",
-    # Session
-    "ResearchSession",
-    "SessionConfig",
-    "SessionState",
-    "SessionStatus",
-    # Tool selector
-    "CostTier",
-    "ToolCapability",
-    "ToolSelection",
-    "ToolResult",
-    "ToolSelector",
-    # Observability
-    "AgentObserver",
-    "Span",
-    "MetricsCollector",
-    "LLMasJudge",
-    "StructuredLogger",
-    "OTelTracer",
-    "EvaluationResult",
-    "EvaluationReport",
-    "wrap_llm_gateway",
-    "wrap_tool_selector",
-    "get_observer",
-    "reset_observer",
-    # LangSmith / Tracing
-    "LangSmithTracer",
-    "LocalTracer",
-    "get_tracer",
-    "traceable",
-]
+__all__ = list(_EXPORTS.keys())
 
 
 def __getattr__(name: str) -> Any:

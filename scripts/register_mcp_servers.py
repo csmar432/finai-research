@@ -13,7 +13,10 @@
     RESEARCH_MCP_CONFIG=/path/to/mcp.json python scripts/register_mcp_servers.py  # 手动指定
 """
 import argparse
+from datetime import datetime
 import json
+import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -27,7 +30,23 @@ from scripts.core.platform import (
 )
 from scripts.core.ide_platform import PLATFORM
 
-VENV_PYTHON = ROOT / ".venv" / "bin" / "python"
+
+def resolve_python_executable(root: Path = ROOT) -> Path:
+    """Resolve working .venv Python interpreter, falling back cleanly to ``sys.executable``."""
+    candidates = [
+        root / ".venv" / "bin" / "python",
+        root / ".venv" / "Scripts" / "python.exe",
+    ]
+    for cand in candidates:
+        try:
+            if cand.exists() and os.access(cand, os.X_OK):
+                return cand
+        except OSError:
+            continue
+    return Path(sys.executable)
+
+
+VENV_PYTHON = resolve_python_executable(ROOT)
 PROFILES_PATH = ROOT / "config" / "mcp_profiles.json"
 
 
@@ -81,8 +100,9 @@ def get_mcp_json_key(server_identifier: str) -> str:
 
 def get_server_entry(module: str) -> dict:
     """构建 mcp.json 中的一条服务器配置"""
+    py_exe = resolve_python_executable(ROOT)
     return {
-        "command": str(VENV_PYTHON),
+        "command": str(py_exe),
         "args": [
             "-c",
             (
@@ -109,10 +129,9 @@ def discover_servers() -> list[dict]:
     after reading and accepting the legal risk.
 
     Servers in EXTERNAL_WHITELIST live outside this repo
-    (e.g. user_pdf_excel at /Users/xuzheyi/Desktop/pdf-to-excel) and
-    are NOT discovered from mcp_servers/, but their existence is
-    SURFACED in --list output so the operator knows they're already
-    registered manually.
+    (configured via ``FINAI_PDF_EXCEL_ROOT``) and are NOT discovered from
+    mcp_servers/, but their existence is SURFACED in --list output so the
+    operator knows external tools are registered manually.
     """
 
     # Legal-risk servers: ALWAYS excluded from auto-registration.
@@ -122,13 +141,12 @@ def discover_servers() -> list[dict]:
 
     # External repos registered manually by the operator.
     # Not auto-registered, but listed in --list output for visibility.
-    # Reason: lives outside this repo and points at an environment-specific
-    # absolute path. Manual editing / version pinning recommended.
+    ext_pdf_root = os.environ.get("FINAI_PDF_EXCEL_ROOT", "").strip() or "${FINAI_PDF_EXCEL_ROOT}"
     EXTERNAL_WHITELIST = {
         "user_pdf_excel": {
             "mcp_key": "pdf-excel",
-            "external_root": "/Users/xuzheyi/Desktop/pdf-to-excel",
-            "description": "外部 PDF→Excel 工具 (位于 /Users/xuzheyi/Desktop/pdf-to-excel, 非本仓库内)",
+            "external_root": ext_pdf_root,
+            "description": f"外部 PDF→Excel 工具 (通过 FINAI_PDF_EXCEL_ROOT 配置: {ext_pdf_root}, 非本仓库内)",
         },
     }
 
@@ -308,8 +326,6 @@ def main():
 
     # 原子写入：先写临时文件，再 rename（防止写入中途崩溃导致配置损坏）
     if write_path.exists():
-        import datetime
-        import shutil
         backup_path = write_path.with_suffix(f".json.bak.{datetime.now():%Y%m%d_%H%M%S}")
         shutil.copy2(write_path, backup_path)
         print(f"  已备份: {backup_path}")

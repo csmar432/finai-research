@@ -27,6 +27,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import webbrowser
 from pathlib import Path
 from typing import Any
@@ -98,14 +99,15 @@ def _read_pyproject_version() -> str:
     return "0.0.0+unknown"
 
 
+_BANNER_VER_LINE = f"v{_read_pyproject_version()} · MIT License · 2026"
 BANNER = f"""
 ╔══════════════════════════════════════════════════════════╗
 ║                                                          ║
 ║   FinAI Research Workflow · CLI                          ║
-║   经济金融领域 AI 学术研究工作流                            ║
+║   经济金融领域 AI 学术研究工作流                         ║
 ║                                                          ║
-║   v{_read_pyproject_version()} · MIT License · 2026                     ║
-║   43 MCP Servers · 58 Methods · 30+ Journal Templates    ║
+║   {_BANNER_VER_LINE:<55}║
+║   43 MCP Servers · 63 Methods · 30+ Journal Templates    ║
 ║                                                          ║
 ╚══════════════════════════════════════════════════════════╝
 """
@@ -118,6 +120,13 @@ def build_parser() -> argparse.ArgumentParser:
         prog="finai",
         description="FinAI Research Workflow · Unified CLI",
         formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"FinAI Research Workflow v{_read_pyproject_version()}",
+        help="显示版本号并退出",
     )
     subparsers = parser.add_subparsers(dest="command", help="子命令")
 
@@ -147,6 +156,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_lab.add_argument("--explore", action="store_true", help="运行完整交错多估计量与高级稳健性")
     p_lab.add_argument("--allow-demo", action="store_true", help="显式允许演示模拟面板")
     p_lab.add_argument(
+        "--method",
+        default="auto",
+        choices=["auto", "did", "iv", "rdd", "synthetic_did", "synthetic_control", "causal_ml"],
+        help="因果识别方法路由 (CausalMethodRouter)",
+    )
+    p_lab.add_argument(
         "--style",
         default="jingji_yanjiu",
         choices=["jingji_yanjiu", "aer", "jfe"],
@@ -162,17 +177,47 @@ def build_parser() -> argparse.ArgumentParser:
     # ── draft ────────────────────────────────────────────────
     p_draft = subparsers.add_parser("draft", help="论文草稿写作流水线")
     p_draft.add_argument("--topic", required=True, help="研究主题")
-    p_draft.add_argument("--venue", "--journal", dest="venue", default="经济研究", choices=venues, help="目标期刊")
+    p_draft.add_argument(
+        "--venue",
+        "--journal",
+        dest="venue",
+        default="经济研究",
+        choices=venues,
+        metavar="VENUE",
+        help="目标期刊（支持全部 30+ 模板，如 经济研究 / JFE / AER）",
+    )
     p_draft.add_argument("--language", choices=["zh", "en"], default="zh", help="输出语言")
     p_draft.add_argument("--output-dir", default="./output", help="输出目录")
     p_draft.add_argument("--use-hitl", action="store_true", help="启用人工确认检查点")
     p_draft.add_argument("--allow-mock", action="store_true", help="显式允许 Mock 模式")
 
     # ── review ───────────────────────────────────────────────
-    p_review = subparsers.add_parser("review", help="稿件规范审计与评审")
+    p_review = subparsers.add_parser("review", help="稿件规范审计与可执行证伪审稿")
     p_review.add_argument("--manuscript", required=True, help="待审稿件路径 (.md/.tex)")
     p_review.add_argument("--package", default="", help="可选 empirical_package.json 路径")
-    p_review.add_argument("--venue", default="经济研究", choices=venues, help="目标期刊")
+    p_review.add_argument(
+        "--venue",
+        default="经济研究",
+        choices=venues,
+        metavar="VENUE",
+        help="目标期刊（支持全部 30+ 模板）",
+    )
+    p_review.add_argument(
+        "--adversarial",
+        action="store_true",
+        help="启用 AdversarialRefereeAgent 执行证伪检验并输出 REFEREE_RESPONSE.md",
+    )
+    p_review.add_argument("--panel", default="", help="配合 --adversarial 的本地面板数据路径")
+    p_review.add_argument("--output-dir", default="", help="配合 --adversarial 的输出目录")
+
+    # ── novelty ──────────────────────────────────────────────
+    p_novelty = subparsers.add_parser("novelty", help="5 元组结构化新颖性与文献饱和度定位 (StructuredNoveltyEngine)")
+    p_novelty.add_argument("--topic", required=True, help="研究主题或假说")
+    p_novelty.add_argument("--corpus", default="", help="可选本地候选文献 JSON/JSONL 文件")
+    p_novelty.add_argument("--output-dir", default="./output/novelty", help="输出目录")
+    p_novelty.add_argument("--max", type=int, default=20, help="在线检索最大文献数")
+    p_novelty.add_argument("--offline", action="store_true", help="纯离线五元组分析（不访问外部文献 API）")
+    p_novelty.add_argument("--json", dest="as_json", action="store_true", help="以 JSON 输出结构化结果")
 
     # ── studio ───────────────────────────────────────────────
     p_studio = subparsers.add_parser("studio", help="启动 Unified Studio Hub HTTP 服务")
@@ -268,18 +313,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ── pipeline (legacy, fixed arg forwarding) ──────────────
     p_pipeline = subparsers.add_parser("pipeline", help="启动研究流水线")
-    p_pipeline.add_argument("--topic", required=True, help="研究主题")
+    p_pipeline.add_argument("--topic", default="", help="研究主题（--interactive 模式下可省略）")
     p_pipeline.add_argument(
         "--venue",
         "--journal",
         dest="venue",
         default="经济研究",
         choices=venues,
-        help="目标期刊",
+        metavar="VENUE",
+        help="目标期刊（支持全部 30+ 模板）",
     )
     p_pipeline.add_argument("--language", choices=["zh", "en"], default="zh", help="输出语言")
     p_pipeline.add_argument("--output-dir", default="./output", help="输出目录")
-    p_pipeline.add_argument("--max-iter", type=int, default=3, help="最大迭代次数")
+    p_pipeline.add_argument("--max-iter", type=int, default=None, help="最大迭代次数")
     p_pipeline.add_argument("--langgraph", action="store_true", help="使用 LangGraph 编排")
     p_pipeline.add_argument("--use-hitl", action="store_true", help="启用人工确认检查点")
     p_pipeline.add_argument("--hitl-stages", type=str, default=None, help="逗号分隔 HITL 阶段")
@@ -340,6 +386,7 @@ def main(argv: list[str] | None = None) -> int:
         "audit": audit_cmd,
         "draft": draft_cmd,
         "review": review_cmd,
+        "novelty": novelty_cmd,
         "studio": studio_cmd,
         "setup-ide": setup_ide_cmd,
         "harness": setup_ide_cmd,
@@ -403,6 +450,7 @@ def lab_cmd(args: Any) -> int:
     explore = bool(getattr(args, "explore", False))
     allow_demo = bool(getattr(args, "allow_demo", False))
     mechanism = list(getattr(args, "mechanism", None) or [])
+    method = str(getattr(args, "method", "auto") or "auto")
     style = str(getattr(args, "style", "jingji_yanjiu") or "jingji_yanjiu")
     no_open = bool(getattr(args, "no_open", False))
 
@@ -431,6 +479,7 @@ def lab_cmd(args: Any) -> int:
         allow_demo=allow_demo,
         panel_path=panel_path,
         mechanism_vars=mechanism,
+        method=method,
     )
 
     df = pipeline.step1_load_data()
@@ -471,6 +520,11 @@ def audit_cmd(args: Any) -> int:
     """Audit ``empirical_package.json`` (and optional manuscript) via write-gate."""
     from scripts.core.empirical_package import check_empirical_package
 
+    pkg_file = Path(args.package)
+    if not pkg_file.is_file():
+        print(f"❌ Package not found: {pkg_file}", file=sys.stderr)
+        return 2
+
     manuscript_text: str | None = None
     ms_path = str(getattr(args, "manuscript", "") or "").strip()
     if ms_path:
@@ -481,7 +535,7 @@ def audit_cmd(args: Any) -> int:
         manuscript_text = p.read_text(encoding="utf-8")
 
     report = check_empirical_package(
-        package_path=args.package,
+        package_path=pkg_file,
         manuscript=manuscript_text,
     )
     print(report.summary_message)
@@ -513,14 +567,19 @@ def draft_cmd(args: Any) -> int:
 
 
 def review_cmd(args: Any) -> int:
-    """Audit manuscript against FinAI journal standards and optional empirical package."""
+    """Audit manuscript against FinAI journal standards and optional AdversarialRefereeAgent."""
     from scripts.core.empirical_package import audit_manuscript, load_package
 
     ms_path = Path(args.manuscript)
     if not ms_path.is_file():
         print(f"❌ Manuscript not found: {ms_path}", file=sys.stderr)
         return 2
-    text = ms_path.read_text(encoding="utf-8")
+    try:
+        text = ms_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"❌ Failed to read manuscript {ms_path}: {exc}", file=sys.stderr)
+        return 2
+
     pkg = None
     pkg_path = str(getattr(args, "package", "") or "").strip()
     if pkg_path:
@@ -528,17 +587,136 @@ def review_cmd(args: Any) -> int:
         if not p.is_file():
             print(f"❌ Package not found: {p}", file=sys.stderr)
             return 2
-        pkg = load_package(p)
+        try:
+            pkg = load_package(p)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"❌ Invalid empirical_package.json ({p}): {exc}", file=sys.stderr)
+            return 2
 
+    venue = str(getattr(args, "venue", "经济研究") or "经济研究")
     findings = audit_manuscript(text, pkg)
     errors = [f for f in findings if f.severity == "error"]
-    print(f"📝 Manuscript Review ({ms_path.name}, venue={getattr(args, 'venue', '经济研究')}):")
+    print(f"📝 Manuscript Review ({ms_path.name}, venue={venue}):")
     if not findings:
         print("  ✅ No manuscript audit findings.")
+    else:
+        for f in findings:
+            print(f"  [{f.severity}] {f.code}: {f.message}")
+
+    adv_broken = False
+    if getattr(args, "adversarial", False):
+        panel_str = str(getattr(args, "panel", "") or "").strip()
+        if not panel_str:
+            print("❌ --adversarial requires --panel <path> to execute falsification checks.", file=sys.stderr)
+            return 2
+        panel_file = Path(panel_str)
+        if not panel_file.is_file():
+            print(f"❌ Panel file not found: {panel_file}", file=sys.stderr)
+            return 2
+
+        from scripts.core.adversarial_referee import (
+            AdversarialRefereeAgent,
+            RefereeResponseBuilder,
+        )
+        from scripts.core.empirical_explore import load_panel_redundant
+
+        topic_hint = str((pkg or {}).get("topic") or ms_path.stem)
+        loaded = load_panel_redundant(topic=topic_hint, panel_path=str(panel_file))
+        if not loaded.ok or loaded.df is None or loaded.df.empty:
+            print(f"❌ Failed to load panel {panel_file}: {loaded.error or 'empty'}", file=sys.stderr)
+            return 2
+
+        out_dir_raw = str(getattr(args, "output_dir", "") or "").strip()
+        out_dir = Path(out_dir_raw) if out_dir_raw else ms_path.parent
+        agent = AdversarialRefereeAgent()
+        adv_report = agent.run(loaded.df, pkg)
+        artifacts = RefereeResponseBuilder().write_artifacts(adv_report, out_dir)
+        print(f"\n🛡️ Adversarial Referee #2 Verdict: {adv_report.verdict}")
+        print(
+            f"   - Attacks executed: {len(adv_report.attacks_run)} "
+            f"(survived={len(adv_report.survived_attacks)}, "
+            f"fragile={len(adv_report.fragile_attacks)}, "
+            f"broken={len(adv_report.breaking_attacks)})"
+        )
+        print(f"   - Response letter : {artifacts['markdown']}")
+        print(f"   - LaTeX table     : {artifacts['latex_table']}")
+        print(f"   - JSON report     : {artifacts['json']}")
+        if adv_report.verdict == "BROKEN":
+            adv_broken = True
+
+    return 1 if (errors or adv_broken) else 0
+
+
+def novelty_cmd(args: Any) -> int:
+    """5-Tuple ``(T, Y, I, S, K)`` structured novelty & positioning check."""
+    from scripts.core.novelty_engine import StructuredNoveltyEngine
+
+    topic = str(getattr(args, "topic", "") or "").strip()
+    if not topic:
+        print("❌ --topic is required.", file=sys.stderr)
+        return 2
+
+    corpus_str = str(getattr(args, "corpus", "") or "").strip()
+    out_dir = Path(getattr(args, "output_dir", "./output/novelty") or "./output/novelty")
+    limit = max(1, int(getattr(args, "max", 20) or 20))
+    offline = bool(getattr(args, "offline", False))
+    as_json = bool(getattr(args, "as_json", False))
+
+    papers: list[dict[str, Any]] = []
+    if corpus_str:
+        cpath = Path(corpus_str)
+        if not cpath.is_file():
+            print(f"❌ Corpus file not found: {cpath}", file=sys.stderr)
+            return 2
+        try:
+            raw_text = cpath.read_text(encoding="utf-8")
+            if cpath.suffix.lower() == ".jsonl":
+                papers = [json.loads(line) for line in raw_text.splitlines() if line.strip()]
+            else:
+                parsed = json.loads(raw_text)
+                if isinstance(parsed, list):
+                    papers = [x for x in parsed if isinstance(x, dict)]
+                elif isinstance(parsed, dict):
+                    items = parsed.get("papers") or parsed.get("results") or parsed.get("data") or []
+                    if not isinstance(items, list):
+                        raise ValueError("Expected list under 'papers'/'results'/'data'")
+                    papers = [x for x in items if isinstance(x, dict)]
+                else:
+                    raise ValueError("Expected JSON array or object")
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"❌ Invalid corpus file ({cpath}): {exc}", file=sys.stderr)
+            return 2
+    elif not offline and not os.environ.get("PYTEST_CURRENT_TEST"):
+        try:
+            from scripts import literature_download as ld
+
+            for fn_name in ("search_openalex", "search_semantic"):
+                fn = getattr(ld, fn_name, None)
+                if callable(fn):
+                    hits = fn(topic, limit=limit)
+                    if isinstance(hits, list):
+                        papers.extend(h for h in hits if isinstance(h, dict))
+        except Exception as exc:
+            _ = exc
+
+    engine = StructuredNoveltyEngine()
+    report = engine.analyze(topic, papers)
+    artifacts = engine.export_artifacts(report, out_dir)
+
+    if as_json:
+        payload = report.to_dict()
+        payload["artifacts"] = {k: str(v) for k, v in artifacts.items()}
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
-    for f in findings:
-        print(f"  [{f.severity}] {f.code}: {f.message}")
-    return 1 if errors else 0
+
+    print(f"🧭 Structured Novelty Analysis · {topic}")
+    print(f"   - Regime             : {report.regime}")
+    print(f"   - (T,Y,I,S) Overlap  : {report.tyis_overlap:.3f}")
+    print(f"   - Overall Saturation : {report.overall_saturation:.3f}")
+    print(f"   - Corpus Evaluated   : {report.corpus_size} papers")
+    print(f"   - Matrix JSON        : {artifacts['novelty_matrix_json']}")
+    print(f"   - Positioning Report : {artifacts['novelty_positioning_md']}")
+    return 0
 
 
 def studio_cmd(args: Any) -> int:
@@ -551,8 +729,8 @@ def studio_cmd(args: Any) -> int:
     ]
     if getattr(args, "no_open", False):
         cli_args.append("--no-browser")
-    viz_main(cli_args)
-    return 0
+    rc = viz_main(cli_args)
+    return int(rc) if isinstance(rc, int) else 0
 
 
 def studio_cmd_entry(argv: list[str] | None = None) -> int:
@@ -583,8 +761,10 @@ def pipeline_cmd_wrapper(argv: list[str] | None = None) -> int:
         dest="venue",
         default="经济研究",
         choices=venues,
+        metavar="VENUE",
         help="目标期刊（动态加载自 journal_template.py）",
     )
+    parser.add_argument("--max-iter", type=int, default=None, help="单阶段 Agent 最大迭代次数")
     parser.add_argument("--langgraph", action="store_true", help="使用 LangGraph 编排")
     parser.add_argument("--use-hitl", action="store_true", help="启用人工干预检查点")
     parser.add_argument("--hitl-stages", type=str, default=None, help="逗号分隔 HITL 阶段")
@@ -623,6 +803,8 @@ def pipeline_cmd_wrapper(argv: list[str] | None = None) -> int:
         "--language", args.language,
         "--output-dir", args.output_dir,
     ]
+    if args.max_iter is not None:
+        forwarded.extend(["--max-iter", str(args.max_iter)])
     if args.langgraph:
         forwarded.append("--langgraph")
     if args.use_hitl:
@@ -657,16 +839,31 @@ def pipeline_cmd(args: Any) -> int:
             forwarded.append("--" + flag.replace("_", "-"))
     if getattr(args, "hitl_stages", None):
         forwarded.extend(["--hitl-stages", str(args.hitl_stages)])
+    if getattr(args, "max_iter", None) is not None:
+        forwarded.extend(["--max-iter", str(args.max_iter)])
     return pipeline_cmd_wrapper(forwarded)
 
 
 def test_cmd(args: Any = None) -> int:
-    """跑测试。入口点签名兼容无参调用。"""
-    if args is None:
-        args = type("Args", (), {"exitfirst": False, "keyword": None, "cov": False})()
+    """跑测试。兼容 ``finai test`` 与独立 ``finai-test``（含 ``--help``）。"""
+    if args is None or isinstance(args, list):
+        p = argparse.ArgumentParser(prog="finai-test", description="运行 FinAI 测试套件")
+        p.add_argument("-x", "--exitfirst", action="store_true", help="遇错即停")
+        p.add_argument("-k", "--keyword", help="只跑匹配的测试")
+        p.add_argument("--cov", action="store_true", help="显示覆盖率")
+        args = p.parse_args(args)
+
+    from scripts.core.paths import resolve_project_root
+
+    pkg_root = Path(__file__).resolve().parent.parent
+    root = resolve_project_root()
+    tests_dir = root / "tests"
+    if not tests_dir.exists() and (pkg_root / "tests").exists():
+        tests_dir = pkg_root / "tests"
+    tests_target = str(tests_dir) if tests_dir.exists() else "tests/"
 
     print("🧪 跑测试套件")
-    cmd = ["pytest", "tests/"]
+    cmd = [sys.executable, "-m", "pytest", tests_target]
     if args and getattr(args, "exitfirst", False):
         cmd.append("-x")
     if args and getattr(args, "keyword", None):
@@ -675,22 +872,53 @@ def test_cmd(args: Any = None) -> int:
         cmd.extend(["--cov=scripts", "--cov-report=term-missing"])
     cmd.extend(["-v", "--tb=short"])
     print(f"   命令: {' '.join(cmd)}")
-    return subprocess.call(cmd)
+    try:
+        return subprocess.call(cmd)
+    except OSError as exc:
+        print(f"❌ 启动 pytest 失败: {exc}", file=sys.stderr)
+        return 1
 
 
 def health_cmd(args: Any = None) -> int:
-    """健康检查。入口点签名兼容无参调用。"""
-    _ = args
+    """健康检查。兼容 ``finai health`` 与独立 ``finai-health``（含 ``--help`` 及任意工作区目录）。"""
+    if args is None or isinstance(args, list):
+        p = argparse.ArgumentParser(prog="finai-health", description="FinAI 系统健康检查")
+        p.parse_args(args)
+
+    from scripts.core.paths import find_env_file, resolve_project_root
+
+    pkg_root = Path(__file__).resolve().parent.parent
+    root = resolve_project_root()
+
+    def _has(rel: str) -> tuple[str, bool]:
+        for base in (root, pkg_root):
+            cand = base / rel
+            if cand.exists():
+                return str(cand), True
+        return str(root / rel), False
+
+    scripts_t, scripts_ok = _has("scripts")
+    tests_t, tests_ok = _has("tests")
+    skills_t, skills_ok = _has("knowledge/skills")
+    mcp_t, mcp_ok = _has("mcp_servers")
+    pyproject_t, pyproject_ok = _has("pyproject.toml")
+    env_found = (
+        find_env_file(".env")
+        or find_env_file(".env.local")
+        or ((root / ".env.example") if (root / ".env.example").exists() else None)
+        or ((pkg_root / ".env.example") if (pkg_root / ".env.example").exists() else None)
+    )
+
     print("🔍 系统健康检查")
     print()
     checks = [
         ("Python 版本", "3.10+", sys.version_info >= (3, 10)),
-        ("scripts/ 目录", "./scripts", Path("scripts").exists()),
-        ("tests/ 目录", "./tests", Path("tests").exists()),
-        ("knowledge/skills/", "./knowledge/skills", Path("knowledge/skills").exists()),
-        ("mcp_servers/", "./mcp_servers", Path("mcp_servers").exists()),
-        (".env 文件", "./.env", Path(".env").exists() or Path(".env.example").exists()),
-        ("pyproject.toml", "./pyproject.toml", Path("pyproject.toml").exists()),
+        ("scripts/ 目录", scripts_t, scripts_ok),
+        ("tests/ 目录", tests_t, tests_ok),
+        ("knowledge/skills/", skills_t, skills_ok),
+        ("mcp_servers/", mcp_t, mcp_ok),
+        (".env 文件", str(env_found) if env_found else "./.env", env_found is not None),
+        ("pyproject.toml", pyproject_t, pyproject_ok),
     ]
     ok = 0
     for name, target, passed in checks:
@@ -705,36 +933,52 @@ def health_cmd(args: Any = None) -> int:
 
 def data_cmd(args: Any = None) -> int:
     """统一数据获取命令 — 调用 ``UniversalDataFetcher``（非打印桩）。"""
-    if args is None:
+    if args is None or isinstance(args, list):
         parser = argparse.ArgumentParser(prog="finai-data", description="FinAI 统一数据获取")
         parser.add_argument("--ticker", default="000001.SZ")
         parser.add_argument("--type", choices=["quote", "financial", "macro", "patent"], default="financial")
         parser.add_argument("--start", default="2020-01-01")
         parser.add_argument("--end", default="2024-12-31")
         parser.add_argument("--output", default="")
-        args = parser.parse_args()
+        args = parser.parse_args(args)
+
+    start_raw = str(getattr(args, "start", "2020-01-01") or "").strip()
+    end_raw = str(getattr(args, "end", "2024-12-31") or "").strip()
+    date_re = re.compile(r"^(\d{4})(?:-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))?$")
+    m_start = date_re.match(start_raw)
+    m_end = date_re.match(end_raw)
+    if not m_start or not m_end:
+        print(
+            f"❌ 无效日期参数 (--start={start_raw!r}, --end={end_raw!r})，请使用 YYYY-MM-DD 或 YYYY 格式。",
+            file=sys.stderr,
+        )
+        return 2
+    start_yr = int(m_start.group(1))
+    end_yr = int(m_end.group(1))
+    if start_yr > end_yr:
+        print(f"❌ 起始年份 ({start_yr}) 不能晚于结束年份 ({end_yr})。", file=sys.stderr)
+        return 2
 
     from scripts.universal_data_fetcher import UniversalDataFetcher
 
     data_type_map = {
         "financial": "a_stock_financial",
         "quote": "a_stock_financial",
-        "macro": "macro_data",
-        "patent": "patent_data",
+        "macro": "macro",
+        "patent": "patent",
     }
     req_type = data_type_map.get(getattr(args, "type", "financial"), "a_stock_financial")
     ticker = getattr(args, "ticker", "000001.SZ") or "000001.SZ"
-    start_yr = int(str(getattr(args, "start", "2020-01-01"))[:4])
-    end_yr = int(str(getattr(args, "end", "2024-12-31"))[:4])
 
     fetcher = UniversalDataFetcher()
     try:
         res = fetcher.fetch(
             req_type,
             ts_code=ticker,
+            stock=ticker,
             years=[start_yr, end_yr],
-            start_date=getattr(args, "start", "2020-01-01"),
-            end_date=getattr(args, "end", "2024-12-31"),
+            start_date=start_raw,
+            end_date=end_raw,
         )
     except Exception as exc:
         print(f"❌ 数据获取失败 ({req_type}, {ticker}): {exc}", file=sys.stderr)
@@ -755,19 +999,22 @@ def data_cmd(args: Any = None) -> int:
                 data.to_csv(p, index=False)
             print(f"   Saved: {p}")
         return 0
+    err_detail = getattr(res, "error", "")
+    if err_detail:
+        print(f"   Error: {err_detail}", file=sys.stderr)
     print("⚠️  未返回有效数据框（可能受网络/本地数据根目录配置限制）。", file=sys.stderr)
     return 1
 
 
 def lit_review_cmd(args: Any = None) -> int:
     """文献检索与综述导出 — 调用 ``scripts.literature_download``（非打印桩）。"""
-    if args is None:
+    if args is None or isinstance(args, list):
         parser = argparse.ArgumentParser(prog="finai-lit-review", description="FinAI 文献检索与综述")
         parser.add_argument("--topic", required=True)
         parser.add_argument("--max", type=int, default=20)
         parser.add_argument("--source", default="semantic,openalex,arxiv")
         parser.add_argument("--output", default="./output/lit-review.md")
-        args = parser.parse_args()
+        args = parser.parse_args(args)
 
     from scripts import literature_download as ld
 
@@ -775,6 +1022,15 @@ def lit_review_cmd(args: Any = None) -> int:
     limit = max(1, int(getattr(args, "max", 20) or 20))
     sources = [s.strip().lower() for s in str(getattr(args, "source", "semantic,openalex,arxiv")).split(",") if s.strip()]
     out_path = Path(getattr(args, "output", "./output/lit-review.md") or "./output/lit-review.md")
+
+    valid_sources = {"semantic", "openalex", "arxiv"}
+    unknown_sources = [s for s in sources if s not in valid_sources]
+    if not sources or unknown_sources:
+        print(
+            f"❌ 未知或无效文献源: {', '.join(unknown_sources) or '(空)'}。支持: semantic, openalex, arxiv",
+            file=sys.stderr,
+        )
+        return 2
 
     records: list[Any] = []
     errors: list[str] = []
@@ -788,7 +1044,7 @@ def lit_review_cmd(args: Any = None) -> int:
         if not callable(fn):
             continue
         try:
-            hits = fn(topic, limit=limit)
+            hits = fn(topic, max_results=limit) if src == "arxiv" else fn(topic, limit=limit)
             if isinstance(hits, list):
                 records.extend(hits)
         except Exception as exc:
@@ -815,12 +1071,31 @@ def lit_review_cmd(args: Any = None) -> int:
         "|---|---:|---|---|---:|---|",
     ]
     for idx, rec in enumerate(unique, 1):
-        g = (lambda k, d="": rec.get(k, d)) if isinstance(rec, dict) else (lambda k, d="": getattr(rec, k, d))
-        yr = g("year", "") or ""
-        ttl = str(g("title", "")).replace("|", " ")
-        ven = str(g("venue", "") or g("source", "")).replace("|", " ")
-        cites = g("citation_count", 0) or 0
-        ident = g("doi", "") or g("arxiv_id", "") or ""
+        if isinstance(rec, dict):
+            pub = str(rec.get("published") or "").strip()
+            yr = rec.get("year") or (pub[:4] if len(pub) >= 4 else "")
+            ttl = str(rec.get("title") or "").replace("|", " ")
+            raw_venue = str(rec.get("venue") or rec.get("source") or "").strip()
+            if not raw_venue and (pub or rec.get("categories")):
+                raw_venue = "arXiv"
+            ven = raw_venue.replace("|", " ")
+            cites_raw = rec.get("citation_count")
+            if cites_raw is None:
+                cites_raw = rec.get("citationCount")
+            cites = int(cites_raw) if isinstance(cites_raw, (int, float)) else 0
+            ext = rec.get("externalIds") if isinstance(rec.get("externalIds"), dict) else {}
+            doi = str(rec.get("doi") or ext.get("DOI") or ext.get("doi") or "").strip()
+            arxiv_id = str(rec.get("arxiv_id") or ext.get("ArXiv") or "").strip()
+            pdf_host = (urllib.parse.urlparse(str(rec.get("pdf_url") or "")).hostname or "").lower()
+            if not arxiv_id and (pub or pdf_host == "arxiv.org" or pdf_host.endswith(".arxiv.org")):
+                arxiv_id = str(rec.get("id") or "").strip()
+            ident = doi or (f"arXiv:{arxiv_id}" if arxiv_id and not arxiv_id.lower().startswith("arxiv:") else arxiv_id)
+        else:
+            yr = getattr(rec, "year", "") or ""
+            ttl = str(getattr(rec, "title", "")).replace("|", " ")
+            ven = str(getattr(rec, "venue", "") or getattr(rec, "source", "")).replace("|", " ")
+            cites = getattr(rec, "citation_count", 0) or 0
+            ident = getattr(rec, "doi", "") or getattr(rec, "arxiv_id", "") or ""
         lines.append(f"| {idx} | {yr} | {ttl} | {ven} | {cites} | {ident} |")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -960,7 +1235,11 @@ def setup_ide_cmd(args: Any) -> int:
 
 def doctor_cmd(argv: list[str] | None = None) -> int:
     """``finai-doctor`` 入口：诊断环境变量、.env、llm_config.json 来源。"""
-    _ = argv
+    parser = argparse.ArgumentParser(
+        prog="finai-doctor",
+        description="FinAI Doctor · 诊断环境变量、.env 与 API key 来源",
+    )
+    parser.parse_args(argv)
     print("🩺 FinAI Doctor · 环境诊断\n")
 
     try:
@@ -981,6 +1260,12 @@ def doctor_cmd(argv: list[str] | None = None) -> int:
             print(f"  ⚪ {name}: 未找到")
 
     print("\n🔑 关键 API key 来源追踪：")
+    llm_key_names = {
+        "DEEPSEEK_API_KEY",
+        "RELAY_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+    }
     keys = [
         "DEEPSEEK_API_KEY",
         "RELAY_API_KEY",
@@ -995,6 +1280,7 @@ def doctor_cmd(argv: list[str] | None = None) -> int:
     ]
     from scripts.core.paths import find_env_file as _fef
 
+    configured_llm_keys: list[str] = []
     for key in keys:
         sources: list[str] = []
         if os.environ.get(key, ""):
@@ -1006,23 +1292,28 @@ def doctor_cmd(argv: list[str] | None = None) -> int:
         llm_cfg = root / "config" / "llm_config.json"
         if llm_cfg.is_file():
             cfg_val = _read_llm_config_value(llm_cfg, key)
-            if cfg_val and not cfg_val.startswith("$"):
+            if cfg_val and not cfg_val.startswith("$") and not cfg_val.startswith("YOUR_"):
                 sources.append("config/llm_config.json")
 
         if sources:
+            if key in llm_key_names:
+                configured_llm_keys.append(key)
             line = "  ✅ " + key + "：" + " | ".join(f"{src}=已配置" for src in sources)
             print(line)
         else:
             print(f"  ⚪ {key}: 未设置")
 
     print("\n🤖 LLM 路由就绪状态：")
+    available: list[str] = []
     try:
-        from scripts.ai_router import AI  # noqa: F401
+        from scripts.ai_router import AI
 
-        ai = AI()
-        status = ai.status() if hasattr(ai, "status") else "unknown"
+        status = AI.status() if hasattr(AI, "status") else "unknown"
         if isinstance(status, dict):
-            available = [k for k, v in status.items() if v]
+            available = [
+                k for k, v in status.items()
+                if k != "mock_template" and str(v).startswith("✅")
+            ]
             print(f"  可用模型: {available or '无'}")
         else:
             print(f"  AI.status() 返回: {status}")
@@ -1030,15 +1321,9 @@ def doctor_cmd(argv: list[str] | None = None) -> int:
         print(f"  ⚠️  AI router 初始化失败: {exc}")
 
     print("\n📋 总结：")
-    has_deepseek = False
-    for src in (".env", ".env.local"):
-        env_path_obj = _fef(src)
-        if env_path_obj and _read_dotenv_value(env_path_obj, "DEEPSEEK_API_KEY"):
-            has_deepseek = True
-            break
-    if not has_deepseek and os.environ.get("DEEPSEEK_API_KEY"):
-        has_deepseek = True
-    if has_deepseek:
+    ollama_ready = os.environ.get("OLLAMA_ENABLED", "").strip().lower() == "true"
+    has_llm = bool(configured_llm_keys or available or ollama_ready)
+    if has_llm:
         print("  ✅ 已检测到 LLM 配置。可运行 finai-pipeline --topic '...' 启动流水线。")
         return 0
     print("  ⚠️  未检测到 LLM 配置。建议：")

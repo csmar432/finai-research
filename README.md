@@ -47,7 +47,7 @@
 | **因果识别与计量引擎** | 退化为通用描述或单一 TWFE OLS | ✅ **6 类因果路由 + d-separation DAG**：自动判定并执行现代交错 DID / IV-2SLS / RDD / 合成控制 SDID / 事件研究 / 面板 GMM，含后门/对撞路径检验 |
 | **审稿与稳健性验证** | 仅输出空泛文字建议，无法跑数证伪 | ✅ **可执行对抗性审稿人 #2**：直接运行安慰剂检验、HonestDiD 敏感性、Wild Bootstrap 与替代设定，用代码证伪薄弱结论 |
 | **LLM 标注变量去偏** | 直接将 LLM 打分塞入回归导致测量误差偏误 | ✅ **DSL / PPI++ 统计学去偏**：集成 Design-based Supervised Learning 与 Prediction-Powered Inference，消除 AI 变量估计偏误 |
-| **交互式实证探索** | 静态脚本堆砌、图表粗糙难以复用 | ✅ **离线 Empirical Lab Studio v2**：本地交互式看板一键浏览回归表、平行趋势图、稳健性矩阵与 AEA 复现包 |
+| **交互式实证探索** | 静态脚本堆砌、图表粗糙难以复用 | ✅ **离线 Empirical Lab Studio v2.5**：本地 Light/Dark 双主题交互看板一键浏览回归表、平行趋势图、稳健性矩阵与 AEA 复现包 |
 
 ---
 
@@ -58,7 +58,7 @@ FinAI 将「实证轨」与「写作轨」解耦并通过**结构化实证契约
 ```mermaid
 flowchart LR
     A["1. Data Catalog & Policy Grounder\n本地面板优先 · 43 MCP · Fail-Closed 路由"] --> B["2. finai lab 6-Method Causal Engine\nDID · IV · RDD · SDID · Event Study · GMM\n+ d-separation DAG & DSL/PPI++ 去偏"]
-    B --> C["3. Publication Viz & Studio v2\n离线实证实验室 · 300+ DPI 顶刊图表\nGOLD_TABLES.md + empirical_package.json"]
+    B --> C["3. Publication Viz & Studio v2.5\n离线实证实验室 · 300+ DPI 顶刊图表\nGOLD_TABLES.md + empirical_package.json"]
     C --> D["4. \empval{} Zero-Drift Drafting\n30 种中英日德顶刊 LaTeX 模板\n3 层反 DOI 劫持引用审计"]
     D --> E["5. Executable Red-Team Referee\n可执行对抗性审稿 #2\n安慰剂 · HonestDiD · 稳健性压测"]
     E -- "发现识别漏洞 / 稳健性不足" --> B
@@ -112,7 +112,7 @@ finai doctor   # 诊断环境变量、密钥与本地数据根目录
 ### 第 3 步：启动实证实验室或论文流水线
 
 ```bash
-# 实证轨：用自己的面板数据启动 6 类因果引擎 + 离线 Empirical Lab Studio v2
+# 实证轨：用自己的面板数据启动 6 类因果引擎 + 离线 Empirical Lab Studio v2.5
 finai lab --panel data/firm_panel.csv --topic "碳排放权交易与企业绿色创新"
 
 # 零数据快速体验（显式授权 --allow-demo 演示数据，绝不污染真实项目）
@@ -132,9 +132,9 @@ FinAI 原生适配 **36 款主流 AI IDE、VSCode 扩展、CLI Agent 与桌面 M
 | 生态类别 | 已支持平台（36 款） | 接入方式 / 命令别名 |
 |---|---|---|
 | **AI 原生 IDE（12）** | **Cursor** · **Windsurf / Workbench (`wb`)** · **Antigravity / 反重力 (`agy`)** · **Trae** · **Kiro** · **Qoder** · **Zed** · **JetBrains AI / Junie** · **MarsCode** · **CodeBuddy** · **PearAI** · **Void** | `finai setup-ide --target cursor\|wb\|反重力\|... --apply` |
-| **VSCode 扩展（9）** | **GitHub Copilot** · **Cline** · **Roo Code** · **Kilo Code** · **Continue** · **Augment Code** · **Amazon Q Developer** · **通义灵码 (Lingma)** · **文心快码 (Comate)** | MCP JSON + `.github/copilot-instructions.md` / 项目规则 |
-| **CLI Agent（9）** | **Claude Code (`cc`)** · **OpenAI Codex (`codex`)** · **Gemini CLI** · **OpenCode** · **Aider** · **Goose** · **Amp** · **Droid** · **OpenHands** | `CLAUDE.md` / `AGENTS.md` + `.mcp.json` / `.codex/config.toml` |
-| **桌面 MCP 宿主（4）** | **Claude Desktop** · **Cherry Studio** · **LM Studio** · **5ire / Chatwise** | 标准 MCP JSON 一键导出与合并 |
+| **VSCode 扩展（10）** | **GitHub Copilot** · **Cline** · **Roo Code** · **Kilo Code** · **Continue** · **Augment Code** · **Amazon Q Developer** · **通义灵码 (Lingma)** · **文心快码 (Comate)** · **Sourcegraph Cody** | MCP JSON + `.github/copilot-instructions.md` / 项目规则 |
+| **CLI Agent（10）** | **Claude Code (`cc`)** · **OpenAI Codex (`codex`)** · **Gemini CLI** · **OpenCode** · **Aider** · **Goose** · **Amp** · **Droid** · **OpenHands** · **Sweep / Devin CLI** | `CLAUDE.md` / `AGENTS.md` + `.mcp.json` / `.codex/config.toml` |
+| **桌面 MCP 宿主（4）** | **Claude Desktop** · **Cherry Studio** · **LM Studio** · **Jan / ChatWise** | 标准 MCP JSON 一键导出与合并 |
 
 ```bash
 finai setup-ide --target cc --profile academic --apply      # Claude Code
@@ -192,8 +192,8 @@ finai setup-ide --target all --profile academic --guide     # 输出各平台配
 **核心覆盖**：
 - **A 股与研报**：`user-tushare`（需 Token）、`user-financial`（免费）、`user-eastmoney-reports`（免费）
 - **美股与 SEC**：`user-yfinance`（免费）、`user-sec-edgar`（10-K/10-Q/8-K 免费）、`user-eodhd`（需 Key）
-- **全球宏观**：`user-fed-data`、`user-wb-data`、`user-imf-data`、`user-oecd-data`、`user-bea-data`（均免费）
-- **学术文献**：`user-openalex`（4 亿+ 论文与引文图谱）、`user-arxiv`、`user-nber-wp`、`user-context7`、`user-semantic-scholar`
+- **全球宏观**：`user-fed-data`、`user-wb-data`、`user-imf-data`、`user-oecd-data`、`user-province-stats`（均免费）
+- **学术文献**：`user-openalex`（4 亿+ 论文与引文图谱）、`user-arxiv`、`user-semantic-scholar`、`user-context7`
 
 完整清单见 [docs/tutorials/04-mcp-marketplace.md](docs/tutorials/04-mcp-marketplace.md) 与 [docs/MCP_SERVER_TIERING.md](docs/MCP_SERVER_TIERING.md)。
 
@@ -205,8 +205,8 @@ finai setup-ide --target all --profile academic --guide     # 输出各平台配
 ```text
 Stage 0  Health Check       → finai doctor / scripts/health_check.py
 Stage 1  Idea Generation    → fin-idea-discovery · fin-generate-idea（8–12 个可证伪候选选题）
-Stage 2  Literature Review  → fin-lit-review（OpenAlex / ArXiv / NBER / SS 多源文献综述）
-Stage 3  Novelty Check      → fin-novelty-check（NoveltyGate 查重与边际贡献定位）
+Stage 2  Literature Review  → fin-lit-review（OpenAlex / ArXiv / Semantic Scholar 多源文献综述）
+Stage 3  Novelty Check      → fin-novelty-check（5-Tuple 结构化新颖性查重与边际贡献定位）
 Stage 4  Empirical Design   → fin-experiment-design（DID/IV/RDD/SDID 识别与 DAG 设定）
 Stage 5  Data Acquisition   → fin-data-acquisition（本地面板优先 → 缓存 → 43 MCP，Fail-Closed）
 Stage 6  Empirical Lab      → finai lab / enhanced_pipeline（黄金表格 + T→M 机制 + 稳健性）
@@ -215,7 +215,7 @@ Stage 7  Paper Drafting     → fin-paper-plan · fin-paper-draft · fin-paper-f
 Stage 8  Red-Team Review    → fin-review-loop · fin-submit-check（可执行对抗性审稿 + 投稿核验）
 ```
 
-其他辅助技能：`fin-full-pipeline` · `fin-paper-writing` · `fin-brief-generator` · `fin-ref-paper` · `fin-viz-launch`。
+其他辅助技能：`fin-full-pipeline` · `fin-paper-writing` · `fin-brief-generator` · `fin-ref-paper` · `fin-viz-launch` · `fin-arch-diagram`。
 
 </details>
 
@@ -270,11 +270,12 @@ Stage 8  Red-Team Review    → fin-review-loop · fin-submit-check（可执行�
 
 ```bibtex
 @software{finai2026,
-  title  = {FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research},
-  author = {csmar432},
-  year   = {2026},
-  doi    = {10.5281/zenodo.21262689},
-  url    = {https://github.com/csmar432/finai-research}
+  title   = {FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research},
+  author  = {csmar432},
+  year    = {2026},
+  version = {0.6.1},
+  doi     = {10.5281/zenodo.21262689},
+  url     = {https://github.com/csmar432/finai-research}
 }
 ```
 

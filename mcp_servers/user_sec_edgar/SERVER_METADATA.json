@@ -15,5 +15,6 @@
     "get_sec_cik_by_ticker"
   ],
   "_data_source": "SEC EDGAR Full Text Search (https://efts.sec.gov)",
-  "_note": "无需 API Key，通过 SEC 公开 API 获取"
+  "_note": "无需 API Key，通过 SEC 公开 API 获取",
+  "data_mode": "live_api"
 }

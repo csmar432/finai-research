@@ -17,6 +17,8 @@ from __future__ import annotations
 import logging
 import os
 
+import pandas as pd
+
 from scripts.research_directions import (
     BaseResearchDirection,
     get_registry,

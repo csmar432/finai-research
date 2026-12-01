@@ -81,8 +81,7 @@ calendar = agent.get_trade_calendar(start_date="20240101", end_date="20241231")
 concept = agent.get_concept_stocks(board_name="AI语料")
 ```
 
-**All methods require `TUSHARE_TOKEN` to be set.** When the token is not
-available, MCP calls gracefully return mock data (marked with `_mock=True`).
+**All methods require `TUSHARE_TOKEN` to be set for live A-share API calls.** Under FinAI's default fail-closed governance (`MCP_MOCK_MODE=disabled`), missing credentials raise/report an explicit configuration gap rather than silently fabricating data; demonstration mock mode is only used when explicitly authorized (e.g., via `demo_research_report.py` demo flags or `MCP_MOCK_MODE=allow`).
 
 ---
 

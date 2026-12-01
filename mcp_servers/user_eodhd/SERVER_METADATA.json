@@ -19,5 +19,6 @@
     ],
     "requires_api_key": false,
     "dependencies": []
-  }
+  },
+  "data_mode": "keyed_api_or_mock"
 }

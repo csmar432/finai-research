@@ -16,6 +16,9 @@ from __future__ import annotations
 
 import os
 
+import numpy as np
+import pandas as pd
+
 from scripts.research_directions import (
     BaseResearchDirection,
     get_registry,
@@ -579,7 +582,7 @@ class InternationalFinanceDirection(BaseResearchDirection):
   \end{{tabular}}
   \note{{VAR model with AIC-selected lag order. Impulse response: impact of a 1\%
     RMB appreciation on import prices over 12 months.}}}}
-\end{table}"""
+\end{{table}}"""
 
     def _format_spillover_table(self, result: dict) -> str:
         """Table 4: Diebold-Yilmaz global spillover index."""

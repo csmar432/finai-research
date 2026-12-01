@@ -4,7 +4,7 @@ message: |
   Thanks for supporting open-source economic & financial research automation!
 type: software
 title: "FinAI Research Workflow"
-version: 0.6.0
+version: 0.6.1
 date-released: 2026-12-01
 url: "https://github.com/csmar432/finai-research"
 repository-code: "https://github.com/csmar432/finai-research"
@@ -34,28 +34,28 @@ authors:
     email: "yi1353370501@gmail.com"
     orcid: "https://orcid.org/0009-0000-3428-816X"
 preferred-citation:
-  type: article
-  title: "FinAI Research Workflow: An End-to-End AI Agent Pipeline for Economic and Financial Research"
+  type: software
+  title: "FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research"
   authors:
     - family-names: Xu
       given-names: Zheyi
       affiliation: "Central South University, Changsha, China"
       orcid: "https://orcid.org/0009-0000-3428-816X"
-  journal: "arXiv preprint"
+  version: 0.6.1
   year: 2026
-  month: 7
+  month: 12
   url: "https://github.com/csmar432/finai-research"
   doi: 10.5281/zenodo.21262689
 abstract: |
-  FinAI Research Workflow is an end-to-end AI agent pipeline that automates
-  the entire research workflow for economic and financial scholars: from
-  literature review and idea generation, through empirical design and data
-  acquisition, to LaTeX paper writing and submission-ready formatting.
-  The system integrates 44 Model Context Protocol (MCP) data servers covering
-  academic papers, A-share data, US equities, macroeconomic indicators, and
-  alternative data; 42 econometric methods (DID/IV/RDD/PSM/GMM and modern
-  variants) at JF/JFE/RFS journal standard; 17 specialized AI skills; and
-  44 journal templates (including top Chinese journals: 经济研究, 金融研究,
-  管理世界). The pipeline enforces Human-in-the-Loop (HITL) checkpoints
-  with full data provenance tracking, and supports multi-agent debate
-  for adversarial peer review. Distributed under MIT License.
+  FinAI Research Workflow is an end-to-end trustworthy AI research operating
+  system for empirical economics and finance: spanning fail-closed data
+  governance, 5-tuple novelty positioning, a 6-method causal identification
+  router with d-separation DAG auditing, DSL/PPI++ debiasing for LLM-annotated
+  variables, Offline Empirical Lab Studio v2.5, \empval{} zero-drift LaTeX
+  drafting, 3-layer anti-DOI-hijacking citation verification, executable
+  adversarial peer review, and AEA replication package generation. The system
+  integrates 43 Model Context Protocol (MCP) data servers, 63 econometric
+  method modules (with 19 automated robustness checks), 18 specialized AI
+  skills synchronized across 5 harness conventions, 30 journal templates
+  (including AER, JF, JFE, RFS, 经济研究, 金融研究, 管理世界), and one-click
+  safe-merge support for 36 AI IDEs and agent harnesses under MIT License.

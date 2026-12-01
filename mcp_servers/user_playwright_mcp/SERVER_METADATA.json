@@ -37,5 +37,6 @@
     "dependencies": [
       "playwright"
     ]
-  }
+  },
+  "data_mode": "live_api"
 }

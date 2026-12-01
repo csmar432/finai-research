@@ -50,10 +50,10 @@ finai setup-ide --target all --profile academic --guide
 
 | Profile | 适用场景 / Best For | 服务器数量 | 内存占用参考 |
 |---|---|---|---|
-| `minimal` | 快速体验、教学演示、低配机器 | ~5 | ~30 MB |
-| `academic`（默认） | 硕博研究生、个人学术研究者（全免费合法数据源：OpenAlex / ArXiv / Semantic Scholar / NBER / FRED / World Bank / IMF / OECD / SEC EDGAR / yfinance / 东方财富研报等） | ~16 | ~100 MB |
-| `quant` | 量化/机构研究（含 Tushare / Wind / CSMAR / 债基期权等） | ~30 | ~180 MB |
-| `full` | 全部可发现合法数据源（不含 `cnki`/`wanfang`/`chinese-literature`） | ~40 | ~220 MB |
+| `minimal` | 快速体验、教学演示、低配机器 | 5 | ~30 MB |
+| `academic`（默认） | 硕博研究生、个人学术研究者（全免费合法数据源：OpenAlex / ArXiv / Semantic Scholar / Context7 / FRED / World Bank / IMF / OECD / SEC EDGAR / yfinance / 东方财富研报等） | ~15–16 | ~100 MB |
+| `quant` | 量化/机构研究（含 Tushare / Wind / CSMAR / 债基期权等） | ~29–30 | ~180 MB |
+| `full` | 全部可发现合法数据源（40 个可注册目录；3 个法律风险源 `cnki`/`wanfang`/`chinese-literature` 默认排除，总计 43 个目录） | 40（总目录 43） | ~220 MB |
 
 ---
 
@@ -80,7 +80,7 @@ finai setup-ide --target all --profile academic --guide
 
 | 平台 Platform | 规范 ID & 别名 Aliases | 格式 & MCP Key | 工作区 / 用户级配置路径 | 规则入口 Rules | 技能目录 Skills |
 |---|---|---|---|---|---|
-| **GitHub Copilot / VS Code** | `copilot`, `vscode`, `github-copilot`, `vs-code` | `JSON` (`servers`) | `.vscode/mcp.json` / `~/.config/Code/User/mcp.json` | `.github/copilot-instructions.md` | `.github/instructions` |
+| **GitHub Copilot / VS Code** | `copilot`, `vscode`, `github-copilot`, `vs-code` | `JSON` (`servers`) | `.vscode/mcp.json` / `~/.config/Code/User/mcp.json` | `.github/copilot-instructions.md` | `.github/skills`（仓库镜像）/ `.github/instructions` |
 | **Cline** | `cline`, `claude-dev` | `JSON` (`mcpServers`) | `.cline/cline_mcp_settings.json` / `~/.cline/cline_mcp_settings.json` | `.clinerules` | `.clinerules` |
 | **Roo Code** | `roo`, `roo-code`, `roocode` | `JSON` (`mcpServers`) | `.roo/mcp.json` / `~/.roo/mcp.json` | `.roorules` | `.roo/rules` |
 | **Kilo Code** | `kilo`, `kilo-code`, `kilocode` | `JSON` (`mcpServers`) | `.kilocode/mcp.json` / `~/.kilocode/mcp.json` | `.kilocode/rules/finai.md` | `.kilocode/rules` |

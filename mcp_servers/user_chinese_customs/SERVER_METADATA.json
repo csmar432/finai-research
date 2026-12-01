@@ -11,5 +11,6 @@
     "get_customs_export",
     "get_customs_trade_balance",
     "get_customs_by_country"
-  ]
+  ],
+  "data_mode": "keyed_api_or_mock"
 }

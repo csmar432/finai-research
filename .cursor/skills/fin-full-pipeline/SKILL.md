@@ -783,7 +783,7 @@ Skill: fin-review-loop
 | 阶段5 实证设计 | `fin-experiment-design` | `CausalMethodRouter` + `CausalDAGAuditor` + `DSL`/`PPI++` 去偏 |
 | 阶段6 数据获取 | `fin-data-acquisition` | `EmpiricalCatalog` + `ProxyLaunderingAuditor` + `PolicyGrounder` |
 | 阶段8 正文写作 | `fin-paper-draft` | `NumericLedger` (`\empval{}`) + `ClaimCitationAuditor` + `AER`/`经济研究` 模板 + `replication_package.py` |
-| 阶段9 图表生成 | `fin-paper-figure` | `pub_styles.py` + 7 大 `empirical_figures.py` + `Empirical Lab Studio v2` (`finai lab`) |
+| 阶段9 图表生成 | `fin-paper-figure` | `pub_styles.py` + 7 大 `empirical_figures.py` + `Empirical Lab Studio v2.5` (`finai lab`) |
 | 阶段10 审稿闭环 | `fin-review-loop` | `AdversarialRefereeAgent` + `RRWorkbench` + `econ-review` Findings Ledger & Prioritized Fix Plan |
 
 **Review 维度（econ-review 六维审计）：**

@@ -126,16 +126,20 @@ TOOLS: list[Tool] = [
 # ─── Tool Handlers ─────────────────────────────────────────────────────────────
 
 
-async def handle_get_cnrd_patent(params: dict) -> dict:
-    """Handle patent query or return stub."""
-    check = check_mock_permission(params, "get_cnrd_patent", "user_cnrd")
-    if check is not None:
-        return check
+def _get_api_key() -> str:
+    return os.environ.get("CNRDS_API_KEY", "") or API_KEY
 
+
+async def handle_get_cnrd_patent(params: dict) -> dict | list[TextContent]:
+    """Handle patent query or return stub."""
     keyword = params.get("keyword", "")
     applicant = params.get("applicant", "")
+    api_key = _get_api_key()
 
-    if not API_KEY:
+    if not api_key:
+        check = check_mock_permission(params, "get_cnrd_patent", "user-cnrd")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -165,8 +169,11 @@ async def handle_get_cnrd_patent(params: dict) -> dict:
             "note": "Sample data. Configure CNRDS_API_KEY at https://www.cnrds.com for real data.",
         }
 
+    if not HAS_HTTPX:
+        return {"status": "error", "message": "httpx not installed", "data": []}
+
     url = f"{BASE_URL}/patent/search"
-    headers = {"Authorization": f"Bearer {API_KEY}"}
+    headers = {"Authorization": f"Bearer {api_key}"}
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -178,16 +185,16 @@ async def handle_get_cnrd_patent(params: dict) -> dict:
         return {"status": "error", "message": str(e), "data": []}
 
 
-async def handle_search_cnrd_papers(params: dict) -> dict:
+async def handle_search_cnrd_papers(params: dict) -> dict | list[TextContent]:
     """Handle paper search or return stub."""
-    check = check_mock_permission(params, "search_cnrd_papers", "user_cnrd")
-    if check is not None:
-        return check
-
     title = params.get("title", "")
     author = params.get("author", "")
+    api_key = _get_api_key()
 
-    if not API_KEY:
+    if not api_key:
+        check = check_mock_permission(params, "search_cnrd_papers", "user-cnrd")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -229,8 +236,11 @@ async def handle_search_cnrd_papers(params: dict) -> dict:
             "note": "Sample data. Configure CNRDS_API_KEY at https://www.cnrds.com for real data.",
         }
 
+    if not HAS_HTTPX:
+        return {"status": "error", "message": "httpx not installed", "data": []}
+
     url = f"{BASE_URL}/paper/search"
-    headers = {"Authorization": f"Bearer {API_KEY}"}
+    headers = {"Authorization": f"Bearer {api_key}"}
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -242,16 +252,16 @@ async def handle_search_cnrd_papers(params: dict) -> dict:
         return {"status": "error", "message": str(e), "data": []}
 
 
-async def handle_get_cnrd_company(params: dict) -> dict:
+async def handle_get_cnrd_company(params: dict) -> dict | list[TextContent]:
     """Handle company query or return stub."""
-    check = check_mock_permission(params, "get_cnrd_company", "user_cnrd")
-    if check is not None:
-        return check
-
     stock_code = params.get("stock_code", "")
     company_name = params.get("company_name", "")
+    api_key = _get_api_key()
 
-    if not API_KEY:
+    if not api_key:
+        check = check_mock_permission(params, "get_cnrd_company", "user-cnrd")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -267,8 +277,11 @@ async def handle_get_cnrd_company(params: dict) -> dict:
             "note": "Sample company data. Configure CNRDS_API_KEY at https://www.cnrds.com for real data.",
         }
 
+    if not HAS_HTTPX:
+        return {"status": "error", "message": "httpx not installed", "data": {}}
+
     url = f"{BASE_URL}/company/info"
-    headers = {"Authorization": f"Bearer {API_KEY}"}
+    headers = {"Authorization": f"Bearer {api_key}"}
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -280,16 +293,16 @@ async def handle_get_cnrd_company(params: dict) -> dict:
         return {"status": "error", "message": str(e), "data": {}}
 
 
-async def handle_get_cnrd_financial(params: dict) -> dict:
+async def handle_get_cnrd_financial(params: dict) -> dict | list[TextContent]:
     """Handle financial data query or return stub."""
-    check = check_mock_permission(params, "get_cnrd_financial", "user_cnrd")
-    if check is not None:
-        return check
-
     stock_code = params.get("stock_code", "")
     year = params.get("year", 2024)
+    api_key = _get_api_key()
 
-    if not API_KEY:
+    if not api_key:
+        check = check_mock_permission(params, "get_cnrd_financial", "user-cnrd")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -315,8 +328,11 @@ async def handle_get_cnrd_financial(params: dict) -> dict:
             "note": "Sample financial data. Configure CNRDS_API_KEY at https://www.cnrds.com for real data.",
         }
 
+    if not HAS_HTTPX:
+        return {"status": "error", "message": "httpx not installed", "data": {}}
+
     url = f"{BASE_URL}/financial/statement"
-    headers = {"Authorization": f"Bearer {API_KEY}"}
+    headers = {"Authorization": f"Bearer {api_key}"}
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -352,7 +368,9 @@ def create_server():
         if not handler:
             return [TextContent(type="text", text=json.dumps({"error": f"Unknown tool: {name}"}))]
         try:
-            result = await handler(arguments)
+            result = await handler(arguments or {})
+            if isinstance(result, list):
+                return result
             return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False, indent=2))]
         except Exception as e:
             _log.error("[CNRDS] Tool %s failed: %s", name, e)
@@ -363,6 +381,9 @@ def create_server():
 
 async def main():
     """Entry point — wires async handlers to the MCP server and runs stdio transport."""
+    if not HAS_MCP:
+        raise RuntimeError("mcp package is required. Run: pip install mcp")
+    server = create_server()
     print("user-cnrd MCP Server starting... (stub mode without API key)", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(

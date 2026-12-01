@@ -34,36 +34,85 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
-
 from scripts.core.orchestrator import AgentOrchestrator, PipelineStage, PipelineStep
 from scripts.core.streaming import StreamEvent, StreamEventType
 
 logger = logging.getLogger(__name__)
 
+try:
+    from fastapi import FastAPI, HTTPException, Request
+    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.responses import JSONResponse, StreamingResponse
+    from pydantic import BaseModel
+
+    _FASTAPI_AVAILABLE = True
+except ImportError:
+    _FASTAPI_AVAILABLE = False
+    FastAPI = None
+    Request = Any
+
+    class HTTPException(Exception):  # type: ignore[no-redef]
+        def __init__(self, status_code: int = 500, detail: str = "") -> None:
+            super().__init__(detail)
+            self.status_code = status_code
+            self.detail = detail
+
+    class JSONResponse(dict):  # type: ignore[no-redef]
+        def __init__(self, content: Any = None, status_code: int = 200) -> None:
+            super().__init__(content=content, status_code=status_code)
+            self.content = content
+            self.status_code = status_code
+
+    class StreamingResponse:  # type: ignore[no-redef]
+        def __init__(self, content: Any, media_type: str = "", headers: dict | None = None) -> None:
+            self.content = content
+            self.media_type = media_type
+            self.headers = headers or {}
+
+    class BaseModel:  # type: ignore[no-redef]
+        def __init__(self, **kwargs: Any) -> None:
+            for k, v in kwargs.items():
+                setattr(self, k, v)
+
+
+class _NoOpApp:
+    """Lightweight route shim when optional fastapi extra is not installed."""
+
+    def get(self, _path: str, **_kwargs: Any):
+        def _decorator(fn):
+            return fn
+
+        return _decorator
+
+    def post(self, _path: str, **_kwargs: Any):
+        def _decorator(fn):
+            return fn
+
+        return _decorator
+
+
 # ─── App Setup ───────────────────────────────────────────────────────────────
 
+if _FASTAPI_AVAILABLE:
+    app: Any = FastAPI(
+        title="Research Pipeline SSE API",
+        version="1.0.0",
+        description=(
+            "Real-time streaming API for the paper/research pipeline. "
+            "Streams SSE events as pipeline stages execute, enabling live "
+            "frontend updates without polling."
+        ),
+    )
 
-app = FastAPI(
-    title="Research Pipeline SSE API",
-    version="1.0.0",
-    description=(
-        "Real-time streaming API for the paper/research pipeline. "
-        "Streams SSE events as pipeline stages execute, enabling live "
-        "frontend updates without polling."
-    ),
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Configure appropriately for production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],  # Configure appropriately for production
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+else:
+    app = _NoOpApp()
 
 # ─── Pipeline Presets ────────────────────────────────────────────────────────
 

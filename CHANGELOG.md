@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-01
+
+Module completeness, zero-`F821` codebase guarantee, CLI/MCP/UI rock-solid polish, 5-way 18-skill sync, and refreshed documentation & GitHub Pages site.
+
+### Fixed
+- **Zero-`F821` Codebase Guarantee & Runtime Crash Elimination** (`scripts/`, `mcp_servers/`):
+  - Resolved all undefined-name (`F821`) and runtime hazards across `scripts/research_framework/`, `scripts/core/`, `scripts/research_directions/`, top-level scripts, and all 43 `mcp_servers/` (**0 `F821` errors repo-wide**).
+  - Fixed `robustness_runner.py` SHA-256/MD5 method cache (`import hashlib`), replaced fabricated uniform PSM fallback in `regression_engine.py` with empirical linear-probability propensity scores, wired `CachedDataFetcher.nl_query()` + Layer-0 `EmpiricalCatalog` / `ProxyLaunderingAuditor` checks in `data_fetcher.py`, fixed `WorkflowVisualizer.to_modern_html()` JS template escaping, and aligned `DataFetchAgent.reflect()` dict contract.
+- **Unified `finai` CLI, Entrypoints & Lazy Secret Loading** (`scripts/cli.py`, `scripts/agent_pipeline.py`, `scripts/ai_router.py`, `scripts/research_framework/enhanced_pipeline.py`):
+  - Fixed `finai draft` / `finai pipeline` `parse_args(argv)` crash, added `--interactive` / `--max-iter`, made `ai_router._load_secrets()` lazy (never mutating `os.environ` or invoking macOS Keychain at import time), fixed `finai doctor`, added `finai --version` (`-V`), `finai novelty`, `finai review --adversarial --panel`, and `finai lab --method`.
+  - Fixed `enhanced_pipeline.py` `summary()` dict handling, offline `--allow-demo` run (skipping remote `AAPL` probe), `numeric_ledger.json` persistence, and automatic `PolicyGrounder` specification wiring.
+  - Hardened `health_check.py` (`/v1` URL normalization), `setup_wizard.py`, `register_mcp_servers.py` (`datetime` backup fix & `.venv` fallback), `start_research.py`, `report_generator.py`, `workflow_viz_server.py`, and `journal_template.py`.
+- **43-MCP Server Integrity & Honest Mock Governance** (`mcp_servers/`, `scripts/core/mock_data_governance.py`, `config/mcp_profiles.json`):
+  - Fixed stdio startup `NameError` (`server = create_server()`) and key-before-mock ordering in `user_chinese_customs`, `user_cnrd`, `user_sipo`, and `user_third_party_esg`.
+  - Unblocked live public IMF SDMX-JSON (`user_imf_data`) and OECD QNA (`user_oecd_data`) HTTP calls under `MCP_MOCK_MODE=disabled`, fixed `_SESSION` in `user_cryptocompare`, guarded optional `akshare`/`bs4`/`yfinance` imports cleanly across all 43 servers, populated `data_mode` in `SERVER_METADATA.json`, and expanded `KNOWN_MOCK_MCPS` (5 pure + 11 hybrid).
+- **Secondary UI Surfaces** (`scripts/dashboard.py`, `scripts/core/dashboard_advanced.py`, `scripts/core/interactive_explorer.py`):
+  - Fixed `render_tasks()` `col5` crash and replaced placeholder stubs with live file preview, cache telemetry, and 43-MCP inventory in `dashboard.py`; fixed numeric cost sorting & filtered DAG edges in `dashboard_advanced.py`; fixed `RegressionDiagnosticsExplorer.to_plotly_figure()` and implemented real pre-period DID slope t-tests in `interactive_explorer.py`; cross-linked **Empirical Lab Studio v2.5** across all three UIs.
+
+### Changed
+- **PEP 562 Lazy Public Exports & Claim-Ceiling Guardrails** (`scripts/research_framework/__init__.py`, `scripts/core/__init__.py`, `scripts/core/empirical_package.py`, `config/halt_rules/empirical_paper.yaml`, `.github/dependabot.yml`):
+  - Converted `scripts.research_framework` to PEP 562 lazy `__getattr__` (cutting cold import time by >99% to `<0.2s`) and exported all v0.6 flagship engines across `scripts.research_framework` and `scripts.core`.
+  - Enforced two-step $T \to M$ channel-effect doctrine and Sobel/Bootstrap share family deduplication across `empirical_package.py`, `SectionWritingAgent`, `llm_reviewer.py`, and `empirical_paper.yaml`, plus Dependabot `github-actions` grouping.
+- **5-Way 18-Skill Sync, Refreshed `使用指南.md` & MkDocs Site** (`scripts/sync_skills.py`, `使用指南.md`, `USAGE_GUIDE.md`, `AGENTS.md`, `CLAUDE.md`, `mkdocs.yml`, `.github/workflows/docs.yml`):
+  - Synchronized all 18 AI skills with zero drift across `knowledge/skills/`, `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, and `.agents/skills/` (`python scripts/sync_skills.py --check`).
+  - Overhauled `使用指南.md` (13 chapters), agent rules, README 36-harness tables, and `mkdocs.yml` + GitHub Pages deployment workflow.
+
 ## [0.6.0] - 2026-12-01
 
 Ecosystem, UI, Documentation & Deep Research Skills release.

@@ -30,6 +30,10 @@ except Exception:
     APP_VERSION = "0.0.0+unknown"
 APP_NAME = _APP_NAME
 BASE_URL = "https://min-api.cryptocompare.com/data"
+_SESSION = requests.Session()
+_SESSION.headers.update({
+    "User-Agent": f"FinResearch-Agent/{APP_VERSION} ({APP_NAME})"
+})
 server = Server(APP_NAME)
 
 

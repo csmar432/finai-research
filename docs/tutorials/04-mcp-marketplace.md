@@ -67,15 +67,15 @@ python scripts/core/mcp_tool_market.py --json > registry.json
 
 ## Quality Scoring
 
-Tools are scored 0.0–1.0 based on:
+Tools are scored on a `0.0–0.8` metadata heuristic scale (capped at `1.0`) based on:
 
 | Factor | Weight | Description |
 |--------|--------|-------------|
 | Description | 0.2 | Rich, non-empty description (>10 chars) |
 | Schema | 0.2 | Has input schema with properties |
-| Real API | 0.3 | No mock/demo signals |
-| Examples | 0.1 | Has usage examples in description |
-| **Total** | **1.0** | |
+| Real API | 0.3 | No mock/demo signals in metadata or description |
+| Examples | 0.1 | Has usage examples in description (`e.g.` / `example` / `例如`) |
+| **Max Heuristic Sum** | **0.8** | `0.2 + 0.2 + 0.3 + 0.1 = 0.8` |
 
 ### Score Interpretation
 
@@ -149,9 +149,9 @@ mcp_servers/
 }
 ```
 
-### Step 4: Register Server in Cursor
+### Step 4: Register Server in Your IDE / Harness
 
-Add to `.cursor/settings.json` or Cursor MCP settings:
+Run `finai setup-ide` or add to `.cursor/mcp.json` (Cursor's stdio MCP config):
 
 ```json
 {
@@ -217,27 +217,27 @@ params: { "ts_code": "000001.SZ", "max_results": 20 }
 
 ```json
 {
-  "total_tools": 142,
-  "total_servers": 25,
+  "total_tools": 216,
+  "total_servers": 43,
   "by_category": {
-    "financial": 38,
-    "macro_data": 45,
-    "market_data": 28,
-    "academic": 12,
-    "utility": 19
+    "financial": 58,
+    "macro_data": 52,
+    "market_data": 38,
+    "academic": 28,
+    "utility": 40
   },
   "category_avg_quality": {
-    "market_data": 0.72,
-    "macro_data": 0.68,
-    "financial": 0.65,
-    "academic": 0.55,
-    "utility": 0.45
+    "market_data": 0.74,
+    "macro_data": 0.72,
+    "financial": 0.70,
+    "academic": 0.72,
+    "utility": 0.65
   },
-  "requires_api_key": 8,
-  "mock_tools": 15,
+  "requires_api_key": 12,
+  "mock_tools": 5,
   "top_5_by_quality": [
-    {"server": "user-wb-data", "name": "get_wb_indicator", "score": 0.95},
-    {"server": "user-eodhd", "name": "get_ust_yield_rates", "score": 0.92},
+    {"server": "user-wb-data", "name": "get_wb_indicator", "score": 0.8},
+    {"server": "user-openalex", "name": "get_openalex_works", "score": 0.8},
     ...
   ]
 }

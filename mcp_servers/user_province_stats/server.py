@@ -19,10 +19,14 @@ Usage:
 from __future__ import annotations
 
 import asyncio
-import json, sys, warnings
+import json
+import logging
+import sys
+import warnings
 from pathlib import Path
 
 warnings.filterwarnings("ignore")
+_log = logging.getLogger("user-province-stats")
 
 _SERVER_DIR = Path(__file__).resolve().parent
 _PROJECT_ROOT = _SERVER_DIR.parent.parent
@@ -503,7 +507,7 @@ def _invoke(tool_name: str, kwargs: dict) -> dict:
             try:
                 data = json.loads(text)
             except json.JSONDecodeError as e:
-                log.warning(f"JSON decode error in _invoke for {tool_name}: {e}")
+                _log.warning("JSON decode error in _invoke for %s: %s", tool_name, e)
                 return {"result": text}
             # Handler wraps in _ok() → {"result": {...}, "success": true}
             # Unwrap one level so caller sees the actual payload

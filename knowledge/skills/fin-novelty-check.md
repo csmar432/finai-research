@@ -38,12 +38,8 @@
 
 ### 输出
 
-`output/fin-novelty/NOVELTY_REPORT.md` — 包含：
-- 新颖性评分（X/10）
-- 评级（HIGH/MEDIUM/LOW）
-- 定位策略
-- Reviewer 风险预警（哪些点会被质疑）
-- 3 篇最相关参考文献
+- `output/fin-novelty/NOVELTY_REPORT.md` — 新颖性评分（X/10）、评级（HIGH/MEDIUM/LOW）、审稿人风险预警与 3 篇最相关参考文献
+- `output/fin-novelty/NOVELTY_POSITIONING.md` — 由 `StructuredNoveltyEngine`（`scripts/core/novelty_engine.py`）生成的 5-Tuple $(T, Y, I, S, K)$ 定位矩阵与竞争文献差异化话术（所有竞争文献须经实时检索核验，严禁凭记忆编造）
 
 ## 调用方式
 

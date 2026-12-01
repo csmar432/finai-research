@@ -6,6 +6,10 @@
   "server_name": "user-arxiv",
   "serverIdentifier": "user-arxiv",
   "description": "ArXiv 学术论文搜索。使用 ArXiv API，完全免费，无需 API Key。覆盖cs, econ, eess, q-fin等学科。",
-  "tools": ["semantic_search", "get_arxiv_paper"],
-  "_note": "ArXiv API 限流：1秒1请求，避免批量抓取"
+  "tools": [
+    "semantic_search",
+    "get_arxiv_paper"
+  ],
+  "_note": "ArXiv API 限流：1秒1请求，避免批量抓取",
+  "data_mode": "live_api"
 }

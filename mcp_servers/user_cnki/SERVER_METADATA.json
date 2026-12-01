@@ -23,5 +23,6 @@
     "高频访问可能被临时封禁，建议请求间隔 ≥3 秒",
     "建议申请 CNKI 机构账号以获得更稳定的数据访问"
   ],
-  "disclaimer": "⚠️ 本服务存在法律风险。使用前请阅读 LEGAL_CONSENT.md 并设置环境变量 CLI_ACCEPT_RISK=cnki 表示同意。"
+  "disclaimer": "⚠️ 本服务存在法律风险。使用前请阅读 LEGAL_CONSENT.md 并设置环境变量 CLI_ACCEPT_RISK=cnki 表示同意。",
+  "data_mode": "live_api"
 }

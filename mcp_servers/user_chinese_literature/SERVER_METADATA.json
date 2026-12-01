@@ -24,5 +24,6 @@
     "如需使用爬虫方式（更高覆盖率），必须设置环境变量 CLI_ACCEPT_RISK=chinese-literature",
     "OpenAlex + Crossref 完全免费无法律风险，是推荐的默认方案"
   ],
-  "disclaimer": "⚠️ 本服务存在法律风险（爬取百度学术）。使用前请阅读 LEGAL_CONSENT.md 并设置环境变量 CLI_ACCEPT_RISK=chinese-literature 表示同意。"
+  "disclaimer": "⚠️ 本服务存在法律风险（爬取百度学术）。使用前请阅读 LEGAL_CONSENT.md 并设置环境变量 CLI_ACCEPT_RISK=chinese-literature 表示同意。",
+  "data_mode": "live_api"
 }

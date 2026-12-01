@@ -51,6 +51,10 @@ import warnings
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scripts.core.mock_template_engine import MockTemplateEngine
 
 # Bootstrap sys.path so `python scripts/ai_router.py` works
 # without requiring `pip install -e .` first.
@@ -93,6 +97,10 @@ class LLMCallResult:
 
 def _get_from_keychain(service: str, account: str) -> str | None:
     """从 macOS Keychain 读取密钥。"""
+    if sys.platform != "darwin":
+        return None
+    if os.environ.get("FINAI_DISABLE_KEYCHAIN", "").strip().lower() in {"1", "true", "yes"}:
+        return None
     try:
         result = subprocess.run(
             ["security", "find-generic-password", "-s", service,
@@ -116,19 +124,44 @@ _KEYCHAIN_MAP = {
     "OPENAI_API_KEY":    ("论文工作流", "OPENAI_API_KEY"),
 }
 
+_KEYCHAIN_LOADED = False
 
-def _load_secrets():
-    """优先从 Keychain 加载密钥，fallback 到 .env.local"""
-    project_root = Path(__file__).parent.parent
-    load_dotenv(project_root / ".env.local", override=False)
 
+def _should_skip_keychain() -> bool:
+    """Skip macOS Keychain subprocess probes when explicitly disabled or under isolated tests."""
+    if sys.platform != "darwin":
+        return True
+    if os.environ.get("FINAI_DISABLE_KEYCHAIN", "").strip().lower() in {"1", "true", "yes"}:
+        return True
+    if os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("FINAI_ENABLE_KEYCHAIN_IN_TESTS") != "1":
+        return True
+    if os.environ.get("FINAI_PROJECT_ROOT"):
+        return True
+    return False
+
+
+def _load_secrets() -> None:
+    """Lazy secret loader: respects ``paths.find_env_file`` and never runs at import time."""
+    global _KEYCHAIN_LOADED
+    try:
+        from scripts.core.paths import find_env_file
+
+        for env_name in (".env.local", ".env"):
+            env_file = find_env_file(env_name)
+            if env_file is not None:
+                load_dotenv(env_file, override=False)
+    except Exception:  # noqa: S110
+        pass
+
+    if _KEYCHAIN_LOADED or _should_skip_keychain():
+        return
+    _KEYCHAIN_LOADED = True
     for env_name, (service, account) in _KEYCHAIN_MAP.items():
+        if os.environ.get(env_name):
+            continue
         value = _get_from_keychain(service, account)
         if value:
-            os.environ[env_name] = value
-
-
-_load_secrets()
+            os.environ.setdefault(env_name, value)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -618,7 +651,16 @@ def _resolve_env(value):
 
 
 def load_llm_config() -> dict:
+    _load_secrets()
     config_path = CONFIG_DIR / "llm_config.json"
+    try:
+        from scripts.core.paths import resolve_project_root
+
+        override_cfg = resolve_project_root() / "config" / "llm_config.json"
+        if override_cfg.is_file():
+            config_path = override_cfg
+    except Exception:  # noqa: S110
+        pass
     if not config_path.exists():
         return {}
 
@@ -1184,9 +1226,12 @@ class AIRouter:
                 _log.warning("MockTemplateEngine not available, no fallback when all LLMs fail")
 
         # 检查各模型可用状态
+        ollama_enabled = os.getenv("OLLAMA_ENABLED", "false").lower() == "true"
         for key in ModelKey:
             cfg = self._pool.get(key)
-            if cfg:
+            if key == ModelKey.LOCAL_OLLAMA and not ollama_enabled:
+                self._available[key.value] = "⚪ Ollama 本地（未启用，需设置 OLLAMA_ENABLED=true）"
+            elif cfg:
                 client = self._bridge._get_client(key)
                 self._available[key.value] = (
                     f"✅ {cfg.display_name}" if client else "❌ 未配置"
@@ -1229,6 +1274,9 @@ class AIRouter:
 
     def status(self) -> dict[str, str]:
         """返回当前各模型的可用状态。"""
+        if os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("FINAI_PROJECT_ROOT"):
+            self._initialized = False
+            self._available.clear()
         self._lazy_init()
         return self._available.copy()
 

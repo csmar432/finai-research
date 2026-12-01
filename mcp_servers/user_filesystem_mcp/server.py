@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import sys
@@ -123,8 +124,8 @@ def _grep_content(p: Path, pattern: str, regex: bool = False, case_insensitive: 
                     results.append({"line": i, "content": line.strip(), "context": line[max(0,idx-20):idx+len(pattern)+20]})
             if len(results) >= 200:
                 break
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger("filesystem_mcp").debug("grep_file skipped %s: %s", p, exc)
     return results
 
 

@@ -6,8 +6,8 @@
   "generation_command": "python scripts/count_assets.py --sync-ssot",
   "_manual_overrides": {
     "_comment": "Fields below are NOT auto-detected by count_assets.py and require manual maintenance.",
-    "version.github_release": "v0.6.0 (Zenodo DOI 10.5281/zenodo.21262689 concept DOI; per-release DOI minted by webhook)",
-    "version.pypi": "0.6.0 (published)"
+    "version.github_release": "v0.6.1 (Zenodo DOI 10.5281/zenodo.21262689 concept DOI; per-release DOI minted by webhook)",
+    "version.pypi": "0.6.1 (published)"
   },
   "mcp": {
     "total_directories": 43,
@@ -58,7 +58,7 @@
       "arch_diagram_demos",
       "exact_permutation"
     ],
-    "note": "Smoke tests cover 56 of 58 modules. The remaining two demo/algorithm modules are tracked in zero_test_modules and still need dedicated tests."
+    "note": "Dedicated test files cover 61 of 63 modules. The remaining two demo/algorithm modules are tracked in zero_test_modules."
   },
   "skills": {
     "total": 18,
@@ -70,6 +70,7 @@
       "fin-paper-plan"
     ],
     "prompt_only": [
+      "fin-arch-diagram",
       "fin-paper-figure",
       "fin-paper-convert",
       "fin-submit-check",
@@ -105,8 +106,8 @@
     "note": "30 = unique keys in JOURNAL_METADATA dict. TEMPLATES dict has 44 entries with legacy aliases merged into 30 unique templates (see scripts/journal_template.py)."
   },
   "testing": {
-    "test_files": 698,
-    "test_functions": 13054,
+    "test_files": 701,
+    "test_functions": 13097,
     "numerical_correctness_tests": 9,
     "ci_coverage_gate": 60,
     "ci_coverage_target": 65,
@@ -124,16 +125,16 @@
     "note": "test_files/test_functions auto-counted by scripts/count_assets.py."
   },
   "documentation": {
-    "readme_lines_cn": 646,
-    "readme_lines_en": 283,
-    "claude_md_lines": 361,
-    "chinese_guide_lines": 1049
+    "readme_lines_cn": 297,
+    "readme_lines_en": 267,
+    "claude_md_lines": 193,
+    "chinese_guide_lines": 718
   },
   "version": {
-    "pyproject": "0.6.0",
-    "github_release": "v0.6.0",
+    "pyproject": "0.6.1",
+    "github_release": "0.6.1",
     "github_release_doi": "10.5281/zenodo.21262689",
     "github_release_date": "2026-12-01",
-    "pypi": "0.6.0"
+    "pypi": "0.6.1"
   }
 }

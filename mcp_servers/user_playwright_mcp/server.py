@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import logging
 import sys
 import warnings
 from pathlib import Path
@@ -76,15 +77,15 @@ def _close_browser():
     if _browser:
         try:
             _browser.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger("playwright_mcp").debug("browser.close failed: %s", exc)
         _browser = None
         _context = None
     if _playwright:
         try:
             _playwright.stop()
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger("playwright_mcp").debug("playwright.stop failed: %s", exc)
         _playwright = None
 
 
@@ -388,8 +389,8 @@ async def handle_pw_scrape_json(args: dict) -> list[TextContent]:
         for key, val in json_matches:
             try:
                 results[key] = json.loads(val)
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.getLogger("playwright_mcp").debug("json match parse skipped for %s: %s", key, exc)
 
         return [TextContent(type="text", text=json.dumps({
             "pattern": pattern,

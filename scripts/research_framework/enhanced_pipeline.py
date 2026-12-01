@@ -42,10 +42,15 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 
 import pandas as pd
 
@@ -363,13 +368,14 @@ class EnhancedPipeline:
             provenance.append(f"local_err:{exc}")
             _log.warning("[Step 1] 本地面板加载失败: %s", exc)
 
-        # Layer B: CachedDataFetcher (now also probes local root inside fallback)
-        if data is None:
+        # Layer B: CachedDataFetcher (now also probes local root inside fallback).
+        # Skip remote AAPL quote probing when allow_demo=True and no local panel was found.
+        if data is None and not self.allow_demo:
             try:
                 from scripts.research_framework.data_fetcher import CachedDataFetcher
 
                 fetcher = CachedDataFetcher(
-                    output_dir="data/",
+                    output_dir=str(self.output_dir / "data"),
                     enable_7layer_fallback=True,
                     enable_nl_router=False,
                     verbose=True,
@@ -1680,14 +1686,89 @@ class EnhancedPipeline:
             from scripts.core.empirical_package import package_from_pipeline_ctx
 
             pkg = package_from_pipeline_ctx(self.ctx)
+
+            # Auto-attach canonical PolicyGrounder check & confounder specs when topic matches
+            try:
+                from scripts.core.policy_grounder import PolicyGrounder
+
+                grounder = PolicyGrounder()
+                matched_policy = grounder.lookup_policy(self.topic)
+                if matched_policy is not None and "policy_grounding" not in pkg:
+                    prof = self.ctx.panel_profile or {}
+                    cohorts = [int(c) for c in (prof.get("cohorts") or []) if str(c).isdigit()]
+                    declared = cohorts if cohorts else list(matched_policy.adoption_years)
+                    val_res = grounder.validate_adoption_years(matched_policy.id, declared)
+                    if self.ctx.df is not None and not self.ctx.df.empty:
+                        t_col = prof.get("time_col") or ("year" if "year" in self.ctx.df.columns else None)
+                        if t_col and t_col in self.ctx.df.columns:
+                            s_start = int(self.ctx.df[t_col].min())
+                            s_end = int(self.ctx.df[t_col].max())
+                        else:
+                            s_start, s_end = matched_policy.active_window
+                    else:
+                        s_start, s_end = matched_policy.active_window
+                    overlaps = grounder.detect_confounder_overlaps(matched_policy.id, s_start, s_end)
+                    excl_specs = grounder.generate_exclusive_robustness_specs(matched_policy.id, s_start, s_end)
+                    pkg["policy_grounding"] = {
+                        "policy_id": matched_policy.id,
+                        "policy_name": matched_policy.name_en,
+                        "policy_name_zh": matched_policy.name_zh,
+                        "canonical_years": list(matched_policy.adoption_years),
+                        "declared_years": list(val_res.declared_years),
+                        "adoption_valid": bool(val_res.valid),
+                        "invalid_years": list(val_res.invalid_years),
+                        "validation_reason": val_res.reason,
+                        "sample_window": [s_start, s_end],
+                        "doi": matched_policy.doi,
+                        "confounder_overlaps": [
+                            {
+                                "confounder_id": c.confounder_id,
+                                "confounder_name_en": c.confounder_name_en,
+                                "confounder_name_zh": c.confounder_name_zh,
+                                "overlap_years": list(c.overlap_years),
+                                "severity": c.severity,
+                                "doi": c.doi,
+                            }
+                            for c in overlaps
+                        ],
+                        "exclusive_robustness_specs": [
+                            {
+                                "spec_id": s.spec_id,
+                                "confounder_id": s.confounder_id,
+                                "strategy": s.strategy,
+                                "control_variable": s.control_variable,
+                                "exclude_condition": s.exclude_condition,
+                                "overlap_years": list(s.overlap_years),
+                                "description_zh": s.description_zh,
+                                "description_en": s.description_en,
+                                "doi": s.doi,
+                            }
+                            for s in excl_specs
+                        ],
+                    }
+            except Exception as pg_exc:
+                _log.debug("[policy_grounding] skip attach: %s", pg_exc)
+
             path = self.output_dir / "empirical_package.json"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
                 json.dumps(pkg, ensure_ascii=False, indent=2, default=str),
                 encoding="utf-8",
             )
-            self.ctx.step_results["empirical_package"] = str(path)
+            self.ctx.step_results["empirical_package"] = {"status": "ok", "path": str(path)}
             _log.info("[empirical_package] wrote %s", path)
+
+            # Persist NumericLedger alongside empirical_package.json
+            try:
+                from scripts.core.numeric_provenance import NumericLedger
+
+                ledger = NumericLedger.from_empirical_package(pkg, panel_path=self.panel_path)
+                ledger_path = self.output_dir / "numeric_ledger.json"
+                ledger.save(ledger_path)
+                self.ctx.step_results["numeric_ledger"] = {"status": "ok", "path": str(ledger_path)}
+            except Exception as led_exc:
+                _log.warning("[numeric_ledger] skip write: %s", led_exc)
+
             dag_payload = self.run_causal_dag_audit(pkg)
             if dag_payload:
                 dag_path = self.output_dir / "causal_dag_payload.json"
@@ -1755,7 +1836,7 @@ class EnhancedPipeline:
         ]
 
         for step_name, result in self.ctx.step_results.items():
-            status = result.get("status", "unknown")
+            status = result.get("status", "unknown") if isinstance(result, dict) else ("ok" if result else "unknown")
             icon = "✅" if status == "ok" else "❌"
             lines.append(f"  {icon} Step {step_name[-1]}: {step_name} ({status})")
 
@@ -1794,9 +1875,18 @@ class EnhancedPipeline:
 # CLI ENTRY POINT
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _cli_main():
+def _cli_main(argv: list[str] | None = None) -> int:
     """CLI entry point for EnhancedPipeline."""
     import argparse
+
+    legacy_venues = ["JF", "JFE", "RFS", "JME", "经济研究", "金融研究", "管理世界", "IEEE", "ACL"]
+    try:
+        from scripts.cli import load_available_venues
+
+        dynamic_venues = load_available_venues()
+        venues = list(dict.fromkeys([*dynamic_venues, *legacy_venues]))
+    except Exception:
+        venues = legacy_venues
 
     parser = argparse.ArgumentParser(
         description="FinResearch Enhanced Pipeline — Modern DID + LaTeX + PDF Vision"
@@ -1809,16 +1899,21 @@ def _cli_main():
     )
     parser.add_argument(
         "--output",
+        "--output-dir",
+        dest="output",
         type=str,
         default="output/fin-manuscript",
         help="Output directory",
     )
     parser.add_argument(
         "--journal",
+        "--venue",
+        dest="journal",
         type=str,
         default="JFE",
-        choices=["JF", "JFE", "RFS", "JME", "经济研究", "金融研究", "管理世界", "IEEE", "ACL"],
-        help="Target journal",
+        choices=venues,
+        metavar="JOURNAL",
+        help="Target journal (30+ templates dynamically loaded)",
     )
     parser.add_argument(
         "--language",
@@ -1892,7 +1987,7 @@ def _cli_main():
         default="auto",
         help="Causal identification method: auto, did, iv, rdd, synthetic_did, synthetic_control, causal_ml",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     print(f"\n{'='*60}")
     print("  FinResearch Enhanced Pipeline")
@@ -1928,10 +2023,18 @@ def _cli_main():
     manifest_path = Path(args.output) / "enhanced_manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(
-        json.dumps(ctx.to_dict(), indent=2, ensure_ascii=False, default=str)
+        json.dumps(ctx.to_dict(), indent=2, ensure_ascii=False, default=str),
+        encoding="utf-8",
     )
     print(f"\n✅ Manifest saved: {manifest_path}")
+    if (ctx.df is None or ctx.df.empty) and not args.allow_demo:
+        print(
+            "❌ No usable panel loaded. Provide --panel <file> / FINAI_EMPIRICAL_DATA_ROOT or --allow-demo.",
+            file=sys.stderr,
+        )
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
-    _cli_main()
+    sys.exit(_cli_main())

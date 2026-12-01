@@ -37,6 +37,9 @@ warnings.filterwarnings("ignore")
 from scripts.research_framework.base import DataSource, ProvenanceTracker
 from scripts.core.provenance import ProvenanceChain
 
+_log = logging.getLogger("data_fetcher")
+_log.setLevel(logging.INFO)
+
 # ─── Tenacity / Circuit Breaker ─────────────────────────────────────────────
 
 try:
@@ -150,10 +153,6 @@ class DataFallbackEngine:
     def save_probe_log(self, path: str | Path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.get_probe_log().to_csv(path, index=False)
-
-
-_log = logging.getLogger("data_fetcher")
-_log.setLevel(logging.INFO)
 
 
 def save_df(df: pd.DataFrame, path: str | Path, **kwargs):
@@ -969,11 +968,43 @@ class CachedDataFetcher(DataFetcher):
 
     @property
     def nl_router(self):
-        """自然语言路由（nl_router.py 暂不可用）。"""
-        return None
+        """延迟初始化自然语言路由（scripts.core.nl_router.NLRouter）。"""
+        if not self.enable_nl:
+            return None
+        if self._nl_router is None:
+            try:
+                from scripts.core.nl_router import NLRouter
+
+                self._nl_router = NLRouter()
+            except Exception as exc:
+                _log.warning("[CachedDataFetcher] NLRouter init failed: %s", exc)
+                self._nl_router = None
+        return self._nl_router
 
     def nl_query(self, query: str) -> dict | None:
-        raise NotImplementedError("NL Router not yet available")
+        """通过自然语言路由执行数据查询；若未启用或路由不可用则优雅返回 None。"""
+        if not self.enable_nl:
+            _log.warning(
+                "[CachedDataFetcher] nl_query skipped: enable_nl_router=False. "
+                "Initialize CachedDataFetcher(enable_nl_router=True) to use NL routing."
+            )
+            return None
+        router = self.nl_router
+        if router is None:
+            return None
+        try:
+            res = router.route(query)
+            return {
+                "query": res.query,
+                "success": res.success,
+                "data": res.raw_results,
+                "dataframe": res.dataframe,
+                "sources": res.sources,
+                "errors": res.errors,
+            }
+        except Exception as exc:
+            _log.warning("[CachedDataFetcher] nl_query failed for %r: %s", query, exc)
+            return None
 
     # ── Cache-first fetch ─────────────────────────────────────────────────
 
@@ -1100,9 +1131,48 @@ class CachedDataFetcher(DataFetcher):
                     keys.append(str(v))
             keys.append(chain_name or "panel")
             if root.available and keys:
+                req_entity_level = str(
+                    args.get("entity_level") or args.get("requested_entity_level") or ""
+                ).strip()
+                req_construct = str(
+                    args.get("construct")
+                    or args.get("requested_construct")
+                    or chain_name
+                    or ""
+                ).strip()
+                catalog = None
+                auditor = None
+                if req_entity_level:
+                    try:
+                        from scripts.core.empirical_catalog import (
+                            EmpiricalCatalog,
+                            ProxyLaunderingAuditor,
+                        )
+
+                        catalog = EmpiricalCatalog(root)
+                        auditor = ProxyLaunderingAuditor()
+                    except Exception as cat_exc:
+                        _log.debug(
+                            "[CachedDataFetcher] EmpiricalCatalog unavailable: %s",
+                            cat_exc,
+                        )
                 hits = find_candidate_files(keys, root, limit=5)
                 for hit in hits:
                     try:
+                        audit_granularity = ""
+                        if req_entity_level and catalog is not None and auditor is not None:
+                            prof = catalog.get_profile(hit)
+                            decision = auditor.audit(req_entity_level, req_construct, prof)
+                            if not decision.allowed:
+                                _log.warning(
+                                    "[CachedDataFetcher] Layer0 candidate %s rejected by "
+                                    "ProxyLaunderingAuditor (%s): %s",
+                                    hit.name,
+                                    decision.laundering_type,
+                                    decision.reason,
+                                )
+                                continue
+                            audit_granularity = decision.actual_entity_level
                         suffix = hit.suffix.lower()
                         if suffix == ".csv":
                             frame = pd.read_csv(hit)
@@ -1119,6 +1189,8 @@ class CachedDataFetcher(DataFetcher):
                             "_source": "local_empirical",
                             "_path": str(hit),
                         }
+                        if audit_granularity:
+                            payload["_entity_granularity"] = audit_granularity
                         self.tracker.record(
                             f"fallback:{chain_name}",
                             DataSource.MANUAL,

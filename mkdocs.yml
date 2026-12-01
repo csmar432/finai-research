@@ -1,8 +1,8 @@
 # mkdocs.yml — Documentation site configuration
 # Built with Material for MkDocs
 
-site_name: FinResearch Agent 文档
-site_description: 经济金融领域 AI 学术研究工作流文档
+site_name: FinAI Research Workflow 文档
+site_description: 面向经济与金融实证研究的可信 AI 研究操作系统文档
 site_author: FinAI Research Workflow Contributors
 site_url: https://csmar432.github.io/finai-research
 
@@ -14,14 +14,20 @@ site_dir: .site
 
 docs_dir: docs
 
-# Exclude internal plan documents and legacy files
+# Exclude internal audit notes, marketing drafts, and legacy files
 exclude_docs: |
   README.md
   !tutorials/README.md
   plans/
-  论文写作工作流使用指南.md
+  audit/
+  blog/
+  manual/
   zhihu-publish/
-
+  论文写作工作流使用指南.md
+  DISCUSSION_TEMPLATES.md
+  GITHUB_DISCUSSIONS_SETUP.md
+  MANUAL_SOCIAL_PREVIEW_UPLOAD.md
+  REMEDIATION_2026-08-03.md
 
 theme:
   name: material
@@ -75,16 +81,23 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - 快速入门:
+  - 快速入门与接入:
+      - 36 款 IDE / Harness 一键导入: IDE_HARNESS_SETUP.md
       - 教程总览: tutorials/README.md
-      - 安装配置: tutorials/01-quickstart.md
+      - 安装与首次运行: tutorials/01-quickstart.md
+      - Docker 容器化部署: DOCKER_INSTALL.md
       - 金融研究报告: tutorials/02-financial-report.md
-      - 研究方向设计: tutorials/03-research-directions.md
-  - MCP 工具:
-      - MCP 市场: tutorials/04-mcp-marketplace.md
-      - 数据源参考: external_data_sources.md
-  - 进阶:
+      - 研究方向系统: tutorials/03-research-directions.md
+  - 数据治理与 MCP:
+      - MCP 工具市场: tutorials/04-mcp-marketplace.md
+      - 43 个 MCP 分层与透明披露: MCP_SERVER_TIERING.md
+      - 数据溯源与 Mock 政策: MOCK_DATA_POLICY.md
+      - 外部数据源参考: external_data_sources.md
+  - 进阶与 API:
       - 事件驱动研究: tutorials/05-event-driven-research.md
-      - API 参考: api_reference.md
-  - 项目:
-      - 架构设计: ARCHITECTURE.md
+      - 去 AI 味学术写作规范: writing-guide/ANTI_AI_WRITING_GUIDE.md
+      - Python API 参考: api_reference.md
+  - 架构与引用:
+      - 系统架构设计: ARCHITECTURE.md
+      - 架构决策记录 (ADR): adr/ADR_INDEX.md
+      - 学术引用指南: CITATION_GUIDE.md

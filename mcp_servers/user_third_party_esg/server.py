@@ -121,9 +121,18 @@ TOOLS: list[Tool] = [
 ]
 
 
+def _get_keys() -> tuple[str, str, str]:
+    return (
+        os.environ.get("SYNTAO_API_KEY", "") or SYNTAO_KEY,
+        os.environ.get("CSI_ESG_API_KEY", "") or CSI_KEY,
+        os.environ.get("THIRD_PARTY_ESG_KEY", "") or CUSTOM_KEY,
+    )
+
+
 def _check_credentials() -> dict:
     """Check if any ESG API key is configured."""
-    if not (SYNTAO_KEY or CSI_KEY or CUSTOM_KEY):
+    syntao_key, csi_key, custom_key = _get_keys()
+    if not (syntao_key or csi_key or custom_key):
         return {
             "status": "warning",
             "message": "No ESG API key configured. Set SYNTAO_API_KEY, CSI_ESG_API_KEY, or THIRD_PARTY_ESG_KEY environment variable.",
@@ -132,18 +141,18 @@ def _check_credentials() -> dict:
     return {}
 
 
-async def handle_esg_rating(params: dict) -> dict:
+async def handle_esg_rating(params: dict) -> dict | list[TextContent]:
     """Get ESG rating or return stub data."""
-    check = check_mock_permission(params, "get_esg_rating", "user_third_party_esg")
-    if check is not None:
-        return check
-
     stock_code = params.get("stock_code", "")
     company_name = params.get("company_name", "")
     provider = params.get("provider", "all")
     include_subscores = params.get("include_subscores", True)
+    syntao_key, csi_key, _ = _get_keys()
 
-    if not (SYNTAO_KEY or CSI_KEY):
+    if not (syntao_key or csi_key):
+        check = check_mock_permission(params, "get_esg_rating", "user-third-party-esg")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -161,13 +170,16 @@ async def handle_esg_rating(params: dict) -> dict:
             "note": "Sample data from stub. Configure ESG API keys for real data.",
         }
 
-    if provider in ("syntao", "all") and SYNTAO_KEY:
+    if not HAS_HTTPX:
+        return {"status": "error", "message": "httpx not installed", "data": {}}
+
+    if provider in ("syntao", "all") and syntao_key:
         url = "https://api.syntao.com/esg/rating"
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.get(
                     url,
-                    headers={"Authorization": f"Bearer {SYNTAO_KEY}"},
+                    headers={"Authorization": f"Bearer {syntao_key}"},
                     params={k: v for k, v in params.items() if k != "provider" and v is not None},
                 )
                 resp.raise_for_status()
@@ -175,13 +187,13 @@ async def handle_esg_rating(params: dict) -> dict:
         except Exception as e:
             _log.warning("[ESG] SynTao API failed: %s", e)
 
-    if provider in ("csi", "all") and CSI_KEY:
+    if provider in ("csi", "all") and csi_key:
         url = "https://api.csi.com.cn/esg/rating"
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.get(
                     url,
-                    headers={"X-API-Key": CSI_KEY},
+                    headers={"X-API-Key": csi_key},
                     params={k: v for k, v in params.items() if k != "provider" and v is not None},
                 )
                 resp.raise_for_status()
@@ -196,16 +208,15 @@ async def handle_esg_rating(params: dict) -> dict:
     }
 
 
-async def handle_esg_trend(params: dict) -> dict:
+async def handle_esg_trend(params: dict) -> dict | list[TextContent]:
     """Get ESG trend or return stub data."""
-    check = check_mock_permission(params, "get_esg_trend", "user_third_party_esg")
-    if check is not None:
-        return check
-
     stock_code = params.get("stock_code", "")
-    params.get("years", 5)
+    syntao_key, _, _ = _get_keys()
 
-    if not SYNTAO_KEY:
+    if not syntao_key:
+        check = check_mock_permission(params, "get_esg_trend", "user-third-party-esg")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -220,12 +231,15 @@ async def handle_esg_trend(params: dict) -> dict:
             "note": "Sample trend data. Configure SYNTAO_API_KEY for real data.",
         }
 
+    if not HAS_HTTPX:
+        return {"status": "error", "message": "httpx not installed", "data": []}
+
     url = "https://api.syntao.com/esg/trend"
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.get(
                 url,
-                headers={"Authorization": f"Bearer {SYNTAO_KEY}"},
+                headers={"Authorization": f"Bearer {syntao_key}"},
                 params=params,
             )
             resp.raise_for_status()
@@ -235,16 +249,15 @@ async def handle_esg_trend(params: dict) -> dict:
         return {"status": "error", "message": str(e), "data": []}
 
 
-async def handle_esg_controversy(params: dict) -> dict:
+async def handle_esg_controversy(params: dict) -> dict | list[TextContent]:
     """Get ESG controversy events or return stub data."""
-    check = check_mock_permission(params, "get_esg_controversy", "user_third_party_esg")
-    if check is not None:
-        return check
-
     stock_code = params.get("stock_code", "")
-    params.get("event_type", "all")
+    _, _, custom_key = _get_keys()
 
-    if not CUSTOM_KEY:
+    if not custom_key:
+        check = check_mock_permission(params, "get_esg_controversy", "user-third-party-esg")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -273,12 +286,15 @@ async def handle_esg_controversy(params: dict) -> dict:
             "note": "Sample controversy data. Configure THIRD_PARTY_ESG_KEY for real data.",
         }
 
+    if not HAS_HTTPX:
+        return {"status": "error", "message": "httpx not installed", "data": []}
+
     url = "https://api.esgdata.com/controversy"
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.get(
                 url,
-                headers={"Authorization": f"Bearer {CUSTOM_KEY}"},
+                headers={"Authorization": f"Bearer {custom_key}"},
                 params={k: v for k, v in params.items() if v is not None},
             )
             resp.raise_for_status()
@@ -288,16 +304,16 @@ async def handle_esg_controversy(params: dict) -> dict:
         return {"status": "error", "message": str(e), "data": []}
 
 
-async def handle_esg_ranking(params: dict) -> dict:
+async def handle_esg_ranking(params: dict) -> dict | list[TextContent]:
     """Get ESG ranking or return stub data."""
-    check = check_mock_permission(params, "get_esg_ranking", "user_third_party_esg")
-    if check is not None:
-        return check
-
     market = params.get("market", "A-share")
     top_n = params.get("top_n", 100)
+    _, csi_key, _ = _get_keys()
 
-    if not CSI_KEY:
+    if not csi_key:
+        check = check_mock_permission(params, "get_esg_ranking", "user-third-party-esg")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -313,12 +329,15 @@ async def handle_esg_ranking(params: dict) -> dict:
             "note": "Sample ranking data. Configure CSI_ESG_API_KEY for real data.",
         }
 
+    if not HAS_HTTPX:
+        return {"status": "error", "message": "httpx not installed", "data": []}
+
     url = "http://www.csi.com.cn/api/esg/ranking"
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.get(
                 url,
-                headers={"X-API-Key": CSI_KEY},
+                headers={"X-API-Key": csi_key},
                 params={k: v for k, v in params.items() if v is not None},
             )
             resp.raise_for_status()
@@ -349,7 +368,9 @@ def create_server():
         if not handler:
             return [TextContent(type="text", text=json.dumps({"error": f"Unknown tool: {name}"}))]
         try:
-            result = await handler(arguments)
+            result = await handler(arguments or {})
+            if isinstance(result, list):
+                return result
             return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False, indent=2))]
         except Exception as e:
             _log.error("[ESG] Tool %s failed: %s", name, e)
@@ -359,6 +380,9 @@ def create_server():
 
 
 async def main():
+    if not HAS_MCP:
+        raise RuntimeError("mcp package is required. Run: pip install mcp")
+    server = create_server()
     print("user-third-party-esg MCP Server starting... (stub mode without API key)", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(

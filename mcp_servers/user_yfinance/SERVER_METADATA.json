@@ -16,5 +16,6 @@
     "get_yf_etf_holdings"
   ],
   "_data_source": "Yahoo Finance via yfinance Python library",
-  "_note": "无需 API Key，直接使用 yfinance"
+  "_note": "无需 API Key，直接使用 yfinance",
+  "data_mode": "live_api"
 }

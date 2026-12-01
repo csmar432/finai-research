@@ -8,9 +8,9 @@
 
 The research directions system (`scripts/research_directions/`) is a unified framework for multi-domain financial economics research. It provides:
 
-- **Pre-built research templates** for 11 directions (8 YAML-defined + 3 Python class files): carbon economics, green finance, macro finance, asset pricing, corporate finance, digital finance, behavioral finance, fintech innovation, real estate finance, international finance, and political economy of finance
+- **Pre-built research templates** across **14 Python direction modules** plus declarative entries in `directions.yaml`: carbon economics, green finance, macro finance, asset pricing, corporate finance, digital finance, behavioral finance, fintech innovation, real estate finance, international finance, political economy of finance, and specialized domain extensions
 - **Methodology chains** with econometric step-by-step guidance
-- **Data acquisition strategies** via MCP tools
+- **Data acquisition strategies** via Layer-0 local panels and MCP tools
 - **Auto-registration** — new directions register themselves automatically
 - **Keyword search** — find directions by topic or research interest
 - **LLM-based recommendation** — suggest directions from natural language descriptions
@@ -21,20 +21,19 @@ The research directions system (`scripts/research_directions/`) is a unified fra
 
 ```
 scripts/research_directions/
-├── __init__.py           # Core: DirectionFactory, BaseResearchDirection, Registry
-├── directions.yaml       # YAML-defined directions (8 directions)
-├── carbon_economics.py   # CarbonEconomicsDirection class
-├── green_finance.py      # GreenFinanceDirection class
-├── carbon_economics.py   # CarbonEconomicsDirection
-├── macro_finance.py      # MacroFinanceDirection
-├── asset_pricing.py      # AssetPricingDirection
-├── corporate_finance.py  # CorporateFinanceDirection
-├── digital_finance.py    # DigitalFinanceDirection
-├── behavioral_finance.py  # BehavioralFinanceDirection
-├── fintech_innovation.py # FintechInnovationDirection
-├── real_estate_finance.py # RealEstateFinanceDirection
-├── international_finance.py # InternationalFinanceDirection
-└── political_economy_finance.py # PoliticalEconomyFinanceDirection
+├── __init__.py                  # Core: DirectionFactory, BaseResearchDirection, Registry
+├── directions.yaml              # Declarative YAML-defined directions
+├── carbon_economics.py          # CarbonEconomicsDirection
+├── green_finance.py             # GreenFinanceDirection
+├── macro_finance.py             # MacroFinanceDirection
+├── asset_pricing.py             # AssetPricingDirection
+├── corporate_finance.py         # CorporateFinanceDirection
+├── digital_finance.py           # DigitalFinanceDirection
+├── behavioral_finance.py        # BehavioralFinanceDirection
+├── fintech_innovation.py        # FintechInnovationDirection
+├── real_estate_finance.py       # RealEstateFinanceDirection
+├── international_finance.py     # InternationalFinanceDirection
+└── political_economy_finance.py # PoliticalEconomyFinanceDirection (+ domain helper modules)
 ```
 
 ---

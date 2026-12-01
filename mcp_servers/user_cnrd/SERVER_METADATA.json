@@ -11,5 +11,6 @@
     "search_cnrd_papers",
     "get_cnrd_company",
     "get_cnrd_financial"
-  ]
+  ],
+  "data_mode": "keyed_api_or_mock"
 }

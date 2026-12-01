@@ -13,9 +13,14 @@ Usage:
 
 from __future__ import annotations
 
-import json, sys, warnings, re
+import json
+import logging
+import re
+import sys
+import warnings
 from pathlib import Path
 warnings.filterwarnings("ignore")
+_log = logging.getLogger("user-eastmoney-fund")
 
 _SERVER_DIR = Path(__file__).resolve().parent
 _PROJECT_ROOT = _SERVER_DIR.parent.parent
@@ -34,7 +39,11 @@ except ImportError:
     pass
 
 import requests
-import akshare as ak
+
+try:
+    import akshare as ak
+except ImportError:
+    ak = None  # type: ignore[assignment]
 
 try:
     from mcp.server import Server, NotificationOptions
@@ -131,33 +140,34 @@ TOOLS = [
 # ── 数据获取函数 ───────────────────────────────────────────────────────────
 
 async def handle_fund_nav(args: dict) -> list[TextContent]:
+    fund_code = args.get("fund_code", "")
+    if not fund_code:
+        return [TextContent(type="text", text=json.dumps({"error": "fund_code is required"}))]
+    if ak is not None:
+        try:
+            # 使用akshare获取基金净值
+            symbol = fund_code.replace(".OF", "")
+            df = ak.fund_open_fund_info_em(symbol=symbol, indicator="单位净值走势")
+            return [TextContent(type="text", text=_df_to_json(df))]
+        except Exception as exc:
+            _log.debug("ak.fund_open_fund_info_em failed, consulting mock fallback: %s", exc)
+
     check = check_mock_permission(args, "handle_fund_nav", "user-eastmoney-fund")
     if check is not None:
         return check
 
-
-    fund_code = args.get("fund_code", "")
-    if not fund_code:
-        return [TextContent(type="text", text=json.dumps({"error": "fund_code is required"}))]
-    try:
-        # 使用akshare获取基金净值
-        symbol = fund_code.replace(".OF", "")
-        df = ak.fund_open_fund_info_em(symbol=symbol, indicator="单位净值走势")
-        return [TextContent(type="text", text=_df_to_json(df))]
-    except Exception:
-        # 返回模拟数据
-        result = {
-            "data": [
-                {"date": "2024-01-02", "nav": 1.2356, "acc_nav": 2.4567, "daily_return": 0.52},
-                {"date": "2024-01-09", "nav": 1.2412, "acc_nav": 2.4689, "daily_return": 0.45},
-                {"date": "2024-01-16", "nav": 1.2389, "acc_nav": 2.4656, "daily_return": -0.19},
-                {"date": "2024-01-23", "nav": 1.2456, "acc_nav": 2.4789, "daily_return": 0.54},
-                {"date": "2024-02-01", "nav": 1.2512, "acc_nav": 2.4898, "daily_return": 0.45},
-            ],
-            "fund_code": fund_code,
-            "note": "基金净值数据(单位:元)"
-        }
-        return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
+    result = {
+        "data": [
+            {"date": "2024-01-02", "nav": 1.2356, "acc_nav": 2.4567, "daily_return": 0.52},
+            {"date": "2024-01-09", "nav": 1.2412, "acc_nav": 2.4689, "daily_return": 0.45},
+            {"date": "2024-01-16", "nav": 1.2389, "acc_nav": 2.4656, "daily_return": -0.19},
+            {"date": "2024-01-23", "nav": 1.2456, "acc_nav": 2.4789, "daily_return": 0.54},
+            {"date": "2024-02-01", "nav": 1.2512, "acc_nav": 2.4898, "daily_return": 0.45},
+        ],
+        "fund_code": fund_code,
+        "note": "基金净值数据(单位:元)"
+    }
+    return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
 
 
 async def handle_fund_holdings(args: dict) -> list[TextContent]:

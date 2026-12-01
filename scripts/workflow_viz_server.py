@@ -21,6 +21,7 @@ import argparse
 import html as _html
 import json
 import socket
+import sys
 import threading
 import time
 import webbrowser
@@ -29,7 +30,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 # ── 项目路径 ─────────────────────────────────────────────────────────────────
-PROJECT_ROOT = Path(__file__).parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 HTML_FILE = PROJECT_ROOT / "workflow_demo.html"
 EMPIRICAL_HTML_FILE = PROJECT_ROOT / "output" / "empirical_explorer.html"
 OUTPUT_DIR: Path | None = None
@@ -580,7 +583,11 @@ def get_empirical_html(html_path: Path | None = None) -> tuple[bytes, int]:
     if html_path is not None:
         target = Path(html_path)
     elif OUTPUT_DIR is not None:
-        target = Path(OUTPUT_DIR) / "empirical_explorer.html"
+        candidate = Path(OUTPUT_DIR) / "empirical_explorer.html"
+        if candidate.exists() or (Path(OUTPUT_DIR) / "empirical_package.json").exists():
+            target = candidate
+        else:
+            target = EMPIRICAL_HTML_FILE
     else:
         target = EMPIRICAL_HTML_FILE
 
@@ -870,24 +877,26 @@ class VisualizationServer:
             OUTPUT_DIR = self.output_dir
 
     def is_running(self) -> bool:
-        if not self._running or self._server is None:
-            try:
-                with socket.create_connection(("localhost", self.port), timeout=1):
-                    return True
-            except Exception:
-                return False
-        return True
+        if self._running and self._server is not None:
+            return True
+        try:
+            import urllib.request
+
+            with urllib.request.urlopen(f"http://localhost:{self.port}/wf_status", timeout=1) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
 
     def start(self, open_browser: bool = True) -> bool:
-        if self.is_running():
+        if self._running and self._server is not None:
             print(f"  可视化服务已运行于 {self.url}")
             return True
 
         try:
             self._server = ThreadingHTTPServer(("localhost", self.port), WFHandler)
         except OSError as exc:
-            if "Address already in use" in str(exc) or exc.errno == 48:
-                print(f"  端口 {self.port} 已被占用，请先关闭占用进程或指定 --port")
+            if "Address already in use" in str(exc) or exc.errno in (48, 98):
+                print(f"  ❌ 端口 {self.port} 已被占用，请先关闭占用进程或指定 --port", file=sys.stderr)
                 try:
                     import subprocess
                     result = subprocess.run(
@@ -895,7 +904,7 @@ class VisualizationServer:
                         capture_output=True, text=True, timeout=5
                     )
                     if result.stdout.strip():
-                        print(f"  占用进程:\n{result.stdout.strip()}")
+                        print(f"  占用进程:\n{result.stdout.strip()}", file=sys.stderr)
                 except Exception:
                     pass
                 return False
@@ -944,6 +953,7 @@ def main(argv: list[str] | None = None):
     args = parser.parse_args(argv)
 
     global OUTPUT_DIR
+    prev_output_dir = OUTPUT_DIR
     if args.output_dir:
         OUTPUT_DIR = Path(args.output_dir)
 
@@ -956,7 +966,9 @@ def main(argv: list[str] | None = None):
         print(f"  输出目录: {args.output_dir}")
     print("=" * 50)
 
-    server.start(open_browser=not args.no_browser)
+    if not server.start(open_browser=not args.no_browser):
+        OUTPUT_DIR = prev_output_dir
+        return 1
 
     print("\n  按 Ctrl+C 停止服务\n")
     try:
@@ -966,7 +978,8 @@ def main(argv: list[str] | None = None):
         print("\n  停止服务...")
         server.stop()
         print("  已停止")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

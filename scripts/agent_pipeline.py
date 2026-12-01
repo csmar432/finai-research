@@ -49,7 +49,11 @@ import time
 import webbrowser
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from scripts.core.quality_gates import PaperQualityGates
+    from scripts.core.reviewer import AutoReviewRules
 
 # Bootstrap sys.path so `python scripts/agent_pipeline.py` works without `pip install -e .`
 from scripts.core import _bootstrap  # noqa: F401
@@ -835,6 +839,8 @@ class AgentPipelineConfig:
     direction: str | None = None  # "green_finance", "digital_finance", "carbon_economics", etc.
     # Auto-generate architecture diagrams for PPT use (default off)
     auto_arch_diagrams: bool = False
+    # Optional override for single-stage agent max_iterations
+    max_iterations: int | None = None
 
 
 # ─── Direction Result ──────────────────────────────────────────────────────────
@@ -1216,6 +1222,10 @@ class AgentPipeline:
         self._orchestrator.register_default_agents(
             citation_verifier=self._verifier,
         )
+        if self.config.max_iterations is not None:
+            for ag in getattr(self._orchestrator, "_agents", {}).values():
+                if hasattr(ag, "config") and hasattr(ag.config, "max_iterations"):
+                    ag.config.max_iterations = int(self.config.max_iterations)
 
         # Initialize HITL gate
         if self.config.use_hitl:
@@ -3404,8 +3414,16 @@ Examples:
         help="研究方向/研究主题",
     )
     parser.add_argument(
-        "--venue", type=str, default=None,
+        "--venue", "--journal", dest="venue", type=str, default=None,
         help="目标期刊（如：经济研究、金融研究、NeurIPS）",
+    )
+    parser.add_argument(
+        "--max-iter", type=int, default=None,
+        help="单阶段 Agent 最大反思迭代次数（可选覆盖默认配置）",
+    )
+    parser.add_argument(
+        "--interactive", action="store_true",
+        help="交互模式：未指定 --topic 时从终端读取研究主题，并启用 HITL 审批门",
     )
     parser.add_argument(
         "--langgraph", action="store_true",
@@ -3471,7 +3489,19 @@ Examples:
         ),
     )
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+
+    if args.interactive:
+        args.use_hitl = True
+        if not args.topic:
+            if sys.stdin is not None and sys.stdin.isatty():
+                try:
+                    args.topic = input("请输入研究方向/研究主题: ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    return 2
+            if not args.topic:
+                print("ERROR: --interactive without --topic requires an interactive TTY input.", file=sys.stderr)
+                return 2
 
     # ── Stage 3 short-circuit: novelty check only ──
     if args.novelty_check:
@@ -3526,6 +3556,8 @@ Examples:
     config = AgentPipelineConfig(topic=args.topic or "")
     if args.venue:
         config.venue = args.venue
+    if args.max_iter is not None:
+        config.max_iterations = max(1, int(args.max_iter))
     if args.use_hitl:
         config.use_hitl = True
         if args.hitl_stages:

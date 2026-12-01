@@ -1,7 +1,7 @@
 {
   "name": "BEA Data",
   "version": "1.0.0",
-  "is_mock": false,
+  "is_mock": true,
   "requires_api_key": true,
   "api_key_env_var": "BEA_API_KEY",
   "server_name": "bea-data",
@@ -19,5 +19,6 @@
     "NIPA国民账户",
     "行业GDP",
     "消费/投资"
-  ]
+  ],
+  "data_mode": "static_demo_mock"
 }

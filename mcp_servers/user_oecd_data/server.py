@@ -14,9 +14,15 @@ Usage:
 
 from __future__ import annotations
 
-import json, sys, warnings, os, re
+import json
+import logging
+import os
+import re
+import sys
+import warnings
 from pathlib import Path
 warnings.filterwarnings("ignore")
+_log = logging.getLogger("user-oecd-data")
 
 _SERVER_DIR = Path(__file__).resolve().parent
 _PROJECT_ROOT = _SERVER_DIR.parent.parent
@@ -130,11 +136,21 @@ def _oecd_fetch(url: str) -> dict | None:
         return None
 
 
-async def handle_gdp(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_gdp", "user-oecd-data")
-    if check is not None:
-        return check
+def _oecd_http_error(args: dict, tool_name: str, message: str, url: str, note: str) -> list[TextContent]:
+    """Return structured HTTP error; consult mock permission only if mock fallback was explicitly requested."""
+    if args.get("use_mock_fallback"):
+        check = check_mock_permission(args, tool_name, "user-oecd-data")
+        if check is not None:
+            return check
+    return [TextContent(type="text", text=json.dumps({
+        "_error": True, "_mock": False,
+        "message": message,
+        "api_url": url,
+        "note": note,
+    }, ensure_ascii=False))]
 
+
+async def handle_gdp(args: dict) -> list[TextContent]:
     country = args.get("country_code", "USA")
     args.get("indicator", "gdp_growth")
     year_range = args.get("year_range", "2010-2025")
@@ -177,8 +193,8 @@ async def handle_gdp(args: dict) -> list[TextContent]:
                     "note": "GDP现价美元（十亿美元）"
                 }, ensure_ascii=False))]
 
-        except Exception:
-            pass
+        except Exception as e:
+            _log.debug("handle_gdp primary QNA parse failed for %s: %s", country, e)
 
     # Fallback: try GDP growth rate
     url2 = f"{_OECD_BASE}/QNA/{oecd_country}.GDPV.VOBARSA.Q/all"
@@ -203,23 +219,20 @@ async def handle_gdp(args: dict) -> list[TextContent]:
                     "api_url": url2, "data": sorted(data, key=lambda x: x["year"]),
                     "note": "GDP同比增速(%)"
                 }, ensure_ascii=False))]
-        except Exception:
-            pass
+        except Exception as e:
+            _log.debug("handle_gdp secondary QNA parse failed for %s: %s", country, e)
 
     # API failed — return error marker (not mock data)
-    return [TextContent(type="text", text=json.dumps({
-        "_error": True, "_mock": False,
-        "message": f"OECD GDP API failed for {country}. Check network or try again.",
-        "api_url": url,
-        "note": "真实API调用失败，未返回模拟数据"
-    }, ensure_ascii=False))]
+    return _oecd_http_error(
+        args,
+        "handle_gdp",
+        f"OECD GDP API failed for {country}. Check network or try again.",
+        url,
+        "真实API调用失败，未返回模拟数据",
+    )
 
 
 async def handle_employment(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_employment", "user-oecd-data")
-    if check is not None:
-        return check
-
     country = args.get("country_code", "USA")
     indicator = args.get("indicator", "unemployment_rate")
     country_map = {"USA": "USA", "CHN": "CHN", "DEU": "DEU", "JPN": "JPN",
@@ -249,22 +262,19 @@ async def handle_employment(args: dict) -> list[TextContent]:
                     "api_url": url, "data": data,
                     "note": "失业率(%)"
                 }, ensure_ascii=False))]
-        except Exception:
-            pass
+        except Exception as e:
+            _log.debug("handle_employment parse failed for %s: %s", country, e)
 
-    return [TextContent(type="text", text=json.dumps({
-        "_error": True, "_mock": False,
-        "message": f"OECD Employment API failed for {country}.",
-        "api_url": url,
-        "note": "真实API调用失败"
-    }, ensure_ascii=False))]
+    return _oecd_http_error(
+        args,
+        "handle_employment",
+        f"OECD Employment API failed for {country}.",
+        url,
+        "真实API调用失败",
+    )
 
 
 async def handle_trade(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_trade", "user-oecd-data")
-    if check is not None:
-        return check
-
     country = args.get("country_code", "USA")
     indicator = args.get("indicator", "exports")
     country_map = {"USA": "USA", "CHN": "CHN", "DEU": "DEU", "JPN": "JPN",
@@ -293,22 +303,19 @@ async def handle_trade(args: dict) -> list[TextContent]:
                     "api_url": url, "data": data,
                     "note": "商品贸易额(十亿美元)"
                 }, ensure_ascii=False))]
-        except Exception:
-            pass
+        except Exception as e:
+            _log.debug("handle_trade parse failed for %s: %s", country, e)
 
-    return [TextContent(type="text", text=json.dumps({
-        "_error": True, "_mock": False,
-        "message": f"OECD Trade API failed for {country}.",
-        "api_url": url,
-        "note": "真实API调用失败"
-    }, ensure_ascii=False))]
+    return _oecd_http_error(
+        args,
+        "handle_trade",
+        f"OECD Trade API failed for {country}.",
+        url,
+        "真实API调用失败",
+    )
 
 
 async def handle_tfp(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_tfp", "user-oecd-data")
-    if check is not None:
-        return check
-
     country = args.get("country_code", "USA")
     indicator = args.get("indicator", "tfp_growth")
     country_map = {"USA": "USA", "CHN": "CHN", "DEU": "DEU", "JPN": "JPN",
@@ -337,15 +344,16 @@ async def handle_tfp(args: dict) -> list[TextContent]:
                     "api_url": url, "data": data,
                     "note": "TFP同比增速(%)"
                 }, ensure_ascii=False))]
-        except Exception:
-            pass
+        except Exception as e:
+            _log.debug("handle_tfp parse failed for %s: %s", country, e)
 
-    return [TextContent(type="text", text=json.dumps({
-        "_error": True, "_mock": False,
-        "message": f"OECD TFP API failed for {country}. TFP data may not be available for this country.",
-        "api_url": url,
-        "note": "真实API调用失败"
-    }, ensure_ascii=False))]
+    return _oecd_http_error(
+        args,
+        "handle_tfp",
+        f"OECD TFP API failed for {country}. TFP data may not be available for this country.",
+        url,
+        "真实API调用失败",
+    )
 
 
 TOOL_HANDLERS = {

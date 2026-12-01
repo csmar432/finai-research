@@ -28,5 +28,6 @@
     "dependencies": [
       "e2b"
     ]
-  }
+  },
+  "data_mode": "live_api"
 }

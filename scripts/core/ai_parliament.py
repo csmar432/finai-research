@@ -1397,9 +1397,11 @@ class AIParliament:
 
         # Error info — collect errors from debate rounds
         error_info: list[str] = []
+        seen_errors: set[str] = set()
         for round_obj in verdict.debate_rounds:
             content = str(round_obj.content)
-            if content.startswith("[ERROR:") and content not in [a for a in all_arguments[:all_arguments.index(content)] if str(a).startswith("[ERROR:")]:
+            if content.startswith("[ERROR:") and content not in seen_errors:
+                seen_errors.add(content)
                 # Show unique error content snippets
                 error_info.append(f"{round_obj.speaker.value}: {content[7:60]}")
         if error_info:

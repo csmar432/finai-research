@@ -1210,6 +1210,228 @@ def _search_policy_keywords_mock(keywords: list[str], max_results: int = 10) -> 
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# APScheduler Integration
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _run_scheduler_mode(
+    times: str | None,
+    macro_aware: bool,
+    auto_trigger: bool,
+    keywords: list[str],
+    countries: list[str],
+    pipeline_type: str,
+    language: str,
+    output_dir: str,
+    config_path: str,
+    allow_mock: bool = False,
+):
+    """Run event monitor with APScheduler-based calendar-aware scheduling."""
+    try:
+        from apscheduler.schedulers.background import BackgroundScheduler
+        from apscheduler.triggers.cron import CronTrigger
+    except ImportError:
+        print("ERROR: APScheduler not installed.")
+        print("  Install with: pip install apscheduler")
+        print("  Or use polling mode instead: python event_monitor.py --interval 300")
+        sys.exit(1)
+
+    print(f"[Scheduler] Starting with APScheduler...")
+    scheduler = BackgroundScheduler()
+
+    # ── Fixed-time cron jobs ─────────────────────────────────────────────────
+    if times:
+        for time_str in times.split(","):
+            time_str = time_str.strip()
+            if not time_str:
+                continue
+            parts = time_str.split(":")
+            if len(parts) != 2:
+                print(f"WARNING: Invalid time format '{time_str}', skipping (use HH:MM)")
+                continue
+            hour, minute = int(parts[0]), int(parts[1])
+            scheduler.add_job(
+                _scheduled_poll,
+                CronTrigger(hour=hour, minute=minute),
+                args=[auto_trigger, keywords, countries, pipeline_type, language, output_dir, allow_mock],
+                id=f"cron_{hour:02d}{minute:02d}",
+                name=f"Daily at {hour:02d}:{minute:02d}",
+                replace_existing=True,
+            )
+            print(f"  + Scheduled: daily at {hour:02d}:{minute:02d}")
+
+    # ── Macro-aware scheduling ───────────────────────────────────────────────
+    if macro_aware:
+        # Schedule for key macro release times
+        macro_schedules = [
+            ("09:30", "CN", "CN: NBS PMI (monthly, first business day ~09:30)"),
+            ("10:00", "US", "US: NFP (first Friday of month ~08:30 EST = 20:30 Beijing)"),
+            ("20:30", "US", "US: NFP evening run (20:30 Beijing)"),
+            ("14:00", "US", "US: CPI (10-14th monthly ~08:30 EST = 20:30 Beijing)"),
+            ("22:00", "US", "US: FOMC decision (22:00 Beijing)"),
+        ]
+        for time_str, country, description in macro_schedules:
+            parts = time_str.split(":")
+            hour, minute = int(parts[0]), int(parts[1])
+            scheduler.add_job(
+                _scheduled_poll,
+                CronTrigger(hour=hour, minute=minute),
+                args=[auto_trigger, keywords, [country], pipeline_type, language, output_dir, allow_mock],
+                id=f"macro_{country}_{time_str.replace(':', '')}",
+                name=description,
+                replace_existing=True,
+            )
+            print(f"  + Macro: {description}")
+        # Also add US FOMC meeting schedule (every 6 weeks)
+        scheduler.add_job(
+            _scheduled_poll,
+            CronTrigger(hour=22, minute=0, day_of_week="wed", weeks=6),
+            args=[auto_trigger, keywords, ["US"], pipeline_type, language, output_dir, allow_mock],
+            id="fomc_6w",
+            name="US: FOMC meeting (6-week schedule)",
+            replace_existing=True,
+        )
+        print("  + Macro: US FOMC (6-week schedule)")
+
+    if not scheduler.get_jobs():
+        print("ERROR: No jobs scheduled. Check --scheduler or --macro-scheduler.")
+        scheduler.shutdown()
+        sys.exit(1)
+
+    print(f"\n[Scheduler] {len(scheduler.get_jobs())} jobs registered. Running...")
+    scheduler.start()
+
+    # Keep running — wait for SIGINT instead of blocking sleep
+    # This allows the scheduler to run background jobs while staying responsive to Ctrl+C
+    try:
+        signal.pause()  # blocks until signal is received; scheduler jobs run in their own threads
+    except (KeyboardInterrupt, SystemExit, OSError, AttributeError):
+        # KeyboardInterrupt: Ctrl+C pressed
+        # OSError: signal.pause() not available on this platform (Windows)
+        # AttributeError: signal module doesn't define pause()
+        pass
+
+    print("\n[Scheduler] Shutting down...")
+    scheduler.shutdown(wait=False)
+    print("[Scheduler] Done.")
+
+
+def _scheduled_poll(
+    auto_trigger: bool,
+    keywords: list[str],
+    countries: list[str],
+    pipeline_type: str,
+    language: str,
+    output_dir: str,
+    allow_mock: bool = False,
+):
+    """Poll and trigger pipelines for a scheduled run."""
+    print(f"[Scheduler:{datetime.now().strftime('%H:%M:%S')}] Running scheduled poll...")
+    try:
+        monitor = EventMonitor(
+            check_interval=0,
+            auto_trigger=auto_trigger,
+            allow_mock=allow_mock,
+        )
+        events = monitor.poll_all()
+        print(f"[Scheduler] Found {len(events)} events")
+        for event in events:
+            if event.relevance_score >= 0.7 or auto_trigger:
+                result = trigger_research_pipeline(
+                    event,
+                    pipeline_name=pipeline_type,
+                    auto_trigger=auto_trigger,
+                    output_dir=output_dir or None,
+                    run_async=True,
+                    language=language,
+                )
+                print(f"[Scheduler] Triggered: {result['status']} — {result.get('message', '')}")
+            else:
+                print(f"[Scheduler] Skipped (low score {event.relevance_score:.2f}): {event.title}")
+    except Exception as e:
+        print(f"[Scheduler] Error during poll: {e}")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Daemonize Helper (Unix)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _daemonize(log_file: str, pid_file: str):
+    """Daemonize the current process (Unix fork-based)."""
+    import os as _os
+
+    # Check if already running
+    pid_path = Path(pid_file)
+    if pid_path.exists():
+        try:
+            old_pid = int(pid_path.read_text().strip())
+            # Check if process is alive
+            try:
+                _os.kill(old_pid, 0)
+                print(f"ERROR: Monitor already running (PID {old_pid}). Remove {pid_file} to override.")
+                sys.exit(1)
+            except ProcessLookupError:
+                print(f"Stale PID file (process {old_pid} is dead). Removing...")
+                pid_path.unlink()
+        except (ValueError, OSError):
+            pid_path.unlink()
+
+    # Fork — T2 audit 2026-07-12: provide Windows-friendly error.
+    # os.fork() doesn't exist on Windows; AttributeError raises
+    # before we can catch it. Check platform explicitly.
+    if sys.platform == "win32":
+        print("ERROR: --daemon mode is not supported on Windows.")
+        print("  os.fork() is Unix-only. Use polling mode instead:")
+        print("    python scripts/event_monitor.py --interval 300")
+        print("  Or run as a foreground process via Task Scheduler / NSSM.")
+        sys.exit(1)
+    try:
+        pid = _os.fork()
+        if pid > 0:
+            print(f"Daemon started (PID {pid}). PID file: {pid_file}")
+            print(f"Stop with: kill {pid}")
+            sys.exit(0)
+    except OSError as e:
+        print(f"Fork failed: {e}")
+        sys.exit(1)
+
+    # Decouple from parent
+    _os.setsid()
+    _os.chdir("/")
+    _os.umask(0)
+
+    # Second fork (prevent acquiring a controlling terminal)
+    try:
+        pid2 = _os.fork()
+        if pid2 > 0:
+            sys.exit(0)
+    except OSError as e:
+        print(f"Second fork failed: {e}")
+        sys.exit(1)
+
+    # Redirect stdout/stderr
+    if log_file:
+        log_path = Path(log_file)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        sys.stdout.flush()
+        sys.stderr.flush()
+        # audit-2026-07-14 PR-6: P2-3 — open() without encoding crashed
+        # on Windows with Chinese/UTF-8 paths (cp936 default).
+        with open(log_path, "a", encoding="utf-8") as f:
+            _os.dup2(f.fileno(), 1)
+            _os.dup2(f.fileno(), 2)
+    else:
+        # audit-2026-07-14 comprehensive-audit: /dev/null is Unix-only.
+        # On Windows use os.devnull (NUL or NUL:).
+        devnull = open(os.devnull, "r")
+        _os.dup2(devnull.fileno(), 1)
+        _os.dup2(devnull.fileno(), 2)
+
+    # Write PID file
+    pid_path.parent.mkdir(parents=True, exist_ok=True)
+    pid_path.write_text(str(_os.getpid()))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # CLI Interface
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -1446,225 +1668,3 @@ Examples:
             print("\nStopping monitor...")
             monitor.stop()
             print("Monitor stopped.")
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# APScheduler Integration
-# ─────────────────────────────────────────────────────────────────────────────
-
-def _run_scheduler_mode(
-    times: str | None,
-    macro_aware: bool,
-    auto_trigger: bool,
-    keywords: list[str],
-    countries: list[str],
-    pipeline_type: str,
-    language: str,
-    output_dir: str,
-    config_path: str,
-    allow_mock: bool = False,
-):
-    """Run event monitor with APScheduler-based calendar-aware scheduling."""
-    try:
-        from apscheduler.schedulers.background import BackgroundScheduler
-        from apscheduler.triggers.cron import CronTrigger
-    except ImportError:
-        print("ERROR: APScheduler not installed.")
-        print("  Install with: pip install apscheduler")
-        print("  Or use polling mode instead: python event_monitor.py --interval 300")
-        sys.exit(1)
-
-    print(f"[Scheduler] Starting with APScheduler...")
-    scheduler = BackgroundScheduler()
-
-    # ── Fixed-time cron jobs ─────────────────────────────────────────────────
-    if times:
-        for time_str in times.split(","):
-            time_str = time_str.strip()
-            if not time_str:
-                continue
-            parts = time_str.split(":")
-            if len(parts) != 2:
-                print(f"WARNING: Invalid time format '{time_str}', skipping (use HH:MM)")
-                continue
-            hour, minute = int(parts[0]), int(parts[1])
-            scheduler.add_job(
-                _scheduled_poll,
-                CronTrigger(hour=hour, minute=minute),
-                args=[auto_trigger, keywords, countries, pipeline_type, language, output_dir, allow_mock],
-                id=f"cron_{hour:02d}{minute:02d}",
-                name=f"Daily at {hour:02d}:{minute:02d}",
-                replace_existing=True,
-            )
-            print(f"  + Scheduled: daily at {hour:02d}:{minute:02d}")
-
-    # ── Macro-aware scheduling ───────────────────────────────────────────────
-    if macro_aware:
-        # Schedule for key macro release times
-        macro_schedules = [
-            ("09:30", "CN", "CN: NBS PMI (monthly, first business day ~09:30)"),
-            ("10:00", "US", "US: NFP (first Friday of month ~08:30 EST = 20:30 Beijing)"),
-            ("20:30", "US", "US: NFP evening run (20:30 Beijing)"),
-            ("14:00", "US", "US: CPI (10-14th monthly ~08:30 EST = 20:30 Beijing)"),
-            ("22:00", "US", "US: FOMC decision (22:00 Beijing)"),
-        ]
-        for time_str, country, description in macro_schedules:
-            parts = time_str.split(":")
-            hour, minute = int(parts[0]), int(parts[1])
-            scheduler.add_job(
-                _scheduled_poll,
-                CronTrigger(hour=hour, minute=minute),
-                args=[auto_trigger, keywords, [country], pipeline_type, language, output_dir, allow_mock],
-                id=f"macro_{country}_{time_str.replace(':', '')}",
-                name=description,
-                replace_existing=True,
-            )
-            print(f"  + Macro: {description}")
-        # Also add US FOMC meeting schedule (every 6 weeks)
-        scheduler.add_job(
-            _scheduled_poll,
-            CronTrigger(hour=22, minute=0, day_of_week="wed", weeks=6),
-            args=[auto_trigger, keywords, ["US"], pipeline_type, language, output_dir, allow_mock],
-            id="fomc_6w",
-            name="US: FOMC meeting (6-week schedule)",
-            replace_existing=True,
-        )
-        print("  + Macro: US FOMC (6-week schedule)")
-
-    if not scheduler.get_jobs():
-        print("ERROR: No jobs scheduled. Check --scheduler or --macro-scheduler.")
-        scheduler.shutdown()
-        sys.exit(1)
-
-    print(f"\n[Scheduler] {len(scheduler.get_jobs())} jobs registered. Running...")
-    scheduler.start()
-
-    # Keep running — wait for SIGINT instead of blocking sleep
-    # This allows the scheduler to run background jobs while staying responsive to Ctrl+C
-    try:
-        signal.pause()  # blocks until signal is received; scheduler jobs run in their own threads
-    except (KeyboardInterrupt, SystemExit, OSError, AttributeError):
-        # KeyboardInterrupt: Ctrl+C pressed
-        # OSError: signal.pause() not available on this platform (Windows)
-        # AttributeError: signal module doesn't define pause()
-        pass
-
-    print("\n[Scheduler] Shutting down...")
-    scheduler.shutdown(wait=False)
-    print("[Scheduler] Done.")
-
-
-def _scheduled_poll(
-    auto_trigger: bool,
-    keywords: list[str],
-    countries: list[str],
-    pipeline_type: str,
-    language: str,
-    output_dir: str,
-    allow_mock: bool = False,
-):
-    """Poll and trigger pipelines for a scheduled run."""
-    print(f"[Scheduler:{datetime.now().strftime('%H:%M:%S')}] Running scheduled poll...")
-    try:
-        monitor = EventMonitor(
-            check_interval=0,
-            auto_trigger=auto_trigger,
-            allow_mock=allow_mock,
-        )
-        events = monitor.poll_all()
-        print(f"[Scheduler] Found {len(events)} events")
-        for event in events:
-            if event.relevance_score >= 0.7 or auto_trigger:
-                result = trigger_research_pipeline(
-                    event,
-                    pipeline_name=pipeline_type,
-                    auto_trigger=auto_trigger,
-                    output_dir=output_dir or None,
-                    run_async=True,
-                    language=language,
-                )
-                print(f"[Scheduler] Triggered: {result['status']} — {result.get('message', '')}")
-            else:
-                print(f"[Scheduler] Skipped (low score {event.relevance_score:.2f}): {event.title}")
-    except Exception as e:
-        print(f"[Scheduler] Error during poll: {e}")
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Daemonize Helper (Unix)
-# ─────────────────────────────────────────────────────────────────────────────
-
-def _daemonize(log_file: str, pid_file: str):
-    """Daemonize the current process (Unix fork-based)."""
-    import os as _os
-
-    # Check if already running
-    pid_path = Path(pid_file)
-    if pid_path.exists():
-        try:
-            old_pid = int(pid_path.read_text().strip())
-            # Check if process is alive
-            try:
-                _os.kill(old_pid, 0)
-                print(f"ERROR: Monitor already running (PID {old_pid}). Remove {pid_file} to override.")
-                sys.exit(1)
-            except ProcessLookupError:
-                print(f"Stale PID file (process {old_pid} is dead). Removing...")
-                pid_path.unlink()
-        except (ValueError, OSError):
-            pid_path.unlink()
-
-    # Fork — T2 audit 2026-07-12: provide Windows-friendly error.
-    # os.fork() doesn't exist on Windows; AttributeError raises
-    # before we can catch it. Check platform explicitly.
-    if sys.platform == "win32":
-        print("ERROR: --daemon mode is not supported on Windows.")
-        print("  os.fork() is Unix-only. Use polling mode instead:")
-        print("    python scripts/event_monitor.py --interval 300")
-        print("  Or run as a foreground process via Task Scheduler / NSSM.")
-        sys.exit(1)
-    try:
-        pid = _os.fork()
-        if pid > 0:
-            print(f"Daemon started (PID {pid}). PID file: {pid_file}")
-            print(f"Stop with: kill {pid}")
-            sys.exit(0)
-    except OSError as e:
-        print(f"Fork failed: {e}")
-        sys.exit(1)
-
-    # Decouple from parent
-    _os.setsid()
-    _os.chdir("/")
-    _os.umask(0)
-
-    # Second fork (prevent acquiring a controlling terminal)
-    try:
-        pid2 = _os.fork()
-        if pid2 > 0:
-            sys.exit(0)
-    except OSError as e:
-        print(f"Second fork failed: {e}")
-        sys.exit(1)
-
-    # Redirect stdout/stderr
-    if log_file:
-        log_path = Path(log_file)
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        sys.stdout.flush()
-        sys.stderr.flush()
-        # audit-2026-07-14 PR-6: P2-3 — open() without encoding crashed
-        # on Windows with Chinese/UTF-8 paths (cp936 default).
-        with open(log_path, "a", encoding="utf-8") as f:
-            _os.dup2(f.fileno(), 1)
-            _os.dup2(f.fileno(), 2)
-    else:
-        # audit-2026-07-14 comprehensive-audit: /dev/null is Unix-only.
-        # On Windows use os.devnull (NUL or NUL:).
-        devnull = open(os.devnull, "r")
-        _os.dup2(devnull.fileno(), 1)
-        _os.dup2(devnull.fileno(), 2)
-
-    # Write PID file
-    pid_path.parent.mkdir(parents=True, exist_ok=True)
-    pid_path.write_text(str(_os.getpid()))

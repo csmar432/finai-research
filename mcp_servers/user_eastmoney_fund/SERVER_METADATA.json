@@ -18,5 +18,6 @@
     "资金流",
     "基金业绩",
     "申赎数据"
-  ]
+  ],
+  "data_mode": "keyed_api_or_mock"
 }

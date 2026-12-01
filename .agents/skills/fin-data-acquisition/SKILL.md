@@ -26,6 +26,39 @@ tags: [data, acquisition, mcp, python, stata, regression]
 ❌ 自动生成虚假回归结果
 ❌ 在用户未同意情况下继续流水线使用模拟数据
 ❌ 跳过数据源预检查直接获取数据
+❌ 代理变量洗白（Proxy Laundering）：跳过本地实证库，擅自用城市专利/海外收入/利息保障倍数等粗粒度代理偷换企业绿色专利/海关HS编码/债券利差
+```
+
+### 本地实证库优先 + 反代理洗白 + 政策混淆核查（v0.4/v0.5 强制门）
+
+在调用外部 MCP / API 之前，必须先通过 `EmpiricalCatalog` 检索本地实证库（`FINAI_EMPIRICAL_DATA_ROOT`），并运行 `ProxyLaunderingAuditor` 与 `PolicyGrounder` 审计变量口径与同期政策重叠：
+
+```python
+from scripts.core.empirical_catalog import EmpiricalCatalog, ProxyLaunderingAuditor
+from scripts.core.policy_grounder import PolicyGrounder
+
+# 1. 本地实证目录检索（Layer 0 优先于外部 API）
+catalog = EmpiricalCatalog()
+matches = catalog.search("green_patent")
+
+# 2. 反代理变量洗白审计（拦截粗粒度代理偷换核心构念）
+auditor = ProxyLaunderingAuditor(catalog=catalog)
+laundering_report = auditor.audit(
+    requested_construct="firm_green_patent",
+    candidate_column="city_patent_total",
+    unit_level="firm",
+)
+# 若 laundering_report.blocked 为 True，必须停止并补充真实细粒度数据
+
+# 3. 政策落地与同期混淆政策重叠核查（PolicyGrounder）
+grounder = PolicyGrounder()
+policy_check = grounder.ground(
+    policy_name="碳排放权交易试点",
+    start_year=2013,
+    end_year=2022,
+    region_scope="China",
+)
+# 输出同期重叠政策清单（如环保税、绿色信贷指引等），供实证设计阶段纳入控制或剔除窗口
 ```
 
 ### 数据源预检查 (强制执行)
