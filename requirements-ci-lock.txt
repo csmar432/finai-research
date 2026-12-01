@@ -157,7 +157,7 @@ networkx==3.6.1 ; python_full_version == '3.11.*'
     # via -r requirements-ci.txt
 networkx==3.7 ; python_full_version >= '3.12'
     # via -r requirements-ci.txt
-numpy==1.26.4 ; python_full_version < '3.13'
+numpy==2.2.6 ; python_full_version < '3.13'
     # via
     #   -r requirements-ci.txt
     #   contourpy
