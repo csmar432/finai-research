@@ -35,7 +35,11 @@ except ImportError:
     pass
 
 import requests
-import akshare as ak
+
+try:
+    import akshare as ak
+except ImportError:
+    ak = None  # type: ignore[assignment]
 
 try:
     from mcp.server import Server, NotificationOptions
@@ -144,10 +148,10 @@ TOOLS = [
 # ── 数据获取函数 ───────────────────────────────────────────────────────────
 
 async def handle_macro_china(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_macro_china", "user-macro-ceic")
-    if check is not None:
-        return check
-
+    if ak is None:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)"
+        }, ensure_ascii=False))]
 
     indicator_map = {
         "gdp": ("macro_china_gdp", ["季度", "国内生产总值-绝对值", "国内生产总值-同比增长"]),
@@ -217,6 +221,10 @@ async def handle_consumer(args: dict) -> list[TextContent]:
                 "note": "消费者信心指数(>100=乐观，CEIC风格)"
             }
         elif indicator == "retail":
+            if ak is None:
+                return [TextContent(type="text", text=json.dumps({
+                    "error": "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)"
+                }, ensure_ascii=False))]
             df = ak.macro_china_consumer_goods_retail()
             return [TextContent(type="text", text=_df_to_json(df))]
         else:
@@ -227,10 +235,10 @@ async def handle_consumer(args: dict) -> list[TextContent]:
 
 
 async def handle_trade(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_trade", "user-macro-ceic")
-    if check is not None:
-        return check
-
+    if ak is None:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)"
+        }, ensure_ascii=False))]
 
     try:
         trade_type = args.get("trade_type", "balance")
@@ -272,7 +280,8 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
 
 
 async def main():
-    print(f"user-macro-ceic MCP Server starting... (akshare {ak.__version__})", file=sys.stderr, flush=True)
+    ak_ver = getattr(ak, "__version__", "not installed")
+    print(f"user-macro-ceic MCP Server starting... (akshare {ak_ver})", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(
             read_stream, write_stream,

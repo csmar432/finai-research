@@ -33,7 +33,10 @@ try:
 except ImportError:
     pass
 
-import akshare as ak
+try:
+    import akshare as ak
+except ImportError:
+    ak = None  # type: ignore[assignment]
 
 try:
     from mcp.server import Server, NotificationOptions
@@ -135,11 +138,10 @@ TOOLS = [
 # ── 数据获取函数 ───────────────────────────────────────────────────────────
 
 async def handle_bond_yield(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_bond_yield", "user-wind")
-    if check is not None:
-        return check
-
-
+    if ak is None:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)"
+        }, ensure_ascii=False))]
     try:
         df = ak.macro_china_yield()
         return [TextContent(type="text", text=_df_to_json(df))]
@@ -178,11 +180,10 @@ async def handle_credit_spread(args: dict) -> list[TextContent]:
 
 
 async def handle_stock_index(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_stock_index", "user-wind")
-    if check is not None:
-        return check
-
-
+    if ak is None:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)"
+        }, ensure_ascii=False))]
     try:
         index_code = args.get("index_code", "000001.SH")
         start_date = args.get("start_date", "20240101")
@@ -198,11 +199,10 @@ async def handle_stock_index(args: dict) -> list[TextContent]:
 
 
 async def handle_futures(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_futures", "user-wind")
-    if check is not None:
-        return check
-
-
+    if ak is None:
+        return [TextContent(type="text", text=json.dumps({
+            "error": "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)"
+        }, ensure_ascii=False))]
     try:
         futures_type = args.get("futures_type", "commodity")
         if futures_type == "commodity":
@@ -239,7 +239,8 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
 
 
 async def main():
-    print(f"user-wind MCP Server starting... (akshare {ak.__version__})", file=sys.stderr, flush=True)
+    ak_ver = getattr(ak, "__version__", "not installed")
+    print(f"user-wind MCP Server starting... (akshare {ak_ver})", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(
             read_stream, write_stream,

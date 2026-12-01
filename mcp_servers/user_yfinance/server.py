@@ -12,11 +12,13 @@ Usage:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 import sys
 import warnings
 from pathlib import Path
+from typing import Any
 
 warnings.filterwarnings("ignore")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -32,48 +34,35 @@ try:
     _YFINANCE_AVAILABLE = True
 except ImportError:
     log.warning(
-        "yfinance not installed. Server will run in MOCK mode (returns stub data). "
-        "Install with: pip install yfinance"
+        "yfinance not installed; fallback is governed by MCP_MOCK_MODE (disabled by default). "
+        "Install with: pip install 'finai-research-workflow[extras]' or pip install yfinance"
     )
     _YFINANCE_AVAILABLE = False
-    yf = None  # noqa: F841 — 标记 mock 模式
+    yf = None  # noqa: F841 — 标记缺失依赖
 
-try:
-    from mcp.server import Server
-    from mcp.server.stdio import stdio_server
-    from mcp.types import Tool, TextContent
-    _MCP_AVAILABLE = True
-except ImportError:
+_MCP_AVAILABLE = importlib.util.find_spec("mcp") is not None
+if not _MCP_AVAILABLE:
     log.warning(
         "mcp package not installed. Server cannot start. "
         "Install with: pip install mcp"
     )
-    _MCP_AVAILABLE = False
-    Server = None
-    stdio_server = None
-    Tool = None
-    TextContent = None
 
+server = None
 
-if _MCP_AVAILABLE:
-    server = Server("user-yfinance")
-else:
-    server = None  # MCP 不可用时禁用 server
-
-TOOLS = [
-    Tool(
-        name="get_yf_quote",
-        description="获取美股/港股实时报价。使用 Yahoo Finance API，无需 API Key。",
-        inputSchema={
+TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "get_yf_quote",
+        "description": "获取美股/港股实时报价。使用 Yahoo Finance API，无需 API Key。",
+        "inputSchema": {
             "type": "object",
             "properties": {"ticker": {"type": "string", "description": "股票代码（如 AAPL, TSLA, 0700.HK）"}},
             "required": ["ticker"],
         },
-    ),
-    Tool(
-        name="get_yf_historical",
-        description="获取股票历史行情数据（日/周/月频）。使用 Yahoo Finance API，无需 API Key。",
-        inputSchema={
+    },
+    {
+        "name": "get_yf_historical",
+        "description": "获取股票历史行情数据（日/周/月频）。使用 Yahoo Finance API，无需 API Key。",
+        "inputSchema": {
             "type": "object",
             "properties": {
                 "ticker": {"type": "string", "description": "股票代码"},
@@ -83,11 +72,11 @@ TOOLS = [
             },
             "required": ["ticker", "start_date", "end_date"],
         },
-    ),
-    Tool(
-        name="get_yf_financials",
-        description="获取公司财务报表（利润表、资产负债表、现金流量表）。使用 Yahoo Finance API，无需 API Key。",
-        inputSchema={
+    },
+    {
+        "name": "get_yf_financials",
+        "description": "获取公司财务报表（利润表、资产负债表、现金流量表）。使用 Yahoo Finance API，无需 API Key。",
+        "inputSchema": {
             "type": "object",
             "properties": {
                 "ticker": {"type": "string", "description": "股票代码"},
@@ -95,11 +84,11 @@ TOOLS = [
             },
             "required": ["ticker"],
         },
-    ),
-    Tool(
-        name="get_yf_options",
-        description="获取股票期权数据。使用 Yahoo Finance API，无需 API Key。",
-        inputSchema={
+    },
+    {
+        "name": "get_yf_options",
+        "description": "获取股票期权数据。使用 Yahoo Finance API，无需 API Key。",
+        "inputSchema": {
             "type": "object",
             "properties": {
                 "ticker": {"type": "string", "description": "股票代码"},
@@ -107,57 +96,64 @@ TOOLS = [
             },
             "required": ["ticker"],
         },
-    ),
-    Tool(
-        name="get_yf_etf_holdings",
-        description="获取ETF持仓明细。使用 Yahoo Finance API，无需 API Key。",
-        inputSchema={
+    },
+    {
+        "name": "get_yf_etf_holdings",
+        "description": "获取ETF持仓明细。使用 Yahoo Finance API，无需 API Key。",
+        "inputSchema": {
             "type": "object",
             "properties": {"ticker": {"type": "string", "description": "ETF代码（如 SPY, QQQ）"}},
             "required": ["ticker"],
         },
-    ),
-    Tool(
-        name="get_yf_news",
-        description="获取股票最新新闻。使用 Yahoo Finance API，无需 API Key。",
-        inputSchema={
+    },
+    {
+        "name": "get_yf_news",
+        "description": "获取股票最新新闻。使用 Yahoo Finance API，无需 API Key。",
+        "inputSchema": {
             "type": "object",
             "properties": {
                 "ticker": {"type": "string", "description": "股票代码"},
             },
             "required": ["ticker"],
         },
-    ),
-    Tool(
-        name="get_yf_earnings",
-        description="获取股票盈利日期和分析师预期。使用 Yahoo Finance API，无需 API Key。",
-        inputSchema={
+    },
+    {
+        "name": "get_yf_earnings",
+        "description": "获取股票盈利日期和分析师预期。使用 Yahoo Finance API，无需 API Key。",
+        "inputSchema": {
             "type": "object",
             "properties": {
                 "ticker": {"type": "string", "description": "股票代码"},
             },
             "required": ["ticker"],
         },
-    ),
+    },
 ]
 
 
-@server.list_tools() if _MCP_AVAILABLE else (lambda f: f)
-async def list_tools() -> list[Tool]:
-    return TOOLS
+async def list_tools() -> list[Any]:
+    if not _MCP_AVAILABLE:
+        return TOOLS
+    from mcp.types import Tool
+    return [Tool(**t) for t in TOOLS]
 
 
-@server.call_tool() if _MCP_AVAILABLE else (lambda f: f)
-async def call_tool(name: str, arguments: dict) -> list[TextContent]:
-    # 当 yfinance 不可用时，返回 mock 数据而非崩溃
-    if not _YFINANCE_AVAILABLE:
+async def call_tool(name: str, arguments: dict) -> list[Any]:
+    from mcp.types import TextContent
+    from mcp_servers.mcp_mock_helper import check_mock_permission, mock_response
+
+    # 当 yfinance 不可用时，受 MCP_MOCK_MODE 管控（默认 fail-closed，绝不静默返回未授权 mock 数据）
+    if not _YFINANCE_AVAILABLE or yf is None:
+        check = check_mock_permission(arguments or {}, name, "user-yfinance")
+        if check is not None:
+            return check
         return [TextContent(
             type="text",
-            text=json.dumps(
-                {"warning": "yfinance not installed; returning mock data",
-                 "tool": name, "arguments": arguments,
-                 "mock_value": None},
-                ensure_ascii=False, indent=2,
+            text=mock_response(
+                {"ticker": (arguments or {}).get("ticker", ""), "mock_value": None},
+                name,
+                note="yfinance not installed; install with pip install 'finai-research-workflow[extras]'",
+                server_name="user-yfinance",
             ),
         )]
 
@@ -261,14 +257,33 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
         return [TextContent(type="text", text=f"Error: {e}")]
 
 
+def create_server():
+    from mcp.server import Server
+
+    srv = Server("user-yfinance")
+
+    @srv.list_tools()
+    async def _list_tools():
+        return await list_tools()
+
+    @srv.call_tool()
+    async def _call_tool(name: str, arguments: dict):
+        return await call_tool(name, arguments)
+
+    return srv
+
+
 async def main():
     if not _MCP_AVAILABLE:
         log.error("Cannot start: mcp package not installed. Run: pip install mcp")
         return
+    from mcp.server.stdio import stdio_server
+
+    srv = create_server()
     if not _YFINANCE_AVAILABLE:
-        log.warning("Starting in MOCK mode (yfinance not installed; all calls return mock data)")
+        log.warning("Starting without yfinance installed; calls are governed by MCP_MOCK_MODE")
     async with stdio_server() as (read_stream, write_stream):
-        await server.run(read_stream, write_stream, server.create_initialization_options())
+        await srv.run(read_stream, write_stream, srv.create_initialization_options())
 
 
 if __name__ == "__main__":

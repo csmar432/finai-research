@@ -1,0 +1,1068 @@
+{
+  "_comment": "Unified metadata index for all 43 FinAI MCP servers (mirrored from mcp_servers/user_*/SERVER_METADATA.json).",
+  "total_servers": 43,
+  "valid_data_modes": [
+    "live_api",
+    "local_curated",
+    "keyed_api_or_mock",
+    "static_demo_mock"
+  ],
+  "servers": {
+    "user_arxiv": {
+      "name": "ArXiv",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "user-arxiv",
+      "serverIdentifier": "user-arxiv",
+      "description": "ArXiv 学术论文搜索。使用 ArXiv API，完全免费，无需 API Key。覆盖cs, econ, eess, q-fin等学科。",
+      "tools": [
+        "semantic_search",
+        "get_arxiv_paper"
+      ],
+      "_note": "ArXiv API 限流：1秒1请求，避免批量抓取",
+      "data_mode": "live_api"
+    },
+    "user_bea_data": {
+      "name": "BEA Data",
+      "version": "1.0.0",
+      "is_mock": true,
+      "requires_api_key": true,
+      "api_key_env_var": "BEA_API_KEY",
+      "server_name": "bea-data",
+      "serverIdentifier": "user-bea-data",
+      "description": "BEA美国经济分析局数据（GDP/GDI/NIPA/行业，需免费注册API Key）",
+      "tools": [
+        "get_bea_gdi",
+        "get_bea_gdp",
+        "get_bea_industry",
+        "get_bea_nipa"
+      ],
+      "_legacy_capabilities": [
+        "GDP",
+        "GDI",
+        "NIPA国民账户",
+        "行业GDP",
+        "消费/投资"
+      ],
+      "data_mode": "static_demo_mock"
+    },
+    "user_brave_search": {
+      "name": "Brave Search",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": true,
+      "server_name": "user-brave-search",
+      "serverIdentifier": "user-brave-search",
+      "description": "Brave Search 网络搜索。需 BRAVE_SEARCH_API_KEY（免费注册）。覆盖中英文网页、学术资源、政策文件。",
+      "tools": [
+        "brave_web_search"
+      ],
+      "api_key_var": "BRAVE_SEARCH_API_KEY",
+      "register_url": "https://api.search.brave.com",
+      "_note": "Brave Search 在中文网络内容覆盖率极高",
+      "data_mode": "live_api"
+    },
+    "user_chinese_customs": {
+      "name": "Chinese Customs",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": true,
+      "server_name": "user-chinese-customs",
+      "serverIdentifier": "user-chinese-customs",
+      "description": "中国海关进出口数据。通过中国海关统计数据在线查询系统（https://stats.customs.gov.cn）查询。按商品编码、企业、贸易伙伴等维度获取进出口金额、数量、贸易顺差/逆差数据。需注册。",
+      "tools": [
+        "get_customs_import",
+        "get_customs_export",
+        "get_customs_trade_balance",
+        "get_customs_by_country"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_chinese_literature": {
+      "name": "chinese_literature",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "serverIdentifier": "user-chinese-literature",
+      "legal_risk": true,
+      "requires_user_consent": true,
+      "consent_type": "CLI_ACCEPT_RISK=chinese-literature",
+      "description": "中文文献检索 MCP 服务器。整合 OpenAlex、Crossref、百度学术，覆盖中国 CSSCI 核心期刊论文。提供论文元数据、引用关系、期刊分类等信息。",
+      "tools": [
+        "search_chinese_papers",
+        "get_paper_citations",
+        "get_journal_info",
+        "search_cssci_papers"
+      ],
+      "data_source": {
+        "OpenAlex": "https://openalex.org（免费，HTTP API）",
+        "Crossref": "https://api.crossref.org（免费，DOI查询）",
+        "百度学术": "https://xueshu.baidu.com（免费，但无官方API）"
+      },
+      "notes": [
+        "百度学术搜索无官方API，通过 HTTP 请求解析搜索结果",
+        "如需使用爬虫方式（更高覆盖率），必须设置环境变量 CLI_ACCEPT_RISK=chinese-literature",
+        "OpenAlex + Crossref 完全免费无法律风险，是推荐的默认方案"
+      ],
+      "disclaimer": "⚠️ 本服务存在法律风险（爬取百度学术）。使用前请阅读 LEGAL_CONSENT.md 并设置环境变量 CLI_ACCEPT_RISK=chinese-literature 表示同意。",
+      "data_mode": "live_api"
+    },
+    "user_cnki": {
+      "name": "CNKI",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "serverIdentifier": "user-cnki",
+      "legal_risk": true,
+      "requires_user_consent": true,
+      "consent_type": "CLI_ACCEPT_RISK=cnki",
+      "description": "CNKI 中国知网学术论文检索 MCP 服务器。通过网页爬虫方式搜索 CNKI 学术论文，返回论文标题、作者、期刊、年份、摘要、被引次数等元数据。支持主题词、作者、期刊等多维度检索。",
+      "tools": [
+        "search_cnki_papers",
+        "get_cnki_paper_detail",
+        "get_cnki_citations"
+      ],
+      "data_source": {
+        "CNKI": "https://kns.cnki.net（网页爬虫，无免费 API）"
+      },
+      "notes": [
+        "CNKI 无免费公开 API，本服务通过网页爬虫实现",
+        "CNKI 服务条款 (https://kns.cnki.net/kns8/DefaultResult/Index?dbcode=SCDB) 禁止自动化抓取",
+        "如需使用，必须设置环境变量 CLI_ACCEPT_RISK=cnki 明确同意承担法律风险",
+        "高频访问可能被临时封禁，建议请求间隔 ≥3 秒",
+        "建议申请 CNKI 机构账号以获得更稳定的数据访问"
+      ],
+      "disclaimer": "⚠️ 本服务存在法律风险。使用前请阅读 LEGAL_CONSENT.md 并设置环境变量 CLI_ACCEPT_RISK=cnki 表示同意。",
+      "data_mode": "live_api"
+    },
+    "user_cnrd": {
+      "name": "CNRDS",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": true,
+      "server_name": "user-cnrd",
+      "serverIdentifier": "user-cnrd",
+      "description": "中国研究数据服务平台（CNRDS）。提供专利数据库、研究论文、上市公司数据。需注册获取API Key：https://www.cnrds.com",
+      "tools": [
+        "get_cnrd_patent",
+        "search_cnrd_papers",
+        "get_cnrd_company",
+        "get_cnrd_financial"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_context7": {
+      "name": "Context7",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "user-context7",
+      "serverIdentifier": "user-context7",
+      "description": "学术论文全文获取（基于 Context7 API）。支持通过 ArXiv ID、DOI 或关键词检索获取论文PDF全文内容，用于文献综述深度阅读和引用验证。",
+      "tools": [
+        "get_context7_by_arxiv",
+        "get_context7_by_doi",
+        "get_context7_by_query"
+      ],
+      "_data_source": "Context7 API (https://context7.com)",
+      "_note": "无需 API Key，免费调用",
+      "data_mode": "live_api"
+    },
+    "user_cryptocompare": {
+      "name": "CryptoCompare",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "user-cryptocompare",
+      "serverIdentifier": "user-cryptocompare",
+      "description": "加密货币数据（基于 CryptoCompare API）。支持实时价格、历史K线、成交量、Orderbook数据。免费tier足够日常研究使用。",
+      "tools": [
+        "get_cc_price",
+        "get_cc_historical",
+        "get_cc_top_coins",
+        "get_cc_news"
+      ],
+      "_data_source": "CryptoCompare API (https://min-api.cryptocompare.com)",
+      "_note": "免费tier：每秒10次调用，日均10000次",
+      "data_mode": "live_api"
+    },
+    "user_csmar": {
+      "name": "CSMAR",
+      "version": "1.0.0",
+      "is_mock": true,
+      "requires_api_key": false,
+      "server_name": "csmar",
+      "serverIdentifier": "user-csmar",
+      "description": "CSMAR国泰安金融数据库风格（演示数据，真实数据需机构账号）",
+      "tools": [
+        "get_csmar_analyst",
+        "get_csmar_corporate",
+        "get_csmar_financial",
+        "get_csmar_trading"
+      ],
+      "_legacy_capabilities": [
+        "财务报表",
+        "公司治理",
+        "交易数据",
+        "分析师预测",
+        "财务指标"
+      ],
+      "data_mode": "static_demo_mock"
+    },
+    "user_e2b_mcp": {
+      "name": "E2B Cloud Sandbox",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": true,
+      "api_key_env_var": "E2B_API_KEY",
+      "server_name": "E2B Cloud Sandbox",
+      "serverIdentifier": "user-e2b-mcp",
+      "description": "云端代码执行沙箱 — 在隔离云环境中安全执行任意 Python/JS/Shell 代码，支持 GPU 加速。适合运行机器学习模型、数据处理脚本、LLM 生成代码的安全验证。",
+      "tools": [
+        "e2b_run",
+        "e2b_run_js",
+        "e2b_install",
+        "e2b_status",
+        "e2b_safe_eval"
+      ],
+      "_legacy_capabilities": {
+        "language_support": [
+          "python3",
+          "javascript",
+          "bash"
+        ],
+        "gpu": true,
+        "timeout_seconds": 300,
+        "requires_api_key": true,
+        "api_key_env": "E2B_API_KEY",
+        "registration_url": "https://e2b.dev/docs/getting-started/api-key",
+        "dependencies": [
+          "e2b"
+        ]
+      },
+      "data_mode": "live_api"
+    },
+    "user_eastmoney_bond": {
+      "name": "Eastmoney Bond",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "eastmoney-bond",
+      "serverIdentifier": "user-eastmoney-bond",
+      "description": "东方财富债券数据（现货/回购/收益率曲线）",
+      "tools": [
+        "get_bond_repo",
+        "get_bond_spot",
+        "get_bond_yield_curve"
+      ],
+      "_legacy_capabilities": [
+        "债券现货",
+        "债券回购",
+        "收益率曲线",
+        "国债",
+        "企业债"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_eastmoney_fund": {
+      "name": "Eastmoney Fund",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "eastmoney-fund",
+      "serverIdentifier": "user-eastmoney-fund",
+      "description": "东方财富基金数据（净值/重仓股/资金流/业绩）",
+      "tools": [
+        "get_fund_flow",
+        "get_fund_holdings",
+        "get_fund_nav",
+        "get_fund_performance"
+      ],
+      "_legacy_capabilities": [
+        "基金净值",
+        "重仓股",
+        "资金流",
+        "基金业绩",
+        "申赎数据"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_eastmoney_option": {
+      "name": "Eastmoney Option",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "eastmoney-option",
+      "serverIdentifier": "user-eastmoney-option",
+      "description": "东方财富期权数据（期权链/希腊字母/隐含波动率）",
+      "tools": [
+        "get_option_chain",
+        "get_option_greeks",
+        "get_option_vol"
+      ],
+      "_legacy_capabilities": [
+        "期权链",
+        "希腊字母",
+        "隐含波动率",
+        "期权定价",
+        "波动率微笑"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_eastmoney_reports": {
+      "name": "Eastmoney Reports",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "eastmoney-reports",
+      "serverIdentifier": "user-eastmoney-reports",
+      "description": "东方财富研报与宏观数据 — 券商研报摘要/宏观指标",
+      "tools": [
+        "get_analyst_rank",
+        "get_board_concept",
+        "get_board_industry",
+        "get_research_report",
+        "get_stock_news"
+      ],
+      "_legacy_capabilities": [
+        "研报",
+        "宏观数据",
+        "A股",
+        "板块资金流"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_enhanced_finance": {
+      "name": "Enhanced Finance",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "enhanced-finance",
+      "serverIdentifier": "user-enhanced-finance",
+      "description": "增强金融数据 — 汇率/大宗商品/加密货币/航运指数",
+      "tools": [
+        "get_commodity_price",
+        "get_crypto_price",
+        "get_forex_hist",
+        "get_forex_spot",
+        "get_futures_price",
+        "get_shipping_index"
+      ],
+      "_legacy_capabilities": [
+        "外汇",
+        "大宗商品",
+        "加密货币",
+        "航运指数",
+        "全球指数",
+        "期货"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_eodhd": {
+      "name": "Eodhd Economic Data",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "EODHD Economic Data",
+      "serverIdentifier": "user-eodhd",
+      "description": "全球经济数据 MCP — 宏观经济指标、国债收益率曲线、经济日历。数据源: akshare/World Bank API (无需Key)。设置 EODHD_API_KEY 可获得官方 EODHD 数据。",
+      "tools": [
+        "get_economic_indicators",
+        "get_ust_yield_rates",
+        "get_economic_events"
+      ],
+      "_legacy_capabilities": {
+        "tools": [
+          "get_economic_indicators (全球经济指标)",
+          "get_ust_yield_rates (美国国债收益率曲线)",
+          "get_economic_events (全球经济日历)"
+        ],
+        "requires_api_key": false,
+        "dependencies": []
+      },
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_fed_data": {
+      "name": "Fed Data",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "fed-data",
+      "serverIdentifier": "user-fed-data",
+      "description": "Federal Reserve Economic Data (FOMC/褐皮书/收益率曲线/联邦基金利率)",
+      "tools": [
+        "get_fed_beige_book",
+        "get_fed_fomc",
+        "get_fed_interest_rate",
+        "get_fed_yield_curve"
+      ],
+      "_legacy_capabilities": [
+        "FOMC日程",
+        "褐皮书",
+        "收益率曲线",
+        "联邦基金利率",
+        "美联储数据"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_filesystem_mcp": {
+      "name": "Filesystem Mcp",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "Filesystem MCP",
+      "serverIdentifier": "user-filesystem-mcp",
+      "description": "安全的文件系统操作 MCP — 读写文件、通配符搜索、文件树、grep 内容搜索、文件对比、批量重命名。无 API Key 要求。",
+      "tools": [
+        "fs_glob",
+        "fs_read",
+        "fs_write",
+        "fs_tree",
+        "fs_grep",
+        "fs_diff",
+        "fs_stats",
+        "fs_batch_rename",
+        "fs_watch",
+        "fs_hash"
+      ],
+      "_legacy_capabilities": {
+        "tools": [
+          "fs_glob (通配符文件搜索)",
+          "fs_read (读取文件内容)",
+          "fs_write (写入文件内容)",
+          "fs_tree (目录树结构)",
+          "fs_grep (内容搜索)",
+          "fs_diff (文件对比)",
+          "fs_stats (文件统计)",
+          "fs_batch_rename (批量重命名)",
+          "fs_watch (文件监视)",
+          "fs_hash (文件哈希)"
+        ],
+        "requires_api_key": false,
+        "dependencies": []
+      },
+      "data_mode": "local_curated"
+    },
+    "user_financial": {
+      "name": "Financial",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "financial",
+      "serverIdentifier": "user-financial",
+      "description": "全球宏观金融数据 — FRED风格（via akshare，无API Key）",
+      "tools": [
+        "get_macro_china",
+        "get_macro_euro",
+        "get_macro_japan",
+        "get_macro_uk",
+        "get_macro_usa",
+        "get_wb_indicator"
+      ],
+      "_legacy_capabilities": [
+        "宏观指标",
+        "经济数据",
+        "央行利率",
+        "国债收益率",
+        "通胀",
+        "就业"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_hubei_stats": {
+      "name": "Hubei Stats",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "hubei-stats",
+      "serverIdentifier": "user-hubei-stats",
+      "description": "湖北省统计年鉴数据 — akshare全国宏观 + 湖北已知数据汇总，无需API Key",
+      "tools": [
+        "get_china_gdp",
+        "get_china_gdp_yearly",
+        "get_consumer_retail",
+        "get_cpi",
+        "get_fdi",
+        "get_hubei_hitech",
+        "get_hubei_rd_funding",
+        "get_hubei_tech_contract",
+        "get_industry_production",
+        "get_m2",
+        "get_pmi",
+        "get_ppi"
+      ],
+      "_legacy_capabilities": [
+        "全国GDP季度",
+        "全国GDP年度",
+        "CPI/PPI",
+        "PMI",
+        "M2货币",
+        "FDI",
+        "社会零售",
+        "工业增加值",
+        "湖北技术合同",
+        "湖北R&D",
+        "湖北高新技术企业"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_imf_data": {
+      "name": "IMF Data",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "imf-data",
+      "serverIdentifier": "user-imf-data",
+      "description": "IMF Data API（WEO/BOP/IFS，无需API Key）",
+      "tools": [
+        "get_imf_bop",
+        "get_imf_ifs",
+        "get_imf_world_economic_outlook"
+      ],
+      "_legacy_capabilities": [
+        "世界经济展望",
+        "国际收支",
+        "国际金融统计",
+        "GDP增速",
+        "汇率"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_latex_mcp": {
+      "name": "Latex Mcp",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "LaTeX MCP",
+      "serverIdentifier": "user-latex-mcp",
+      "description": "LaTeX 论文写作工具链 — 编译 PDF、语法检查、公式渲染、BibTeX 检查、latexdiff 对比、项目脚手架生成、字数统计。",
+      "tools": [
+        "latex_compile",
+        "latex_check",
+        "latex_to_pdf",
+        "latex_render_formula",
+        "latex_diff",
+        "latex_bibtex_check",
+        "latex_scaffold",
+        "latex_count_words",
+        "latex_get_stats"
+      ],
+      "_legacy_capabilities": {
+        "tools": [
+          "latex_compile (编译LaTeX项目生成PDF)",
+          "latex_check (LaTeX语法检查)",
+          "latex_to_pdf (LaTeX片段转PDF)",
+          "latex_render_formula (LaTeX公式渲染为SVG/PNG)",
+          "latex_diff (两个LaTeX文件差异对比)",
+          "latex_bibtex_check (BibTeX格式检查)",
+          "latex_scaffold (生成标准学术论文项目结构)",
+          "latex_count_words (LaTeX文档字数统计)",
+          "latex_get_stats (LaTeX项目统计信息)"
+        ],
+        "requires_api_key": false,
+        "dependencies": [
+          "latexdiff",
+          "pdflatex|xelatex|lualatex",
+          "bibtex"
+        ]
+      },
+      "data_mode": "local_curated"
+    },
+    "user_macro_ceic": {
+      "name": "Macro Ceic",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "macro-ceic",
+      "serverIdentifier": "user-macro-ceic",
+      "description": "CEIC经济数据库风格（注：数据来自akshare/World Bank API免费数据，非CEIC官方授权，数据为演示/模拟数据）",
+      "tools": [
+        "get_ceic_consumer",
+        "get_ceic_industry",
+        "get_ceic_macro_china",
+        "get_ceic_trade"
+      ],
+      "_legacy_capabilities": [
+        "中国宏观",
+        "工业产出",
+        "消费者信心",
+        "贸易数据",
+        "GDP/CPI/PPI"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_macro_datas": {
+      "name": "Macro Datas",
+      "version": "1.0.0",
+      "is_mock": true,
+      "requires_api_key": false,
+      "server_name": "macro-datas",
+      "serverIdentifier": "user-macro-datas",
+      "description": "马克数据网 + 科技部公报数据指引 — 含R&D/科技/产业/教育面板数据已知数据汇总",
+      "tools": [
+        "get_education_panel",
+        "get_industry_panel",
+        "get_nsti_report",
+        "get_rd_panel",
+        "get_tech_panel"
+      ],
+      "_legacy_capabilities": [
+        "R&D面板数据",
+        "科技指标面板",
+        "产业指标面板",
+        "教育指标面板",
+        "科技部公报指引"
+      ],
+      "data_mode": "static_demo_mock"
+    },
+    "user_macro_stats": {
+      "name": "Macro Stats",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "macro-stats",
+      "serverIdentifier": "user-macro-stats",
+      "description": "全球宏观数据 — World Bank API（无需API Key）+ 国家统计局分省数据备用方案",
+      "tools": [
+        "get_nbs_fallback",
+        "get_wb_gdp_pc",
+        "get_wb_gdp_usd",
+        "get_wb_indicator",
+        "get_wb_inflation",
+        "get_wb_population",
+        "get_wb_tech_rd",
+        "get_wb_trade",
+        "get_wb_unemployment"
+      ],
+      "_legacy_capabilities": [
+        "World Bank GDP",
+        "人均GDP",
+        "人口",
+        "通胀",
+        "失业率",
+        "贸易",
+        "R&D强度",
+        "NBS分省备用"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_nber_wp": {
+      "name": "NBER Working Papers",
+      "version": "1.0.0",
+      "is_mock": true,
+      "requires_api_key": false,
+      "server_name": "nber-wp",
+      "serverIdentifier": "user-nber-wp",
+      "description": "NBER Working Papers（无需API Key）",
+      "tools": [
+        "get_nber_paper_details",
+        "search_nber_papers"
+      ],
+      "_legacy_capabilities": [
+        "工作论文搜索",
+        "论文详情",
+        "作者信息",
+        "摘要获取"
+      ],
+      "data_mode": "static_demo_mock"
+    },
+    "user_newsapi": {
+      "name": "NewsAPI",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": true,
+      "api_key_env_var": "NEWSAPI_API_KEY",
+      "server_name": "user-newsapi",
+      "serverIdentifier": "user-newsapi",
+      "description": "财经新闻聚合（基于 NewsAPI）。支持检索全球财经新闻，按来源、时间、关键词过滤。免费tier每月100次搜索。",
+      "tools": [
+        "get_news_search",
+        "get_news_top_headlines",
+        "get_news_sources"
+      ],
+      "_data_source": "NewsAPI (https://newsapi.org)",
+      "_note": "需要 NEWSAPI_API_KEY，免费注册：https://newsapi.org/register",
+      "data_mode": "live_api"
+    },
+    "user_oecd_data": {
+      "name": "OECD Data",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "oecd-data",
+      "serverIdentifier": "user-oecd-data",
+      "description": "OECD Data API（GDP/就业/贸易/TFP，无需API Key）",
+      "tools": [
+        "get_oecd_employment",
+        "get_oecd_gdp",
+        "get_oecd_tfp",
+        "get_oecd_trade"
+      ],
+      "_legacy_capabilities": [
+        "GDP",
+        "就业",
+        "贸易",
+        "TFP",
+        "生产力"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_openalex": {
+      "name": "OpenAlex",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "user-openalex",
+      "serverIdentifier": "user-openalex",
+      "description": "学术文献元数据（基于 OpenAlex API，2亿+学术成果）。覆盖全球所有学科的学术论文、作者、机构、期刊数据，免费且无需API Key。",
+      "tools": [
+        "get_openalex_works",
+        "get_openalex_author",
+        "get_openalex_institutions",
+        "get_openalex_concepts",
+        "get_openalex_authors"
+      ],
+      "_data_source": "OpenAlex API (https://api.openalex.org)",
+      "_note": "无需 API Key，免费调用",
+      "data_mode": "live_api"
+    },
+    "user_pandas_mcp": {
+      "name": "Pandas Mcp",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "Pandas MCP",
+      "serverIdentifier": "user-pandas-mcp",
+      "description": "数据分析 MCP — 读取CSV/JSON/Excel文件、描述性统计、数据筛选、分组聚合、合并、转换、相关性分析、透视表、SQL查询、数据导出。",
+      "tools": [
+        "pd_read",
+        "pd_describe",
+        "pd_filter",
+        "pd_groupby_agg",
+        "pd_merge",
+        "pd_transform",
+        "pd_corr_analysis",
+        "pd_pivot",
+        "pd_export",
+        "pd_summary",
+        "pd_list_datasets",
+        "pd_sql",
+        "pd_head"
+      ],
+      "_legacy_capabilities": {
+        "tools": [
+          "pd_read (读取数据文件)",
+          "pd_describe (描述性统计)",
+          "pd_filter (数据筛选)",
+          "pd_groupby_agg (分组聚合)",
+          "pd_merge (数据合并)",
+          "pd_transform (数据转换)",
+          "pd_corr_analysis (相关性分析)",
+          "pd_pivot (数据透视表)",
+          "pd_export (数据导出)",
+          "pd_summary (数据框概览)",
+          "pd_list_datasets (列出已注册数据框)",
+          "pd_sql (SQL查询数据框)",
+          "pd_head (查看前N行)"
+        ],
+        "requires_api_key": false,
+        "dependencies": [
+          "pandas",
+          "pandasql"
+        ]
+      },
+      "data_mode": "local_curated"
+    },
+    "user_playwright_mcp": {
+      "name": "Playwright Mcp",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "Playwright MCP",
+      "serverIdentifier": "user-playwright-mcp",
+      "description": "浏览器自动化 MCP — 网页导航、截图、表格抓取、JSON提取、表单填写、点击交互、JS执行、文件下载。适合抓取无 API 的金融网站数据（东方财富、同花顺等）。",
+      "tools": [
+        "pw_navigate",
+        "pw_screenshot",
+        "pw_scrape_table",
+        "pw_scrape_json",
+        "pw_click",
+        "pw_fill_form",
+        "pw_evaluate_js",
+        "pw_wait",
+        "pw_download",
+        "pw_get_html",
+        "pw_search_click"
+      ],
+      "_legacy_capabilities": {
+        "tools": [
+          "pw_navigate (导航到URL)",
+          "pw_screenshot (页面/元素截图)",
+          "pw_scrape_table (抓取HTML表格)",
+          "pw_scrape_json (从页面提取JSON数据)",
+          "pw_click (点击页面元素)",
+          "pw_fill_form (填写表单)",
+          "pw_evaluate_js (执行JavaScript)",
+          "pw_wait (等待时间/条件)",
+          "pw_download (等待并下载文件)",
+          "pw_get_html (获取HTML源码)",
+          "pw_search_click (搜索并点击)"
+        ],
+        "requires_api_key": false,
+        "dependencies": [
+          "playwright"
+        ]
+      },
+      "data_mode": "live_api"
+    },
+    "user_province_stats": {
+      "name": "Province Stats",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "user-province-stats",
+      "serverIdentifier": "user-province-stats",
+      "description": "全国各省科技创新与产业发展数据。数据来源：各省统计局公报、科技部公报、马克数据网整理。湖北数据已全面核查（2026-05-31），其余省份数据来源于各省官方公报。",
+      "tools": [
+        "get_province_indicator",
+        "get_province_rankings",
+        "get_province_timeseries"
+      ],
+      "_legacy_capabilities": [],
+      "data_mode": "local_curated"
+    },
+    "user_sec_edgar": {
+      "name": "SEC EDGAR",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "user-sec-edgar",
+      "serverIdentifier": "user-sec-edgar",
+      "description": "美国SEC EDGAR公告获取。支持10-K年报、10-Q季报、8-K重大事件、DEF14A委托声明书。SEC数据免费公开，无需API Key。",
+      "tools": [
+        "get_sec_company_search",
+        "get_sec_filings",
+        "get_sec_10k",
+        "get_sec_10q",
+        "get_sec_8k",
+        "get_sec_cik_by_ticker"
+      ],
+      "_data_source": "SEC EDGAR Full Text Search (https://efts.sec.gov)",
+      "_note": "无需 API Key，通过 SEC 公开 API 获取",
+      "data_mode": "live_api"
+    },
+    "user_semantic_scholar": {
+      "name": "Semantic Scholar",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "semantic-scholar",
+      "serverIdentifier": "user-semantic-scholar",
+      "description": "Semantic Scholar 学术论文搜索与引文网络分析（无需API Key，免费层 100req/5min）",
+      "rate_limit": "100 requests per 5 minutes (unauthenticated); 1 RPS with free API key",
+      "api_base": "https://api.semanticscholar.org/graph/v1",
+      "papers_indexed": "200M+ papers with 2.4B citation links",
+      "tools": [
+        "search_semantic_scholar",
+        "get_paper_details",
+        "get_paper_citations",
+        "get_paper_references",
+        "get_paper_recommendations"
+      ],
+      "_legacy_capabilities": [
+        "学术论文多源检索",
+        "引文网络分析",
+        "参考文献追溯",
+        "高引文献发现",
+        "论文推荐"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_sipo": {
+      "name": "SIPO",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": true,
+      "server_name": "user-sipo",
+      "serverIdentifier": "user-sipo",
+      "description": "国家知识产权局（SIPO）专利数据。通过中国专利公布公告系统（https://cpquery.cponline.cnipa.gov.cn）查询专利著录项目、摘要、附图。需注册账号。",
+      "tools": [
+        "search_sipo_patent",
+        "get_patent_detail",
+        "get_patent_bibliographic",
+        "get_patent_litigation"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_third_party_esg": {
+      "name": "Third-Party ESG",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": true,
+      "server_name": "user-third-party-esg",
+      "serverIdentifier": "user-third-party-esg",
+      "description": "第三方ESG评级数据。整合商道融绿（SynTao）、华证指数（CSI）、中证ESG（CSI ESG）、富时ESG等评级机构数据。支持企业ESG评分、评级分布、行业对比。需各机构API Key。",
+      "tools": [
+        "get_esg_rating",
+        "get_esg_trend",
+        "get_esg_controversy",
+        "get_esg_ranking"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_tushare": {
+      "name": "Tushare",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": true,
+      "api_key_env_var": "TUSHARE_TOKEN",
+      "server_name": "tushare",
+      "serverIdentifier": "user-tushare",
+      "description": "Tushare Pro A股数据 — 财务/行情/资金流/期货",
+      "tools": [
+        "get_concept_stocks",
+        "get_daily_quote",
+        "get_financial_report",
+        "get_index_data",
+        "get_margin_data",
+        "get_stock_basic",
+        "get_trade_calendar"
+      ],
+      "_legacy_capabilities": [
+        "A股行情",
+        "财务报表",
+        "财务指标",
+        "融资融券",
+        "北向资金",
+        "指数",
+        "期货",
+        "概念股"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_wanfang": {
+      "name": "Wanfang",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "serverIdentifier": "user-wanfang",
+      "legal_risk": true,
+      "requires_user_consent": true,
+      "consent_type": "CLI_ACCEPT_RISK=wanfang",
+      "description": "万方数据（Wanfang Data）学术论文检索 MCP 服务器。通过网页爬虫方式搜索万方数据学术论文，覆盖期刊、学位论文、会议论文、专利等，返回论文标题、作者、期刊、年份、摘要、被引次数等元数据。",
+      "tools": [
+        "search_wanfang_papers",
+        "get_wanfang_paper_detail"
+      ],
+      "data_source": {
+        "Wanfang": "https://www.wanfangdata.com.cn（网页爬虫，无免费 API）"
+      },
+      "notes": [
+        "万方数据服务条款 (https://www.wanfangdata.com.cn/index.do) 禁止自动化抓取",
+        "如需使用，必须设置环境变量 CLI_ACCEPT_RISK=wanfang 明确同意承担法律风险",
+        "高频访问可能被临时封禁，建议请求间隔 ≥3 秒"
+      ],
+      "disclaimer": "⚠️ 本服务存在法律风险。使用前请阅读 LEGAL_CONSENT.md 并设置环境变量 CLI_ACCEPT_RISK=wanfang 表示同意。",
+      "data_mode": "live_api"
+    },
+    "user_wb_data": {
+      "name": "World Bank Data",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "wb-data",
+      "serverIdentifier": "user-wb-data",
+      "description": "World Bank Data API（无需API Key）",
+      "tools": [
+        "get_wb_debt",
+        "get_wb_education",
+        "get_wb_gdp",
+        "get_wb_gender",
+        "get_wb_health",
+        "get_wb_population",
+        "get_wb_trade"
+      ],
+      "_legacy_capabilities": [
+        "GDP",
+        "人口",
+        "贸易",
+        "债务",
+        "健康",
+        "教育",
+        "性别"
+      ],
+      "data_mode": "live_api"
+    },
+    "user_wind": {
+      "name": "Wind",
+      "version": "1.0.0",
+      "is_mock": true,
+      "requires_api_key": false,
+      "server_name": "wind",
+      "serverIdentifier": "user-wind",
+      "description": "Wind万得金融终端数据风格（注：数据来自akshare免费数据，非WIND官方授权，数据为演示/模拟数据）",
+      "tools": [
+        "get_wind_bond_yield",
+        "get_wind_credit_spread",
+        "get_wind_futures",
+        "get_wind_stock_index"
+      ],
+      "_legacy_capabilities": [
+        "国债收益率",
+        "信用利差",
+        "股票指数",
+        "期货行情",
+        "债券数据"
+      ],
+      "data_mode": "keyed_api_or_mock"
+    },
+    "user_wuhan_stats": {
+      "name": "Wuhan Stats",
+      "version": "1.0.0",
+      "is_mock": true,
+      "requires_api_key": false,
+      "server_name": "wuhan-stats",
+      "serverIdentifier": "user-wuhan-stats",
+      "description": "武汉统计年鉴数据 — 已知数据汇总 + 武汉统计年鉴PDF来源指引，无需API Key",
+      "tools": [
+        "get_wuhan_education",
+        "get_wuhan_gdp",
+        "get_wuhan_industry",
+        "get_wuhan_investment",
+        "get_wuhan_tech",
+        "get_wuhan_trade"
+      ],
+      "_legacy_capabilities": [
+        "武汉GDP",
+        "武汉工业",
+        "武汉固定资产投资",
+        "武汉进出口",
+        "武汉高校",
+        "武汉科技创新"
+      ],
+      "data_mode": "static_demo_mock"
+    },
+    "user_yfinance": {
+      "name": "Yahoo Finance",
+      "version": "1.0.0",
+      "is_mock": false,
+      "requires_api_key": false,
+      "server_name": "user-yfinance",
+      "serverIdentifier": "user-yfinance",
+      "description": "美股/港股数据（基于 Yahoo Finance）。支持股票行情、历史价格、财务报表、期权数据、ETF数据、分红信息。无需API Key。",
+      "tools": [
+        "get_yf_quote",
+        "get_yf_historical",
+        "get_yf_financials",
+        "get_yf_options",
+        "get_yf_earnings",
+        "get_yf_news",
+        "get_yf_etf_holdings"
+      ],
+      "_data_source": "Yahoo Finance via yfinance Python library",
+      "_note": "无需 API Key，直接使用 yfinance",
+      "data_mode": "live_api"
+    }
+  }
+}

@@ -35,5 +35,6 @@
       "pdflatex|xelatex|lualatex",
       "bibtex"
     ]
-  }
+  },
+  "data_mode": "local_curated"
 }

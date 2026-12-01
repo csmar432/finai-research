@@ -6,8 +6,11 @@
   "server_name": "user-brave-search",
   "serverIdentifier": "user-brave-search",
   "description": "Brave Search 网络搜索。需 BRAVE_SEARCH_API_KEY（免费注册）。覆盖中英文网页、学术资源、政策文件。",
-  "tools": ["brave_web_search"],
+  "tools": [
+    "brave_web_search"
+  ],
   "api_key_var": "BRAVE_SEARCH_API_KEY",
   "register_url": "https://api.search.brave.com",
-  "_note": "Brave Search 在中文网络内容覆盖率极高"
+  "_note": "Brave Search 在中文网络内容覆盖率极高",
+  "data_mode": "live_api"
 }

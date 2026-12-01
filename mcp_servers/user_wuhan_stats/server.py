@@ -38,12 +38,6 @@ _PROJECT_ROOT = _SERVER_DIR.parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-try:
-    import akshare as ak
-except ImportError:
-    print("ERROR: akshare required. pip install akshare", flush=True)
-    sys.exit(1)
-
 from mcp.server import Server, NotificationOptions
 from mcp.server.stdio import stdio_server
 from mcp.types import Tool, TextContent

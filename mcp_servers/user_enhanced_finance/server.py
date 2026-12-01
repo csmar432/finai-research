@@ -8,10 +8,16 @@ user-enhanced-finance MCP Server
 
 from __future__ import annotations
 
-import json, os, sys, warnings
+import json
+import logging
+import os
+import sys
+import warnings
 from pathlib import Path
+from typing import Any
 import pandas as pd  # noqa: E402
 warnings.filterwarnings("ignore")
+_log = logging.getLogger("user-enhanced-finance")
 
 _SERVER_DIR = Path(__file__).resolve().parent
 _PROJECT_ROOT = _SERVER_DIR.parent.parent
@@ -29,8 +35,7 @@ except ImportError:
 try:
     import akshare as ak
 except ImportError:
-    print("ERROR: akshare required. pip install akshare", flush=True)
-    sys.exit(1)
+    ak = None  # type: ignore[assignment]
 
 try:
     from mcp.server import Server, NotificationOptions
@@ -203,8 +208,8 @@ def _filter_by_date(df, start_date: str | None, end_date: str | None) -> any:
             df = df[df[date_col] >= pd.to_datetime(start_date)]
         if end_date:
             df = df[df[date_col] <= pd.to_datetime(end_date)]
-    except Exception:
-        pass
+    except Exception as exc:
+        _log.debug("_filter_dates failed: %s", exc)
     return df
 
 
@@ -321,6 +326,10 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
     handler = TOOL_HANDLERS.get(name)
     if not handler:
         return [TextContent(type="text", text=_safe_json_response({"error": f"Unknown tool: {name}"}, name))]
+    if ak is None:
+        return [TextContent(type="text", text=_safe_json_response({
+            "error": "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)"
+        }, name))]
     try:
         return await handler(arguments)
     except Exception as e:
@@ -328,7 +337,8 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
 
 
 async def main():
-    print(f"user-enhanced-finance MCP Server starting... (akshare {ak.__version__})", file=sys.stderr, flush=True)
+    ak_ver = getattr(ak, "__version__", "not installed")
+    print(f"user-enhanced-finance MCP Server starting... (akshare {ak_ver})", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(
             read_stream, write_stream,

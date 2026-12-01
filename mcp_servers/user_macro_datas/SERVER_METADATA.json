@@ -1,7 +1,7 @@
 {
   "name": "Macro Datas",
   "version": "1.0.0",
-  "is_mock": false,
+  "is_mock": true,
   "requires_api_key": false,
   "server_name": "macro-datas",
   "serverIdentifier": "user-macro-datas",
@@ -19,5 +19,6 @@
     "产业指标面板",
     "教育指标面板",
     "科技部公报指引"
-  ]
+  ],
+  "data_mode": "static_demo_mock"
 }

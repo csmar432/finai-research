@@ -1,7 +1,7 @@
 {
   "name": "Wuhan Stats",
   "version": "1.0.0",
-  "is_mock": false,
+  "is_mock": true,
   "requires_api_key": false,
   "server_name": "wuhan-stats",
   "serverIdentifier": "user-wuhan-stats",
@@ -21,5 +21,6 @@
     "武汉进出口",
     "武汉高校",
     "武汉科技创新"
-  ]
+  ],
+  "data_mode": "static_demo_mock"
 }

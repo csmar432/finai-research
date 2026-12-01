@@ -18,5 +18,6 @@
     "股票指数",
     "期货行情",
     "债券数据"
-  ]
+  ],
+  "data_mode": "keyed_api_or_mock"
 }

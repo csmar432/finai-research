@@ -27,13 +27,14 @@ from typing import Any
 # 导入模拟数据确认模块
 from mcp_servers.mcp_mock_helper import MOCK_WARNING, check_mock_permission
 
+from mcp.server import Server
+from mcp.types import Tool, TextContent
+
 try:
     from fastmcp import FastMCP
     HAS_FASTMCP = True
 except ImportError:
     HAS_FASTMCP = False
-    from mcp.server import Server
-    from mcp.types import Tool, TextContent
 
 # ── Try FastMCP first, fall back to stdio_server ──────────────────────────────
 

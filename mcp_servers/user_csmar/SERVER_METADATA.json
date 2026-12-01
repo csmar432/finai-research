@@ -18,5 +18,6 @@
     "交易数据",
     "分析师预测",
     "财务指标"
-  ]
+  ],
+  "data_mode": "static_demo_mock"
 }

@@ -32,8 +32,8 @@ try:
     from dotenv import load_dotenv
     load_dotenv(_PROJECT_ROOT / ".env", override=False)
     load_dotenv(_PROJECT_ROOT / ".env.local", override=True)
-except Exception:
-    pass
+except Exception as exc:
+    log.debug("dotenv load skipped: %s", exc)
 
 try:
     from mcp.server import Server

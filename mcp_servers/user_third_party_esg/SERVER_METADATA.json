@@ -11,5 +11,6 @@
     "get_esg_trend",
     "get_esg_controversy",
     "get_esg_ranking"
-  ]
+  ],
+  "data_mode": "keyed_api_or_mock"
 }

@@ -116,18 +116,25 @@ TOOLS: list[Tool] = [
 ]
 
 
-async def handle_search(params: dict) -> dict:
-    """Search patents from SIPO or return stub data."""
-    check = check_mock_permission(params, "search_sipo_patent", "user_sipo")
-    if check is not None:
-        return check
+def _get_credentials() -> tuple[str, str]:
+    return (
+        os.environ.get("SIPO_API_KEY", "") or API_KEY,
+        os.environ.get("SIPO_USERNAME", "") or USERNAME,
+    )
 
+
+async def handle_search(params: dict) -> dict | list[TextContent]:
+    """Search patents from SIPO or return stub data."""
     keyword = params.get("keyword", "")
     applicant = params.get("applicant", "")
     page = params.get("page", 1)
     page_size = params.get("page_size", 20)
+    api_key, username = _get_credentials()
 
-    if not API_KEY and not USERNAME:
+    if not api_key and not username:
+        check = check_mock_permission(params, "search_sipo_patent", "user-sipo")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -172,16 +179,12 @@ async def handle_search(params: dict) -> dict:
             "fallback": "Configure SIPO_API_KEY at https://cpquery.cponline.cnipa.gov.cn for real data",
         }
 
-    if not HAS_REQUESTS:
-        _log.warning("[SIPO] requests not installed, using stub")
-        return {"status": "stub", "_stub": True, "message": "requests not installed"}
-
     try:
         import httpx
         url = f"{BASE_URL}/api/search"
         headers = {}
-        if API_KEY:
-            headers["Authorization"] = f"Bearer {API_KEY}"
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
 
         async with httpx.AsyncClient(timeout=30.0, headers=headers) as client:
             resp = await client.get(url, params={k: v for k, v in params.items() if v is not None})
@@ -192,16 +195,16 @@ async def handle_search(params: dict) -> dict:
         return {"status": "error", "message": str(e), "data": []}
 
 
-async def handle_detail(params: dict) -> dict:
+async def handle_detail(params: dict) -> dict | list[TextContent]:
     """Get patent detail from SIPO or return stub data."""
-    check = check_mock_permission(params, "get_patent_detail", "user_sipo")
-    if check is not None:
-        return check
-
     patent_number = params.get("patent_number", "")
     include_claims = params.get("include_claims", False)
+    api_key, username = _get_credentials()
 
-    if not API_KEY and not USERNAME:
+    if not api_key and not username:
+        check = check_mock_permission(params, "get_patent_detail", "user-sipo")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -221,15 +224,12 @@ async def handle_detail(params: dict) -> dict:
             "legal_status": "专利权有效",
         }
 
-    if not HAS_REQUESTS:
-        return {"status": "stub", "_stub": True, "message": "requests not installed"}
-
     try:
         import httpx
         url = f"{BASE_URL}/api/detail"
         headers = {}
-        if API_KEY:
-            headers["Authorization"] = f"Bearer {API_KEY}"
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.get(url, params=params, headers=headers)
@@ -240,14 +240,14 @@ async def handle_detail(params: dict) -> dict:
         return {"status": "error", "message": str(e), "data": {}}
 
 
-async def handle_bibliographic(params: dict) -> dict:
+async def handle_bibliographic(params: dict) -> dict | list[TextContent]:
     """Get patent bibliographic info."""
-    check = check_mock_permission(params, "get_patent_bibliographic", "user_sipo")
-    if check is not None:
-        return check
-
     patent_number = params.get("patent_number", "")
-    if not API_KEY:
+    api_key, username = _get_credentials()
+    if not api_key and not username:
+        check = check_mock_permission(params, "get_patent_bibliographic", "user-sipo")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -262,16 +262,15 @@ async def handle_bibliographic(params: dict) -> dict:
     return await handle_detail({**params, "mode": "bibliographic"})
 
 
-async def handle_litigation(params: dict) -> dict:
+async def handle_litigation(params: dict) -> dict | list[TextContent]:
     """Get patent litigation records."""
-    check = check_mock_permission(params, "get_patent_litigation", "user_sipo")
-    if check is not None:
-        return check
-
     patent_number = params.get("patent_number", "")
-    params.get("record_type", "all")
+    api_key, username = _get_credentials()
 
-    if not API_KEY:
+    if not api_key and not username:
+        check = check_mock_permission(params, "get_patent_litigation", "user-sipo")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -306,7 +305,9 @@ def create_server():
         if not handler:
             return [TextContent(type="text", text=json.dumps({"error": f"Unknown tool: {name}"}))]
         try:
-            result = await handler(arguments)
+            result = await handler(arguments or {})
+            if isinstance(result, list):
+                return result
             return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False, indent=2))]
         except Exception as e:
             _log.error("[SIPO] Tool %s failed: %s", name, e)
@@ -316,6 +317,9 @@ def create_server():
 
 
 async def main():
+    if not HAS_MCP:
+        raise RuntimeError("mcp package is required. Run: pip install mcp")
+    server = create_server()
     print("user-sipo MCP Server starting... (SIPO, stub mode without API key)", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(

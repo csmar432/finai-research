@@ -13,5 +13,6 @@
     "get_news_sources"
   ],
   "_data_source": "NewsAPI (https://newsapi.org)",
-  "_note": "需要 NEWSAPI_API_KEY，免费注册：https://newsapi.org/register"
+  "_note": "需要 NEWSAPI_API_KEY，免费注册：https://newsapi.org/register",
+  "data_mode": "live_api"
 }
