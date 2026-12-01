@@ -48,6 +48,7 @@ __all__ = [
     "CalibrationResult",
     "CalibrationDataset",
     "VENUE_CONFIGS",
+    "run_adversarial_falsification",
 ]
 
 # ─── Venue Configurations ────────────────────────────────────────────────────
@@ -1697,6 +1698,55 @@ class LLMReviewer:
             ),
             "llm_scores": {k: v.score for k, v in review.scores.items()},
         }
+
+    # ── Executable adversarial falsification delegation ─────────────────────
+
+    def run_adversarial_falsification(
+        self,
+        df: Any,
+        package: dict[str, Any] | None = None,
+        *,
+        design_type: str | None = None,
+        spec: dict[str, Any] | None = None,
+        include_attacks: list[str] | tuple[str, ...] | None = None,
+        ledger: Any = None,
+    ) -> Any:
+        """Run executable econometric falsification attacks via ``AdversarialRefereeAgent``."""
+        return run_adversarial_falsification(
+            df,
+            package,
+            design_type=design_type,
+            spec=spec,
+            include_attacks=include_attacks,
+            ledger=ledger,
+        )
+
+
+def run_adversarial_falsification(
+    df: Any,
+    package: dict[str, Any] | None = None,
+    *,
+    design_type: str | None = None,
+    spec: dict[str, Any] | None = None,
+    include_attacks: list[str] | tuple[str, ...] | None = None,
+    ledger: Any = None,
+) -> Any:
+    """Optional executable falsification helper delegating to ``AdversarialRefereeAgent``.
+
+    100% backward compatible: lazily imports ``scripts.core.adversarial_referee`` only
+    when invoked.
+    """
+    from scripts.core.adversarial_referee import AdversarialRefereeAgent
+
+    agent = AdversarialRefereeAgent()
+    return agent.run(
+        df,
+        package,
+        design_type=design_type,
+        spec=spec,
+        include_attacks=include_attacks,
+        ledger=ledger,
+    )
 
 
 # ─────────────────────────────────────────
