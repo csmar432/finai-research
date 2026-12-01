@@ -70,6 +70,7 @@ class PipelineContext:
 
     # Data
     df: pd.DataFrame | None = None
+    panel_profile: dict[str, Any] = field(default_factory=dict)
 
     # DID Results
     did_results: dict[str, Any] = field(default_factory=dict)
@@ -77,11 +78,19 @@ class PipelineContext:
     # Modern DID Results
     modern_did_results: dict[str, Any] = field(default_factory=dict)
 
+    # Unified Causal Method Router & Structural Causal DAG Audit
+    method: str = "auto"
+    causal_result: dict[str, Any] = field(default_factory=dict)
+    causal_dag_audit: dict[str, Any] = field(default_factory=dict)
+
     # Gold-slot tables (structure facts / stepwise / tighter / sample flow / T→M)
     gold_tables: Any = None
 
     # Robustness
     robustness_report: Any = None
+
+    # Figure manifest (populated by step3b)
+    figure_manifest: list[dict[str, Any]] = field(default_factory=list)
 
     # Validation Gates
     gate_results: dict[str, Any] = field(default_factory=dict)
@@ -109,6 +118,13 @@ class PipelineContext:
             "df_shape": self.df.shape if self.df is not None else None,
             "did_results_keys": list(self.did_results.keys()),
             "modern_did_keys": list(self.modern_did_results.keys()),
+            "method": self.method,
+            "causal_method": self.causal_result.get("method") if isinstance(self.causal_result, dict) else None,
+            "causal_dag_passed": (
+                self.causal_dag_audit.get("summary", {}).get("passed")
+                if isinstance(self.causal_dag_audit, dict)
+                else None
+            ),
             "latex_version": self.latex_version,
             "gate_results_keys": list(self.gate_results.keys()),
             "latex_lint_issues": len(self.latex_lint_issues),
@@ -157,6 +173,9 @@ class EnhancedPipeline:
         allow_demo: bool = False,
         panel_path: str | Path | None = None,
         mechanism_vars: Sequence[str] = (),
+        method: str = "auto",
+        causal_kwargs: dict[str, Any] | None = None,
+        dag_edges: Sequence[tuple[str, str]] | None = None,
         **kwargs,
     ):
         self.topic = topic
@@ -178,6 +197,9 @@ class EnhancedPipeline:
         self.panel_path = panel_path or kwargs.get("panel_path")
         # Named mechanism channels. Never auto-invented: the caller names M.
         self.mechanism_vars = list(mechanism_vars or kwargs.get("mechanism_vars") or ())
+        self.method = str(method or kwargs.get("method") or "auto").strip().lower()
+        self.causal_kwargs = dict(causal_kwargs or kwargs.get("causal_kwargs") or {})
+        self.dag_edges = list(dag_edges or kwargs.get("dag_edges") or ())
         self.enable_hitl = enable_hitl
         self.hitl_timeout = hitl_timeout
         # 审批通过回调：签名 on_gate_approved(stage_name: str, ctx: PipelineContext)
@@ -188,6 +210,7 @@ class EnhancedPipeline:
             topic=topic,
             language=language,
             output_dir=self.output_dir,
+            method=self.method,
         )
 
         self._init_modules()
@@ -387,10 +410,30 @@ class EnhancedPipeline:
 
         df = self._build_panel(data)
         self.ctx.df = df
+        profile_dict: dict[str, Any] = {}
+        if not df.empty:
+            try:
+                from scripts.core.panel_profiler import profile_panel
+
+                profile = profile_panel(df)
+                profile_dict = profile.to_dict()
+                self.ctx.panel_profile = profile_dict
+                _log.info(
+                    "[Step 1] PanelProfile: %d units × %d periods, adoption=%s, treated_clusters=%d (wb=%s)",
+                    profile.n_units,
+                    profile.n_periods,
+                    profile.adoption_type,
+                    profile.treated_clusters,
+                    profile.recommend_wild_bootstrap,
+                )
+            except Exception as exc:
+                _log.warning("[Step 1] panel_profiler skipped: %s", exc)
+
         self.ctx.step_results["step1"] = {
             "status": "ok" if not df.empty else "error",
             "n_obs": len(df),
             "provenance": provenance,
+            "profile": profile_dict,
             "simulated": bool(df.attrs.get("simulated") or (
                 not df.empty and "_simulated" in df.columns and bool(df["_simulated"].iloc[0])
             )),
@@ -450,6 +493,39 @@ class EnhancedPipeline:
         else:
             df = pd.DataFrame()
 
+        # Non-destructive column aliasing for standard panel schemas (e.g. firm_id/y/treat)
+        if not df.empty:
+            try:
+                from scripts.core.panel_profiler import profile_panel
+
+                prof = profile_panel(df)
+                if "ticker" not in df.columns and prof.unit_col and prof.unit_col in df.columns:
+                    df["ticker"] = df[prof.unit_col]
+                if "year" not in df.columns and prof.time_col and prof.time_col in df.columns:
+                    df["year"] = df[prof.time_col]
+                if "roa" not in df.columns and prof.y_col and prof.y_col in df.columns:
+                    df["roa"] = df[prof.y_col]
+                if "esg_high" not in df.columns:
+                    for cand in ("treat", "treated", "treatment", "group"):
+                        if cand in df.columns:
+                            df["esg_high"] = df[cand]
+                            break
+                if "post" not in df.columns and "year" in df.columns:
+                    if prof.cohort_col and prof.cohort_col in df.columns:
+                        g_num = pd.to_numeric(df[prof.cohort_col], errors="coerce").fillna(0)
+                        pos_g = g_num[g_num > 0]
+                        median_g = float(pos_g.median()) if not pos_g.empty else float(df["year"].median())
+                        df["post"] = (pd.to_numeric(df["year"], errors="coerce") >= median_g).astype(int)
+                    elif "did" in df.columns and "esg_high" in df.columns:
+                        df["post"] = (pd.to_numeric(df["did"], errors="coerce").fillna(0) > 0).astype(int)
+                if "did" not in df.columns and "esg_high" in df.columns and "post" in df.columns:
+                    df["did"] = (
+                        pd.to_numeric(df["esg_high"], errors="coerce").fillna(0).astype(int)
+                        * pd.to_numeric(df["post"], errors="coerce").fillna(0).astype(int)
+                    )
+            except Exception as exc:
+                _log.debug("[Step 1] column aliasing skipped: %s", exc)
+
         # 确保有必要的列（不再静默换成 demo，除非 allow_demo）
         required_cols = ["ticker", "year", "roa", "esg_high", "post", "did"]
         missing = [c for c in required_cols if c not in df.columns]
@@ -494,6 +570,20 @@ class EnhancedPipeline:
             _log.info("[Step 2] 现代 DID 已禁用，跳过")
             return results
 
+        if self.method not in {"auto", "did", "twfe", "staggered_did", "modern_did"}:
+            routed = self.step2_causal_route()
+            if routed:
+                results[routed["method"]] = {
+                    "coef": routed["estimate"],
+                    "se": routed["se"],
+                    "pval": routed["pval"],
+                    "ci_lower": routed["ci_low"],
+                    "ci_upper": routed["ci_high"],
+                    "n_obs": routed["n_obs"],
+                }
+                self.ctx.modern_did_results = results
+            return results
+
         try:
             from scripts.core.empirical_explore import explore_did_suite
             from scripts.research_framework.modern_did import ModernDiDEngine
@@ -517,12 +607,25 @@ class EnhancedPipeline:
             report = explore_did_suite(
                 engine, level=level, cluster_var=cluster
             )
-            # Normalize keys expected by later steps / summary
+            # Normalize keys expected by later steps / summary / figures
             results = dict(report.results)
             if "parallel_trends_test" in results and "parallel_trends" not in results:
                 results["parallel_trends"] = results["parallel_trends_test"]
             if "bacon" in results and "bacon_decomp" not in results:
                 results["bacon_decomp"] = results["bacon"]
+            # Bridge honest_did_sensitivity into honest_did plotting schema if needed
+            hds = results.get("honest_did_sensitivity")
+            if isinstance(hds, dict):
+                m_grid = hds.get("m_grid") or hds.get("m_bar_grid")
+                lo = hds.get("lower") or hds.get("ci_lower")
+                hi = hds.get("upper") or hds.get("ci_upper")
+                if isinstance(m_grid, list) and isinstance(lo, list) and isinstance(hi, list) and m_grid:
+                    results["honest_did"] = {
+                        **hds,
+                        "m_grid": m_grid,
+                        "lower": lo,
+                        "upper": hi,
+                    }
 
             for name in report.succeeded:
                 _log.info("[Step 2] ✅ %s", name)
@@ -544,6 +647,71 @@ class EnhancedPipeline:
             self.ctx.step_results["step2"] = {"status": "error", "error": str(exc)}
 
         return results
+
+    def step2_causal_route(self, **kwargs: Any) -> dict[str, Any]:
+        """Optional unified causal method router hook (did/iv/rdd/synthetic_did/synthetic_control/causal_ml)."""
+        if self.ctx.df is None or self.ctx.df.empty:
+            _log.warning("[Step 2 / CausalRouter] 无数据，跳过")
+            return {}
+        try:
+            from scripts.research_framework.causal_router import CausalMethodRouter
+
+            router = CausalMethodRouter()
+            call_kwargs = dict(self.causal_kwargs)
+            call_kwargs.update(kwargs)
+            method = str(call_kwargs.pop("method", self.method) or "auto")
+            contract = router.route(self.ctx.df, method=method, **call_kwargs)
+            payload = contract.to_dict()
+            self.ctx.causal_result = payload
+            self.ctx.step_results["step2_causal_route"] = {
+                "status": "ok",
+                "method": contract.method,
+                "estimate": contract.estimate,
+                "se": contract.se,
+                "pval": contract.pval,
+                "n_obs": contract.n_obs,
+            }
+            _log.info("[Step 2 / CausalRouter] ✅ %s", contract.raw_summary)
+            return payload
+        except Exception as exc:
+            _log.warning("[Step 2 / CausalRouter] 路由失败: %s", exc)
+            self.ctx.step_results["step2_causal_route"] = {"status": "error", "error": str(exc)}
+            return {}
+
+    def run_causal_dag_audit(
+        self,
+        package: dict[str, Any] | None = None,
+        edges: Sequence[tuple[str, str]] | None = None,
+    ) -> dict[str, Any]:
+        """Run structural Causal DAG audit and attach Studio-ready payload to ctx.causal_dag_audit."""
+        try:
+            from scripts.core.causal_dag_auditor import build_causal_dag_payload
+
+            pkg = package
+            if pkg is None:
+                pkg_path = self.output_dir / "empirical_package.json"
+                if pkg_path.exists():
+                    pkg = json.loads(pkg_path.read_text(encoding="utf-8"))
+                else:
+                    pkg = {
+                        "x_construct": self.topic,
+                        "y_construct": "outcome",
+                        "variable_jobs": [],
+                        "mechanism_channels": list(self.mechanism_vars),
+                    }
+            dag_edges = list(edges) if edges is not None else (self.dag_edges or None)
+            payload = build_causal_dag_payload(pkg, edges=dag_edges)
+            self.ctx.causal_dag_audit = payload
+            self.ctx.step_results["causal_dag_audit"] = {
+                "status": "ok" if payload["summary"]["passed"] else "warning",
+                "passed": payload["summary"]["passed"],
+                "n_errors": payload["summary"]["n_errors"],
+                "n_warnings": payload["summary"]["n_warnings"],
+            }
+            return payload
+        except Exception as exc:
+            _log.warning("[CausalDAG] audit skipped: %s", exc)
+            return {}
 
     # ── Step 3: Robustness ─────────────────────────────────────────────────
 
@@ -603,6 +771,22 @@ class EnhancedPipeline:
                 runner.add_test("remove_extreme", {"n_remove": 5})
                 report = runner.run_all()
             self.ctx.robustness_report = report
+
+            # Bridge robustness_report payloads (placebo / oster) into modern_did_results
+            for t in getattr(report, "tests", []) or []:
+                t_key = f"{getattr(t, 'test_name', '')} {getattr(t, 'test_type', '')}".lower()
+                details = getattr(t, "details", None) or {}
+                if "placebo" in t_key and "placebo" not in self.ctx.modern_did_results:
+                    p_coefs = details.get("placebo_coefs") or details.get("coefs")
+                    if p_coefs:
+                        self.ctx.modern_did_results["placebo"] = {
+                            "placebo_coefs": list(p_coefs),
+                            "placebo_pvals": list(details.get("placebo_pvals") or details.get("pvals") or []),
+                            "true_coef": float(base_result.get("coef", self._get_main_did_coef())),
+                            "tail_p": getattr(t, "did_pval", None),
+                        }
+                elif "oster" in t_key and "oster_bounds" not in self.ctx.modern_did_results and details:
+                    self.ctx.modern_did_results["oster_bounds"] = dict(details)
 
             _log.info(
                 f"[Step 3] Robustness: {len(report.tests)} tests, "
@@ -1398,6 +1582,7 @@ class EnhancedPipeline:
             _log.warning("[Step 3b] plotting dependencies unavailable: %s", exc)
             errors["import"] = str(exc)
 
+        self.ctx.figure_manifest = list(generated)
         manifest = {
             "style": style,
             "formats": list(formats),
@@ -1416,6 +1601,7 @@ class EnhancedPipeline:
         explorer_path: Path | None = None
         pkg_path = self.output_dir / "empirical_package.json"
         gold_md = self.output_dir / "GOLD_TABLES.md"
+        trace_idx = self.output_dir / "trace_index.json"
         if build_explorer and (generated or pkg_path.exists()):
             try:
                 from scripts.core.empirical_explorer_html import (
@@ -1427,6 +1613,7 @@ class EnhancedPipeline:
                     figures_dir=fig_dir,
                     output_html=self.output_dir / "empirical_explorer.html",
                     gold_tables_path=gold_md if gold_md.exists() else None,
+                    trace_index_path=trace_idx if trace_idx.exists() else None,
                     title=f"FinAI Empirical Explorer — {self.topic}",
                 )
             except Exception as exc:
@@ -1501,6 +1688,13 @@ class EnhancedPipeline:
             )
             self.ctx.step_results["empirical_package"] = str(path)
             _log.info("[empirical_package] wrote %s", path)
+            dag_payload = self.run_causal_dag_audit(pkg)
+            if dag_payload:
+                dag_path = self.output_dir / "causal_dag_payload.json"
+                dag_path.write_text(
+                    json.dumps(dag_payload, ensure_ascii=False, indent=2, default=str),
+                    encoding="utf-8",
+                )
             return path
         except Exception as exc:
             _log.warning("[empirical_package] skip write: %s", exc)
@@ -1692,6 +1886,12 @@ def _cli_main():
         help="Named mechanism channels (columns). Never auto-invented; "
              "an M that is also a control is refused.",
     )
+    parser.add_argument(
+        "--method",
+        type=str,
+        default="auto",
+        help="Causal identification method: auto, did, iv, rdd, synthetic_did, synthetic_control, causal_ml",
+    )
     args = parser.parse_args()
 
     print(f"\n{'='*60}")
@@ -1718,6 +1918,7 @@ def _cli_main():
         allow_demo=args.allow_demo,
         panel_path=args.panel or None,
         mechanism_vars=args.mechanism,
+        method=args.method,
     )
 
     ctx = pipeline.run()

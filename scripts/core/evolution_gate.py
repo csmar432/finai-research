@@ -132,11 +132,12 @@ class NoveltyGate(BaseGate):
     """
     新颖性门控 — 检查研究想法是否与近 lookback_years 年文献重叠。
 
-    检查方式（真实检索优先）：
+    检查方式（真实检索 + 结构化 5 元组引擎优先）：
       1. 用想法文本查询 Semantic Scholar / OpenAlex（``literature_download``）
-      2. 按 lookback_years 过滤；顶刊命中加权
-      3. 标题+摘要 vs 想法的 token Jaccard 最大相似度
-      4. 相似度 < threshold → 通过；≥ threshold → 拒绝
+      2. 自动还原 OpenAlex ``abstract_inverted_index``（0% 摘要丢失）
+      3. 按 lookback_years 过滤，经 ``StructuredNoveltyEngine`` 计算
+         ``(T, Y, I, S, K)`` 多轴饱和度矩阵与顶刊分层加权重叠度
+      4. 相似度 < threshold → 通过；≥ threshold → 拒绝并给出 ``(I', K', S')`` 差异化建议
       5. 全部检索失败时才回退 LLM 启发式，并在 details 中标注 search_status
     """
 
@@ -156,6 +157,9 @@ class NoveltyGate(BaseGate):
             "American Economic Review", "Quarterly Journal of Economics",
             "经济研究", "金融研究", "管理世界", "会计研究",
         ]
+        from scripts.core.novelty_engine import StructuredNoveltyEngine
+
+        self._engine = StructuredNoveltyEngine(extra_top_journals=self.top_journals)
 
     @property
     def gate_type(self) -> str:
@@ -165,6 +169,7 @@ class NoveltyGate(BaseGate):
         """评估研究想法的新颖性。"""
         start = time.time()
         ideas = context.get("ideas", [])
+        export_dir = context.get("export_dir")
         issues: list[str] = []
         suggestions: list[str] = []
         passed_count = 0
@@ -176,6 +181,9 @@ class NoveltyGate(BaseGate):
             assessment = self._assess_idea(idea_text)
             similarity = float(assessment["similarity"])
             search_statuses.append(str(assessment.get("search_status", "unknown")))
+
+            if export_dir and assessment.get("_report") is not None:
+                self._engine.export_artifacts(assessment["_report"], export_dir)
 
             if similarity < self.similarity_threshold:
                 passed_count += 1
@@ -190,15 +198,27 @@ class NoveltyGate(BaseGate):
                         f"  最接近: {hit.get('title', '?')[:100]} "
                         f"({hit.get('year', '?')}, {hit.get('venue', '')[:60]})"
                     )
-                suggestions.append(f"考虑从 {idea_text[:50]}... 方向寻找差异化视角")
+                pivots = assessment.get("pivots") or []
+                if pivots:
+                    pv = pivots[0]
+                    suggestions.append(
+                        f"差异化切入 ({pv.get('axis', '')}): {pv.get('title', '')} — "
+                        f"{pv.get('proposed_design', '')[:120]}"
+                    )
+                else:
+                    suggestions.append(f"考虑从 {idea_text[:50]}... 方向寻找差异化视角")
 
-            detailed_results.append({
+            entry = {
                 "idea": idea_text[:100],
                 "similarity": similarity,
                 "passed": similarity < self.similarity_threshold,
                 "search_status": assessment.get("search_status"),
                 "overlaps": assessment.get("overlaps", []),
-            })
+            }
+            for extra_key in ("tyis_overlap", "regime", "query_tuple", "saturation_matrix", "pivots"):
+                if extra_key in assessment:
+                    entry[extra_key] = assessment[extra_key]
+            detailed_results.append(entry)
 
         score = passed_count / len(ideas) if ideas else 0.0
         passed = score >= 0.7  # 至少 70% 想法通过
@@ -232,7 +252,7 @@ class NoveltyGate(BaseGate):
         )
 
     def _assess_idea(self, idea: str) -> dict:
-        """Return similarity + overlap metadata for one idea."""
+        """Return structured 5-tuple similarity + overlap metadata for one idea."""
         papers = self._search_literature(idea)
         if not papers:
             return {
@@ -249,29 +269,31 @@ class NoveltyGate(BaseGate):
                 "overlaps": [],
             }
 
-        scored: list[dict] = []
-        for paper in filtered:
-            blob = f"{paper.get('title', '')} {paper.get('abstract', '')}"
-            sim = self._token_jaccard(idea, blob)
-            if self._is_top_journal(str(paper.get("venue") or "")):
-                sim = min(1.0, sim + 0.1)  # top-journal hit soft boost
-            scored.append({**paper, "similarity": round(sim, 4)})
-
-        scored.sort(key=lambda p: p["similarity"], reverse=True)
-        best = scored[0]["similarity"] if scored else 0.0
+        report = self._engine.analyze(idea, filtered)
         return {
-            "similarity": float(best),
+            "similarity": float(report.overall_saturation),
+            "tyis_overlap": float(report.tyis_overlap),
+            "regime": report.regime,
+            "query_tuple": report.query_tuple.to_dict(),
+            "saturation_matrix": {
+                ax: sat.to_dict() for ax, sat in report.saturation_matrix.items()
+            },
+            "pivots": [pv.to_dict() for pv in report.pivots],
             "search_status": "ok",
             "overlaps": [
                 {
-                    "title": p.get("title", ""),
-                    "year": p.get("year"),
-                    "venue": p.get("venue", ""),
-                    "doi": p.get("doi", ""),
-                    "similarity": p.get("similarity", 0.0),
+                    "title": p.title,
+                    "year": p.year,
+                    "venue": p.venue,
+                    "venue_tier": p.venue_tier,
+                    "doi": p.doi,
+                    "similarity": p.weighted_overlap,
+                    "tyis_overlap": p.tyis_overlap,
+                    "axis_scores": p.axis_scores,
                 }
-                for p in scored[:5]
+                for p in report.closest_papers[:5]
             ],
+            "_report": report,
         }
 
     def _check_novelty(self, idea: str) -> float:
@@ -316,16 +338,21 @@ class NoveltyGate(BaseGate):
 
     @staticmethod
     def _normalize_paper(item: dict, source: str) -> dict:
+        from scripts.core.novelty_engine import reconstruct_openalex_abstract
+
         title = item.get("title") or ""
         year = item.get("year") or item.get("publication_year")
         venue = item.get("venue") or ""
         if not venue and isinstance(item.get("primary_location"), dict):
             src = (item.get("primary_location") or {}).get("source") or {}
             venue = src.get("display_name", "") if isinstance(src, dict) else ""
-        abstract = item.get("abstract") or ""
-        if isinstance(abstract, dict):
-            # OpenAlex inverted index sometimes leaked through — ignore for overlap.
-            abstract = ""
+        raw_abs = item.get("abstract")
+        if isinstance(raw_abs, dict):
+            abstract = reconstruct_openalex_abstract(raw_abs)
+        elif isinstance(raw_abs, str) and raw_abs.strip():
+            abstract = raw_abs.strip()
+        else:
+            abstract = reconstruct_openalex_abstract(item.get("abstract_inverted_index"))
         doi = ""
         ext = item.get("externalIds") or item.get("external_ids") or {}
         if isinstance(ext, dict):
@@ -366,15 +393,10 @@ class NoveltyGate(BaseGate):
 
     @staticmethod
     def _token_jaccard(a: str, b: str) -> float:
-        def toks(s: str) -> set[str]:
-            return {t for t in "".join(
-                ch.lower() if ch.isalnum() or ch.isspace() else " " for ch in (s or "")
-            ).split() if len(t) > 2}
+        """Bilingual CJK-aware + short-vs-long balanced token similarity."""
+        from scripts.core.novelty_engine import bilingual_token_similarity
 
-        ta, tb = toks(a), toks(b)
-        if not ta or not tb:
-            return 0.0
-        return len(ta & tb) / len(ta | tb)
+        return bilingual_token_similarity(a, b)
 
     def _llm_heuristic_similarity(self, idea: str) -> float:
         """Fallback when literature search is unavailable. Documented as heuristic."""

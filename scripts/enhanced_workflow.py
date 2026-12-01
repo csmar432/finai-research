@@ -337,13 +337,16 @@ class EnhancedModuleTester:
 
             self._print(f"基本验证: verified={result.verified}, score={result.levenshtein_score:.2f}", "INFO")
 
-            # 测试上下文验证（启发式）
+            # 测试上下文验证（启发式 + 声明-摘要一致性审计）
             context_result = verifier.verify_citation_context(
-                citation_sentence="Vaswani et al. (2017) proposed the Transformer architecture.",
-                paper_abstract="The dominant sequence transduction models are based on complex recurrent or convolutional neural networks.",
+                citation_sentence="Vaswani et al. (2017) proposed the Transformer architecture based on attention mechanisms.",
+                paper_abstract="The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms.",
             )
 
-            self._print(f"上下文验证: accurate={context_result.is_accurate}", "INFO")
+            self._print(
+                f"上下文验证: accurate={context_result.is_accurate}, verdict={context_result.verdict}",
+                "INFO",
+            )
 
             # 测试引用意图分类
             intent_result = verifier.classify_citation_intent(
@@ -529,14 +532,32 @@ class CitationValidationWorkflow:
         for citation in citations:
             # 基本验证
             result = self.verifier.verify(citation)
-            if result.verified:
+            if result.verified and result.valid:
                 verified += 1
 
-            # 上下文验证（如果有内容）
+            # 构造或提取引用上下文句
+            sentence = ""
             if content:
-                # 简化：使用标题作为引用句
-                sentence = f"{citation.get('authors', [''])[0]} et al. ({citation.get('year', 'N/A')})"
-                abstract = result.raw_api_response.get("abstract", "") if result.verified else ""
+                authors_val = citation.get("authors")
+                if isinstance(authors_val, list) and authors_val:
+                    first_author = str(authors_val[0])
+                elif isinstance(authors_val, str) and authors_val.strip():
+                    first_author = authors_val.strip()
+                else:
+                    first_author = ""
+                claim_text = str(citation.get("claim") or "").strip()
+                if claim_text:
+                    sentence = claim_text
+                elif first_author:
+                    sentence = f"{first_author} ({citation.get('year', 'N/A')}): {citation.get('title', '')}".strip()
+                else:
+                    sentence = str(citation.get("title") or content[:200]).strip()
+
+                abstract = (
+                    result.abstract
+                    or result.raw_api_response.get("abstract", "")
+                    or str(citation.get("abstract") or "")
+                )
 
                 if abstract:
                     ctx_result = self.verifier.verify_citation_context(
@@ -544,10 +565,12 @@ class CitationValidationWorkflow:
                         paper_abstract=abstract,
                     )
                     if not ctx_result.is_accurate:
-                        context_issues.append(f"{citation.get('title', 'Unknown')}: {ctx_result.issue_type}")
+                        context_issues.append(
+                            f"{citation.get('title', 'Unknown')}: {ctx_result.issue_type or ctx_result.verdict}"
+                        )
 
             # 引用意图（如果有内容）
-            if content:
+            if content and sentence:
                 intent_result = self.verifier.classify_citation_intent(
                     citation_sentence=sentence,
                 )
@@ -559,7 +582,7 @@ class CitationValidationWorkflow:
                 freshness = self.verifier.score_citation_freshness(
                     citation_year=2026,
                     publication_year=result.matched_year or 2020,
-                    citation_count=result.raw_api_response.get("citationCount", 0),
+                    citation_count=result.citation_count or result.raw_api_response.get("citationCount", 0),
                 )
                 freshness_scores.append(freshness.freshness_score)
 

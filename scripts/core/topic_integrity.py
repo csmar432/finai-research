@@ -9,6 +9,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from scripts.core.empirical_catalog import (
+    AuditDecision,
+    EmpiricalCatalog,
+    ProxyLaunderingAuditor,
+)
 from scripts.core.empirical_data_root import (
     EmpiricalDataRoot,
     find_candidate_files,
@@ -29,6 +34,9 @@ class HardRequirement:
     pattern: re.Pattern[str]
     # Path keywords that suggest a local panel may cover the requirement
     file_keywords: tuple[str, ...]
+    # Required entity granularity & semantic construct for ProxyLaunderingAuditor
+    required_entity_level: str = "firm_a_share"
+    required_construct: str = ""
     # Phrases that indicate the agent already used a forbidden proxy
     proxy_patterns: tuple[re.Pattern[str], ...] = ()
 
@@ -43,6 +51,8 @@ _HARD: tuple[HardRequirement, ...] = (
             re.I,
         ),
         file_keywords=("绿色专利", "green_patent", "patent", "ipc", "绿色"),
+        required_entity_level="firm_a_share",
+        required_construct="green_patent",
         proxy_patterns=(
             re.compile(r"(城市|地级市|省级).{0,12}(绿色)?专利", re.I),
             re.compile(r"city[- ]level.*patent", re.I),
@@ -56,6 +66,8 @@ _HARD: tuple[HardRequirement, ...] = (
             re.I,
         ),
         file_keywords=("海关", "customs", "hs", "进出口", "trade"),
+        required_entity_level="customs_hs6",
+        required_construct="customs",
         proxy_patterns=(
             re.compile(r"(海外营收|境外收入|overseas.?revenue).{0,20}(代理|proxy|替代)", re.I),
             re.compile(r"用.{0,8}(海外|境外).{0,8}(营收|收入).{0,8}(代替|替代)", re.I),
@@ -69,6 +81,8 @@ _HARD: tuple[HardRequirement, ...] = (
             re.I,
         ),
         file_keywords=("利差", "spread", "债券", "bond", "信用债"),
+        required_entity_level="bond_isin",
+        required_construct="bond_spread",
         proxy_patterns=(
             re.compile(r"(利息保障|interest.?coverage).{0,20}(代理|proxy|替代)", re.I),
             re.compile(r"用.{0,8}利息保障.{0,8}(代替|替代).{0,8}利差", re.I),
@@ -82,6 +96,8 @@ _HARD: tuple[HardRequirement, ...] = (
             re.I,
         ),
         file_keywords=("碳", "carbon", "ets", "配额", "cea"),
+        required_entity_level="firm_a_share",
+        required_construct="carbon_ets",
         proxy_patterns=(),
     ),
 )
@@ -95,6 +111,7 @@ class TopicIntegrityReport:
     proxy_warnings: list[str] = field(default_factory=list)
     data_root_note: str = ""
     candidate_files: dict[str, list[str]] = field(default_factory=dict)
+    rejected_candidates: dict[str, list[AuditDecision]] = field(default_factory=dict)
 
     @property
     def ok_for_causal_empirics(self) -> bool:
@@ -137,13 +154,35 @@ def assess_topic_integrity(
     )
     blob = text + "\n" + (artifact_text or "")
 
+    catalog = EmpiricalCatalog(root) if root.available else None
+    auditor = ProxyLaunderingAuditor()
+
     for req in _HARD:
         if not req.pattern.search(text):
             continue
         report.requirements.append(req.key)
-        hits = find_candidate_files(list(req.file_keywords), root) if root.available else []
-        report.candidate_files[req.key] = [str(h) for h in hits[:10]]
-        if hits:
+        raw_hits = find_candidate_files(list(req.file_keywords), root) if root.available else []
+        verified_hits: list[str] = []
+        rejected_decisions: list[AuditDecision] = []
+
+        if catalog is not None and raw_hits:
+            for hit in raw_hits:
+                profile = catalog.get_profile(hit)
+                decision = auditor.audit(
+                    req.required_entity_level,
+                    req.required_construct or req.key,
+                    profile,
+                )
+                if decision.allowed:
+                    verified_hits.append(str(hit))
+                else:
+                    rejected_decisions.append(decision)
+                    report.proxy_warnings.append(f"{req.key}: {decision.reason}")
+
+        report.candidate_files[req.key] = verified_hits[:10]
+        if rejected_decisions:
+            report.rejected_candidates[req.key] = rejected_decisions[:10]
+        if verified_hits:
             report.satisfied.append(req.key)
         else:
             report.hard_gaps.append(req.key)

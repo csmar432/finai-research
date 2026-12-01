@@ -29,6 +29,7 @@ import logging
 import re
 import sys
 import time
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -45,9 +46,14 @@ __all__ = [
     "LLMReviewer",
     "ReviewResult",
     "ReviewScore",
+    "ReviewFinding",
+    "PrioritizedFixItem",
     "CalibrationResult",
     "CalibrationDataset",
     "VENUE_CONFIGS",
+    "build_prioritized_fix_plan",
+    "render_referee_report_markdown",
+    "run_adversarial_falsification",
 ]
 
 # ─── Venue Configurations ────────────────────────────────────────────────────
@@ -337,6 +343,11 @@ EDITORIAL RECOMMENDATION SCALE:
 IMPORTANT REFEREE STANDARDS FOR {venue_name} ({focus}):
 - Distinguish sharply between causal identification and mere correlation.
 - Penalize: unaddressed pre-trends, negative-weight TWFE in staggered settings without heterogeneity-robust estimators, unclustered SEs, bad-control mediation, missing economic magnitude, selective reporting, or opaque data construction.
+- EVIDENCE-GROUNDED FINDINGS LEDGER & ZERO UNVERIFIED CLAIMS:
+  * Anchor every substantive finding to an exact section, equation, table, or figure (never invent quotes, table cells, or DOIs).
+  * Classify severity conservatively: `fatal` (can invalidate or make uninterpretable a central claim), `major` (can change a headline conclusion/interpretation but has a feasible repair), or `minor` (noncentral reporting/disclosure/exposition issue).
+  * Separate substantive referee findings (`findings`) from mechanical/copyediting/notation comments (`editing_comments`).
+  * Record explicit `verification_status` (`verified`, `supported`, `partially_supported`, `in_conflict`, `inconclusive_from_text`, `bounded`) and provide a concrete, proportionate `recommended_fix` plus an observable `resolved_when` criterion.
 
 OUTPUT FORMAT: Return ONLY a valid JSON object (no markdown, no explanation outside JSON):
 {{
@@ -352,7 +363,37 @@ OUTPUT FORMAT: Return ONLY a valid JSON object (no markdown, no explanation outs
   "summary": "3-5 sentence referee summary covering research question, identification, main magnitude, and key reservation",
   "strengths": ["strength 1", "strength 2", "strength 3"],
   "weaknesses": ["major comment 1", "major comment 2", "minor comment 1"],
-  "detailed_feedback": "Structured referee report: (1) Identification & Threats, (2) Economic Magnitude & Inference, (3) Mechanism & Heterogeneity Rigor, (4) Robustness & Falsification, (5) Data & Replication Transparency.",
+  "detailed_feedback": "Structured referee report: (1) Identification & Threats, (2) Economic Magnitude & Inference, (3) Mechanism & Heterogeneity Rigor, (4) External Validity & Robustness/Falsification, (5) Data & Replication Transparency.",
+  "findings": [
+    {{
+      "finding_id": "F1",
+      "severity": "major",
+      "category": "identification",
+      "title": "Consequence-centered one-line diagnosis",
+      "anchor": "Table 2, Col. (3) / Eq. (1)",
+      "evidence_type": "table_cell",
+      "evidence": "Exact quote or unquoted reviewer observation grounded in the manuscript",
+      "concern": "What the current evidence establishes, where it stops, and how that changes the claim",
+      "verification_status": "verified",
+      "recommended_fix": "Minimum proportionate repair (plus one decisive check if broader claim is retained)",
+      "resolved_when": "Observable condition that closes this finding"
+    }}
+  ],
+  "editing_comments": [
+    {{
+      "finding_id": "E1",
+      "severity": "minor",
+      "category": "editing",
+      "title": "Mechanical notation or copyediting issue",
+      "anchor": "Section 3.2, para. 2",
+      "evidence_type": "quote",
+      "evidence": "Short verbatim excerpt or notation inconsistency",
+      "concern": "Why the notation/exposition is ambiguous",
+      "verification_status": "verified",
+      "recommended_fix": "Exact replacement or notation alignment",
+      "resolved_when": "Notation matches Table 1 and Eq. (1)"
+    }}
+  ],
   "confidence": 0.85,
   "metadata": {{"venue": "{venue_name}", "paper_number": {paper_number}, "rubric": "econ_en"}}
 }}
@@ -390,7 +431,12 @@ _REVIEWER_PROMPT_ECON_ZH = """你是《{venue_name}》的匿名审稿专家，�
 - 1-2: 强烈拒绝（存在根本性方法错误或结论缺乏证据支撑）
 
 重要审稿纪律：
-- 严格区分因果识别与相关关系；重点核查平行趋势、交错DID负权重、坏控制中介检验、遗漏经济显著性以及数据口径不透明等问题。
+- 严格区分因果识别与相关关系；重点核查平行趋势、交错DID负权重、坏控制中介检验、遗漏经济显著性、外部有效性边界以及数据口径不透明等问题。
+- 证据锚定台账与零未核验主张：
+  * 每条实质性意见必须锚定具体章节、公式或图表位置（严禁编造原文引文、表格数值或 DOI）。
+  * 严重程度保守分级：`fatal`（足以否定核心因果结论的致命缺陷）、`major`（显著影响核心结论但存在可行修复路径）、`minor`（非核心披露/表述/规范问题）。
+  * 严格分离实质性审稿意见（`findings`）与文字/符号/排版编辑意见（`editing_comments`）。
+  * 明确标注 `verification_status`（`verified`/`supported`/`partially_supported`/`in_conflict`/`inconclusive_from_text`/`bounded`），并给出比例适当的 `recommended_fix` 与可观测验收条件 `resolved_when`。
 
 输出格式（仅返回合法 JSON，不要附加 Markdown 代码块或任何额外说明）：
 {{
@@ -406,13 +452,209 @@ _REVIEWER_PROMPT_ECON_ZH = """你是《{venue_name}》的匿名审稿专家，�
   "summary": "3-5句话概括本文研究问题、识别策略、主要发现及核心修改建议",
   "strengths": ["主要优点1", "主要优点2", "主要优点3"],
   "weaknesses": ["主要修改意见1", "主要修改意见2", "次要意见1"],
-  "detailed_feedback": "分点撰写匿名审稿意见：（一）识别策略与内生性威胁；（二）经济显著性与统计推断；（三）机制检验与异质性分析；（四）稳健性与证伪检验；（五）数据透明度与规范性。",
+  "detailed_feedback": "分点撰写匿名审稿意见：（一）识别策略与内生性威胁；（二）经济显著性与统计推断；（三）机制检验与异质性分析；（四）稳健性、证伪检验与外部有效性；（五）数据透明度与复现规范。",
+  "findings": [
+    {{
+      "finding_id": "F1",
+      "severity": "major",
+      "category": "identification",
+      "title": "直指后果的一句话问题诊断",
+      "anchor": "表2第(3)列 / 式(1)",
+      "evidence_type": "table_cell",
+      "evidence": "锚定稿件的原文摘录或审稿人核查记录",
+      "concern": "现有证据支持到何处、逻辑缺口在哪、对核心结论的具体影响",
+      "verification_status": "verified",
+      "recommended_fix": "最小充分修复方案（若保留更强主张则给出决定性检验）",
+      "resolved_when": "可观测的闭环验收标准"
+    }}
+  ],
+  "editing_comments": [
+    {{
+      "finding_id": "E1",
+      "severity": "minor",
+      "category": "editing",
+      "title": "符号口径或文字规范微调",
+      "anchor": "第三节第2段",
+      "evidence_type": "quote",
+      "evidence": "原文表述或符号不一致处",
+      "concern": "容易引发读者误读之处",
+      "verification_status": "verified",
+      "recommended_fix": "精确修改建议",
+      "resolved_when": "正文符号与表1及式(1)完全一致"
+    }}
+  ],
   "confidence": 0.85,
   "metadata": {{"venue": "{venue_name}", "paper_number": {paper_number}, "language": "zh", "rubric": "econ_zh"}}
 }}
 """
 
 # ─── Data Classes ─────────────────────────────────────────────────────────────
+
+_SEVERITY_ALIASES: dict[str, str] = {
+    "fatal": "fatal",
+    "critical": "fatal",
+    "blocker": "fatal",
+    "dispositive": "fatal",
+    "p0": "fatal",
+    "major": "major",
+    "high": "major",
+    "p1": "major",
+    "minor": "minor",
+    "low": "minor",
+    "info": "minor",
+    "editorial": "minor",
+    "p2": "minor",
+}
+
+_SEVERITY_ORDER: dict[str, int] = {"fatal": 0, "major": 1, "minor": 2}
+_SEVERITY_TO_PRIORITY: dict[str, str] = {"fatal": "P0", "major": "P1", "minor": "P2"}
+
+_VALID_VERIFICATION_STATUSES: frozenset[str] = frozenset(
+    {
+        "verified",
+        "supported",
+        "partially_supported",
+        "in_conflict",
+        "inconclusive_from_text",
+        "bounded",
+        "unverified",
+    }
+)
+
+
+def _normalize_severity(raw: Any, default: str = "major") -> str:
+    text = str(raw or "").strip().lower()
+    return _SEVERITY_ALIASES.get(text, default)
+
+
+def _normalize_verification_status(raw: Any, default: str = "verified") -> str:
+    text = str(raw or "").strip().lower()
+    return text if text in _VALID_VERIFICATION_STATUSES else default
+
+
+@dataclass
+class ReviewFinding:
+    """Evidence-grounded referee finding (inspired by econ-review Findings Ledger)."""
+
+    finding_id: str
+    severity: str = "major"
+    category: str = "identification"
+    anchor: str = ""
+    verification_status: str = "verified"
+    recommended_fix: str = ""
+    title: str = ""
+    evidence_type: str = "quote"
+    evidence: str = ""
+    concern: str = ""
+    resolved_when: str = ""
+    channel: str = "substantive"
+
+    def __post_init__(self) -> None:
+        self.severity = _normalize_severity(self.severity, default="major")
+        self.verification_status = _normalize_verification_status(
+            self.verification_status, default="verified"
+        )
+        ch = str(self.channel or "substantive").strip().lower()
+        self.channel = "editing" if ch == "editing" or self.category.lower() == "editing" else "substantive"
+
+    @property
+    def priority_tier(self) -> str:
+        return _SEVERITY_TO_PRIORITY.get(self.severity, "P1")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(
+        cls,
+        data: Mapping[str, Any],
+        *,
+        default_id: str = "F1",
+        default_channel: str = "substantive",
+    ) -> ReviewFinding:
+        return cls(
+            finding_id=str(data.get("finding_id") or data.get("id") or default_id),
+            severity=_normalize_severity(data.get("severity"), default="major"),
+            category=str(data.get("category") or ("editing" if default_channel == "editing" else "identification")),
+            anchor=str(data.get("anchor") or data.get("location") or ""),
+            verification_status=_normalize_verification_status(
+                data.get("verification_status"), default="verified"
+            ),
+            recommended_fix=str(
+                data.get("recommended_fix") or data.get("fix") or data.get("suggestion") or ""
+            ),
+            title=str(data.get("title") or data.get("issue") or ""),
+            evidence_type=str(data.get("evidence_type") or "quote"),
+            evidence=str(data.get("evidence") or data.get("relevant_text") or ""),
+            concern=str(data.get("concern") or ""),
+            resolved_when=str(data.get("resolved_when") or ""),
+            channel=str(data.get("channel") or default_channel),
+        )
+
+
+@dataclass
+class PrioritizedFixItem:
+    """Single actionable item in a severity-ordered Prioritized Fix Plan (P0/P1/P2)."""
+
+    priority: str
+    finding_id: str
+    severity: str
+    category: str
+    anchor: str
+    action: str
+    resolved_when: str = ""
+    channel: str = "substantive"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> PrioritizedFixItem:
+        sev = _normalize_severity(data.get("severity"), default="major")
+        prio = str(data.get("priority") or _SEVERITY_TO_PRIORITY.get(sev, "P1")).upper()
+        if prio not in ("P0", "P1", "P2"):
+            prio = _SEVERITY_TO_PRIORITY.get(sev, "P1")
+        return cls(
+            priority=prio,
+            finding_id=str(data.get("finding_id") or ""),
+            severity=sev,
+            category=str(data.get("category") or "identification"),
+            anchor=str(data.get("anchor") or ""),
+            action=str(data.get("action") or data.get("recommended_fix") or ""),
+            resolved_when=str(data.get("resolved_when") or ""),
+            channel=str(data.get("channel") or "substantive"),
+        )
+
+
+def build_prioritized_fix_plan(
+    findings: Sequence[ReviewFinding],
+    editing_comments: Sequence[ReviewFinding] = (),
+) -> list[PrioritizedFixItem]:
+    """Build a deterministic P0/P1/P2 fix plan ordered by severity then channel."""
+    indexed: list[tuple[int, int, int, ReviewFinding]] = []
+    combined = list(findings) + list(editing_comments)
+    for idx, item in enumerate(combined):
+        sev_rank = _SEVERITY_ORDER.get(item.severity, 1)
+        ch_rank = 0 if item.channel == "substantive" else 1
+        indexed.append((sev_rank, ch_rank, idx, item))
+    indexed.sort(key=lambda row: (row[0], row[1], row[2]))
+
+    plan: list[PrioritizedFixItem] = []
+    for _, _, _, item in indexed:
+        action = item.recommended_fix or item.title or item.concern or "Address finding and document revision."
+        plan.append(
+            PrioritizedFixItem(
+                priority=item.priority_tier,
+                finding_id=item.finding_id,
+                severity=item.severity,
+                category=item.category,
+                anchor=item.anchor,
+                action=action,
+                resolved_when=item.resolved_when,
+                channel=item.channel,
+            )
+        )
+    return plan
 
 
 @dataclass
@@ -436,6 +678,15 @@ class ReviewResult:
     detailed_feedback: str
     confidence: float
     metadata: dict[str, Any] = field(default_factory=dict)
+    findings: list[ReviewFinding] = field(default_factory=list)
+    editing_comments: list[ReviewFinding] = field(default_factory=list)
+    prioritized_fix_plan: list[PrioritizedFixItem] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if (self.findings or self.editing_comments) and not self.prioritized_fix_plan:
+            self.prioritized_fix_plan = build_prioritized_fix_plan(
+                self.findings, self.editing_comments
+            )
 
     def to_dict(self) -> dict:
         return {
@@ -448,7 +699,25 @@ class ReviewResult:
             "detailed_feedback": self.detailed_feedback,
             "confidence": self.confidence,
             "metadata": self.metadata,
+            "findings": [f.to_dict() for f in self.findings],
+            "editing_comments": [e.to_dict() for e in self.editing_comments],
+            "prioritized_fix_plan": [p.to_dict() for p in self.prioritized_fix_plan],
         }
+
+    def render_markdown(
+        self,
+        *,
+        venue: str | None = None,
+        language: str | None = None,
+        include_editing_comments: bool = True,
+    ) -> str:
+        """Render a clean Markdown referee report with Findings Ledger & Fix Plan."""
+        return render_referee_report_markdown(
+            self,
+            venue=venue,
+            language=language,
+            include_editing_comments=include_editing_comments,
+        )
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=2)
@@ -588,6 +857,41 @@ class ReviewResult:
         if validation_warnings:
             metadata["validation_warnings"] = validation_warnings
 
+        raw_findings = data.get("findings") or []
+        parsed_findings: list[ReviewFinding] = []
+        if isinstance(raw_findings, list):
+            for idx, item in enumerate(raw_findings, start=1):
+                if isinstance(item, Mapping):
+                    parsed_findings.append(
+                        ReviewFinding.from_dict(
+                            item,
+                            default_id=f"F{idx}",
+                            default_channel="substantive",
+                        )
+                    )
+
+        raw_editing = data.get("editing_comments") or []
+        parsed_editing: list[ReviewFinding] = []
+        if isinstance(raw_editing, list):
+            for idx, item in enumerate(raw_editing, start=1):
+                if isinstance(item, Mapping):
+                    parsed_editing.append(
+                        ReviewFinding.from_dict(
+                            item,
+                            default_id=f"E{idx}",
+                            default_channel="editing",
+                        )
+                    )
+
+        raw_plan = data.get("prioritized_fix_plan") or []
+        parsed_plan: list[PrioritizedFixItem] = []
+        if isinstance(raw_plan, list) and raw_plan:
+            for item in raw_plan:
+                if isinstance(item, Mapping):
+                    parsed_plan.append(PrioritizedFixItem.from_dict(item))
+        elif parsed_findings or parsed_editing:
+            parsed_plan = build_prioritized_fix_plan(parsed_findings, parsed_editing)
+
         return cls(
             scores=parsed_scores,
             overall_score=overall_score,
@@ -598,6 +902,9 @@ class ReviewResult:
             detailed_feedback=str(data.get("detailed_feedback", "")),
             confidence=conf,
             metadata=metadata,
+            findings=parsed_findings,
+            editing_comments=parsed_editing,
+            prioritized_fix_plan=parsed_plan,
         )
 
 
@@ -1625,14 +1932,38 @@ class LLMReviewer:
         try:
             with open(cache_path) as f:
                 data = json.load(f)
+            findings = [
+                ReviewFinding.from_dict(item, default_id=f"F{i}")
+                for i, item in enumerate(data.get("findings", []), start=1)
+                if isinstance(item, Mapping)
+            ]
+            editing = [
+                ReviewFinding.from_dict(
+                    item, default_id=f"E{i}", default_channel="editing"
+                )
+                for i, item in enumerate(data.get("editing_comments", []), start=1)
+                if isinstance(item, Mapping)
+            ]
+            fix_plan = [
+                PrioritizedFixItem.from_dict(item)
+                for item in data.get("prioritized_fix_plan", [])
+                if isinstance(item, Mapping)
+            ]
             return ReviewResult(
                 scores={
                     k: ReviewScore(**v) for k, v in data.get("scores", {}).items()
                 },
-                **{k: v for k, v in data.items()
-                   if k not in ("scores",)},
+                findings=findings,
+                editing_comments=editing,
+                prioritized_fix_plan=fix_plan,
+                **{
+                    k: v
+                    for k, v in data.items()
+                    if k not in ("scores", "findings", "editing_comments", "prioritized_fix_plan")
+                },
             )
-        except Exception:
+        except Exception as exc:
+            logger.debug("Failed to load review cache %s: %s", cache_path, exc)
             return None
 
     def _save_cache(self, content: str, venue: str, result: ReviewResult):
@@ -1697,6 +2028,350 @@ class LLMReviewer:
             ),
             "llm_scores": {k: v.score for k, v in review.scores.items()},
         }
+
+    # ── Executable adversarial falsification delegation ─────────────────────
+
+    def run_adversarial_falsification(
+        self,
+        df: Any,
+        package: dict[str, Any] | None = None,
+        *,
+        design_type: str | None = None,
+        spec: dict[str, Any] | None = None,
+        include_attacks: list[str] | tuple[str, ...] | None = None,
+        ledger: Any = None,
+    ) -> Any:
+        """Run executable econometric falsification attacks via ``AdversarialRefereeAgent``."""
+        return run_adversarial_falsification(
+            df,
+            package,
+            design_type=design_type,
+            spec=spec,
+            include_attacks=include_attacks,
+            ledger=ledger,
+        )
+
+
+def _md_cell(value: Any) -> str:
+    """Escape pipes and newlines for safe Markdown table cells."""
+    return str(value or "").replace("\r\n", " ").replace("\n", " ").replace("|", "\\|").strip()
+
+
+def _resolve_report_language(
+    review: ReviewResult,
+    venue: str | None = None,
+    language: str | None = None,
+) -> str:
+    if language:
+        return "zh" if str(language).lower().startswith("zh") else "en"
+    meta_lang = str(review.metadata.get("language") or "").lower()
+    if meta_lang:
+        return "zh" if meta_lang.startswith("zh") else "en"
+    resolved_venue = venue or str(review.metadata.get("venue") or "")
+    cfg = VENUE_CONFIGS.get(resolved_venue)
+    if cfg and cfg.get("language"):
+        return str(cfg["language"])
+    return "en"
+
+
+def _effective_findings(review: ReviewResult) -> tuple[list[ReviewFinding], list[ReviewFinding]]:
+    """Return substantive findings and editing comments, synthesizing from weaknesses if empty."""
+    substantive = list(review.findings)
+    editing = list(review.editing_comments)
+    if not substantive and review.weaknesses:
+        for idx, text in enumerate(review.weaknesses, start=1):
+            substantive.append(
+                ReviewFinding(
+                    finding_id=f"F{idx}",
+                    severity="major",
+                    category="identification",
+                    anchor="Manuscript (unspecified)",
+                    verification_status="unverified",
+                    recommended_fix=text,
+                    title=text[:120],
+                    evidence_type="absence_scope",
+                    evidence=text,
+                    concern=text,
+                    channel="substantive",
+                )
+            )
+    substantive.sort(key=lambda f: _SEVERITY_ORDER.get(f.severity, 1))
+    editing.sort(key=lambda f: _SEVERITY_ORDER.get(f.severity, 2))
+    return substantive, editing
+
+
+def render_referee_report_markdown(
+    review: ReviewResult,
+    *,
+    venue: str | None = None,
+    language: str | None = None,
+    include_editing_comments: bool = True,
+) -> str:
+    """Render an econ-review-grade Markdown referee report.
+
+    Produces clearly separated sections:
+      1. Referee Report (substantive evaluation & severity-ordered comments)
+      2. Editing Comments (mechanical/notation/copyediting items, separated from substance)
+      3. Findings Ledger (structured evidence-grounded table)
+      4. Prioritized Fix Plan (P0 fatal / P1 major / P2 minor & editing)
+    """
+    lang = _resolve_report_language(review, venue=venue, language=language)
+    resolved_venue = venue or str(review.metadata.get("venue") or "Journal")
+    substantive, editing = _effective_findings(review)
+    fix_plan = (
+        list(review.prioritized_fix_plan)
+        if review.prioritized_fix_plan
+        else build_prioritized_fix_plan(substantive, editing)
+    )
+    all_ledger = substantive + editing
+
+    lines: list[str] = []
+
+    if lang == "zh":
+        lines.append(f"# 匿名审稿意见书 — {resolved_venue}")
+        lines.append("")
+        lines.append(f"- **审稿结论建议**: {review.overall_recommendation}")
+        lines.append(f"- **综合评分**: {review.overall_score:.1f} / 10.0")
+        lines.append(f"- **审稿置信度**: {review.confidence:.2f}")
+        lines.append("")
+
+        if review.summary:
+            lines.append("## 总体评价")
+            lines.append("")
+            lines.append(review.summary)
+            lines.append("")
+
+        if review.scores:
+            lines.append("## 分维度评分")
+            lines.append("")
+            lines.append("| 维度 | 评分 | 置信度 | 评述 |")
+            lines.append("|------|------|--------|------|")
+            for dim, sc in review.scores.items():
+                lines.append(
+                    f"| {_md_cell(dim)} | {sc.score:.1f} | {sc.confidence:.2f} | {_md_cell(sc.reasoning)} |"
+                )
+            lines.append("")
+
+        if review.strengths:
+            lines.append("## 主要优点")
+            lines.append("")
+            for item in review.strengths:
+                lines.append(f"- {item}")
+            lines.append("")
+
+        lines.append("## 实质性审稿意见（Referee Report）")
+        lines.append("")
+        if substantive:
+            for item in substantive:
+                heading = item.title or item.concern or item.recommended_fix or item.finding_id
+                lines.append(
+                    f"### [{item.finding_id}] ({item.severity.upper()} / {item.category}) {heading}"
+                )
+                lines.append("")
+                if item.anchor:
+                    lines.append(f"- **锚点位置**: {item.anchor}")
+                if item.evidence:
+                    lines.append(f"- **核验依据 ({item.evidence_type})**: {item.evidence}")
+                if item.concern:
+                    lines.append(f"- **核心关切**: {item.concern}")
+                if item.recommended_fix:
+                    lines.append(f"- **修改建议**: {item.recommended_fix}")
+                if item.resolved_when:
+                    lines.append(f"- **验收标准**: {item.resolved_when}")
+                lines.append(f"- **核验状态**: `{item.verification_status}` | **状态**: [Pending]")
+                lines.append("")
+        elif review.detailed_feedback:
+            lines.append(review.detailed_feedback)
+            lines.append("")
+        else:
+            lines.append("暂无实质性问题记录。")
+            lines.append("")
+
+        if include_editing_comments:
+            lines.append("## 文字与格式编辑意见（Editing Comments）")
+            lines.append("")
+            if editing:
+                for item in editing:
+                    heading = item.title or item.recommended_fix or item.finding_id
+                    lines.append(f"- **[{item.finding_id}]** ({item.anchor or '全文'}): {heading}")
+                    if item.recommended_fix and item.recommended_fix != heading:
+                        lines.append(f"  - 修改建议: {item.recommended_fix}")
+            else:
+                lines.append("无独立文字或格式编辑意见。")
+            lines.append("")
+
+        lines.append("## 证据锚定问题台账（Findings Ledger）")
+        lines.append("")
+        lines.append("| 编号 | 严重程度 | 通道 | 维度 | 锚点 | 核验状态 | 建议修复 |")
+        lines.append("|------|----------|------|------|------|----------|----------|")
+        for item in all_ledger:
+            lines.append(
+                f"| {_md_cell(item.finding_id)} | {_md_cell(item.severity)} | "
+                f"{_md_cell(item.channel)} | {_md_cell(item.category)} | "
+                f"{_md_cell(item.anchor or '—')} | {_md_cell(item.verification_status)} | "
+                f"{_md_cell(item.recommended_fix or item.title)} |"
+            )
+        lines.append("")
+
+        lines.append("## 分级修改行动计划（Prioritized Fix Plan）")
+        lines.append("")
+        tier_headers_zh = [
+            ("P0", "### P0 — 致命/否决性问题（投稿前必须解决）"),
+            ("P1", "### P1 — 主要修改项（显著影响核心结论）"),
+            ("P2", "### P2 — 次要问题与文字润色"),
+        ]
+        for tier, header in tier_headers_zh:
+            tier_items = [p for p in fix_plan if p.priority == tier]
+            if not tier_items:
+                continue
+            lines.append(header)
+            lines.append("")
+            for p in tier_items:
+                anchor_txt = f" [{p.anchor}]" if p.anchor else ""
+                done_txt = f" （验收标准：{p.resolved_when}）" if p.resolved_when else ""
+                lines.append(
+                    f"- [ ] **{p.finding_id}** ({p.category}){anchor_txt}: {p.action}{done_txt}"
+                )
+            lines.append("")
+        return "\n".join(lines).rstrip() + "\n"
+
+    # English (AER / QJE / JPE / Econometrica / JF / JFE / RFS / general)
+    lines.append(f"# Referee Report — {resolved_venue}")
+    lines.append("")
+    lines.append(f"- **Editorial Recommendation**: {review.overall_recommendation}")
+    lines.append(f"- **Overall Score**: {review.overall_score:.1f} / 10.0")
+    lines.append(f"- **Confidence**: {review.confidence:.2f}")
+    lines.append("")
+
+    if review.summary:
+        lines.append("## Summary")
+        lines.append("")
+        lines.append(review.summary)
+        lines.append("")
+
+    if review.scores:
+        lines.append("## Dimension Scores")
+        lines.append("")
+        lines.append("| Dimension | Score | Confidence | Reasoning |")
+        lines.append("|-----------|-------|------------|-----------|")
+        for dim, sc in review.scores.items():
+            lines.append(
+                f"| {_md_cell(dim)} | {sc.score:.1f} | {sc.confidence:.2f} | {_md_cell(sc.reasoning)} |"
+            )
+        lines.append("")
+
+    if review.strengths:
+        lines.append("## Strengths")
+        lines.append("")
+        for item in review.strengths:
+            lines.append(f"- {item}")
+        lines.append("")
+
+    lines.append("## Substantive Referee Comments")
+    lines.append("")
+    if substantive:
+        for item in substantive:
+            heading = item.title or item.concern or item.recommended_fix or item.finding_id
+            lines.append(
+                f"### [{item.finding_id}] ({item.severity.upper()} / {item.category}) {heading}"
+            )
+            lines.append("")
+            if item.anchor:
+                lines.append(f"- **Anchor**: {item.anchor}")
+            if item.evidence:
+                lines.append(f"- **Evidence ({item.evidence_type})**: {item.evidence}")
+            if item.concern:
+                lines.append(f"- **Concern**: {item.concern}")
+            if item.recommended_fix:
+                lines.append(f"- **Suggestions**: {item.recommended_fix}")
+            if item.resolved_when:
+                lines.append(f"- **Resolved When**: {item.resolved_when}")
+            lines.append(
+                f"- **Verification**: `{item.verification_status}` | **Status**: [Pending]"
+            )
+            lines.append("")
+    elif review.detailed_feedback:
+        lines.append(review.detailed_feedback)
+        lines.append("")
+    else:
+        lines.append("No substantive issues recorded.")
+        lines.append("")
+
+    if include_editing_comments:
+        lines.append("## Editing Comments")
+        lines.append("")
+        if editing:
+            for item in editing:
+                heading = item.title or item.recommended_fix or item.finding_id
+                lines.append(f"- **[{item.finding_id}]** ({item.anchor or 'Manuscript'}): {heading}")
+                if item.recommended_fix and item.recommended_fix != heading:
+                    lines.append(f"  - Suggested edit: {item.recommended_fix}")
+        else:
+            lines.append("No separate editing or copyediting comments.")
+        lines.append("")
+
+    lines.append("## Findings Ledger")
+    lines.append("")
+    lines.append("| ID | Severity | Channel | Category | Anchor | Verification | Recommended Fix |")
+    lines.append("|----|----------|---------|----------|--------|--------------|-----------------|")
+    for item in all_ledger:
+        lines.append(
+            f"| {_md_cell(item.finding_id)} | {_md_cell(item.severity)} | "
+            f"{_md_cell(item.channel)} | {_md_cell(item.category)} | "
+            f"{_md_cell(item.anchor or '—')} | {_md_cell(item.verification_status)} | "
+            f"{_md_cell(item.recommended_fix or item.title)} |"
+        )
+    lines.append("")
+
+    lines.append("## Prioritized Fix Plan")
+    lines.append("")
+    tier_headers_en = [
+        ("P0", "### P0 — Fatal / Dispositive (Must Fix Before Submission)"),
+        ("P1", "### P1 — Major Revisions (Material Impact on Headline Claims)"),
+        ("P2", "### P2 — Minor & Editing Polish"),
+    ]
+    for tier, header in tier_headers_en:
+        tier_items = [p for p in fix_plan if p.priority == tier]
+        if not tier_items:
+            continue
+        lines.append(header)
+        lines.append("")
+        for p in tier_items:
+            anchor_txt = f" [{p.anchor}]" if p.anchor else ""
+            done_txt = f" (Resolved when: {p.resolved_when})" if p.resolved_when else ""
+            lines.append(
+                f"- [ ] **{p.finding_id}** ({p.category}){anchor_txt}: {p.action}{done_txt}"
+            )
+        lines.append("")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def run_adversarial_falsification(
+    df: Any,
+    package: dict[str, Any] | None = None,
+    *,
+    design_type: str | None = None,
+    spec: dict[str, Any] | None = None,
+    include_attacks: list[str] | tuple[str, ...] | None = None,
+    ledger: Any = None,
+) -> Any:
+    """Optional executable falsification helper delegating to ``AdversarialRefereeAgent``.
+
+    100% backward compatible: lazily imports ``scripts.core.adversarial_referee`` only
+    when invoked.
+    """
+    from scripts.core.adversarial_referee import AdversarialRefereeAgent
+
+    agent = AdversarialRefereeAgent()
+    return agent.run(
+        df,
+        package,
+        design_type=design_type,
+        spec=spec,
+        include_attacks=include_attacks,
+        ledger=ledger,
+    )
 
 
 # ─────────────────────────────────────────

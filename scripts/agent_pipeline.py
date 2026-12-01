@@ -3111,17 +3111,23 @@ class AgentPipeline:
 
     # ── Citation Verification ──────────────────────────────────────
 
-    def verify_citations(self, citations: list[dict]) -> list[dict]:
-        """Verify a list of citations using CitationVerifier."""
+    def verify_citations(self, citations: list[dict | str]) -> list[dict]:
+        """Verify a list of citations (dicts or strings) using CitationVerifier."""
         self._ensure_initialized()
         results = self._verifier.verify_batch(citations)
         return [
             {
                 "title": r.matched_title,
+                "valid": r.valid,
                 "verified": r.verified,
+                "status": r.status or ("verified" if r.verified else "unverified"),
                 "source": r.source,
                 "score": r.levenshtein_score,
                 "confidence": r.confidence,
+                "doi": r.doi,
+                "is_retracted": r.is_retracted,
+                "superseded_by": r.superseded_by,
+                "flags": list(r.flags),
             }
             for r in results
         ]

@@ -1,633 +1,296 @@
-# 论文-研报工作流 · FinAI Research Workflow
+<div align="center">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
-  <img alt="FinAI Research Workflow — research that can show its work" src="docs/assets/hero-light.svg">
+  <img alt="FinAI Research Workflow — 可核验的经济金融实证研究工作流" src="docs/assets/hero-light.svg" width="860">
 </picture>
 
-> **研究主题一句话 → 收到可核验的 LaTeX 草稿。**
-> **Describe your research topic → receive a verifiable LaTeX draft.**
+# FinAI Research Workflow · 论文-研报工作流
 
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)](https://github.com/csmar432/finai-research)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![GitHub release](https://img.shields.io/github/v/release/csmar432/finai-research?color=blue)](https://github.com/csmar432/finai-research/releases)
-[![PyPI](https://img.shields.io/pypi/v/finai-research-workflow?color=blue&logo=pypi&logoColor=white)](https://pypi.org/project/finai-research-workflow/)
-[![Downloads](https://img.shields.io/pypi/dm/finai-research-workflow?color=blue)](https://pypistats.org/packages/finai-research-workflow)
-[![CI](https://img.shields.io/github/actions/workflow/status/csmar432/finai-research/ci.yml?branch=main&label=CI)](https://github.com/csmar432/finai-research/actions)
-[![Coverage](https://codecov.io/gh/csmar432/finai-research/branch/main/graph/badge.svg)](https://codecov.io/gh/csmar432/finai-research)
+**面向经济与金融实证研究的下一代可信 AI 研究操作系统**
+*从数据治理、6 类因果识别引擎与离线实证实验室，到 `\empval{}` 零幻觉写作、可执行红队审稿与 AEA 复现包*
+
+**简体中文** | [English](README_EN.md)
+
+[快速开始](#-3-步快速上手) · [核心优势](#-为什么选择-finai) · [架构总览](#-端到端可信实证研究闭环) · [36 款 IDE 生态](#-36-款-ide--agent-harness-一键接入) · [实证实验室](#-快速演示) · [完整文档](使用指南.md)
+
+[![CI](https://img.shields.io/github/actions/workflow/status/csmar432/finai-research/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/csmar432/finai-research/actions)
+[![GitHub Release](https://img.shields.io/github/v/release/csmar432/finai-research?style=flat-square&color=2563EB&logo=github)](https://github.com/csmar432/finai-research/releases)
+[![PyPI](https://img.shields.io/pypi/v/finai-research-workflow?style=flat-square&color=0EA5E9&logo=pypi&logoColor=white)](https://pypi.org/project/finai-research-workflow/)
+[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?style=flat-square&logo=python&logoColor=white)](https://github.com/csmar432/finai-research)
+[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square)](LICENSE)
+<br>
+[![IDE & Harnesses](https://img.shields.io/badge/IDE%20%26%20Harnesses-36%20Supported-7C3AED?style=flat-square&logo=visualstudiocode&logoColor=white)](docs/IDE_HARNESS_SETUP.md)
+[![Standards](https://img.shields.io/badge/Standards-AER%20%26%20%E3%80%8A%E7%BB%8F%E6%B5%8E%E7%A0%94%E7%A9%B6%E3%80%8B-059669?style=flat-square)](docs/ARCHITECTURE.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21262689.svg)](https://doi.org/10.5281/zenodo.21262689)
-[![Discussions](https://img.shields.io/github/discussions/csmar432/finai-research?color=blueviolet)](https://github.com/csmar432/finai-research/discussions)
-[![Open in GitHub Codespaces](https://img.shields.io/badge/Open%20in%20Codespaces-526ADF?logo=github)](https://codespaces.new/csmar432/finai-research)
+[![Coverage](https://codecov.io/gh/csmar432/finai-research/branch/main/graph/badge.svg)](https://codecov.io/gh/csmar432/finai-research)
+[![Open in Codespaces](https://img.shields.io/badge/Codespaces-Open-526ADF?style=flat-square&logo=github)](https://codespaces.new/csmar432/finai-research)
+
+</div>
 
 ---
 
-## Quick Start (30 秒上手)
+> [!IMPORTANT]
+> **学术诚信与零幻觉契约**：AI 生成的因果识别策略、统计结果与参考文献**必须**由研究者独立核验后方可投稿。FinAI 默认采用 **Fail-Closed 数据路由**（禁用 Mock/合成数据，仅在用户显式授权 `--allow-demo` / `allow_synthetic=True` 时启用并强制打标）。3 个涉及合规风险的中文文献抓取 MCP（`user-cnki` / `user-wanfang` / `user-chinese-literature`）默认禁用，详见 [LEGAL_CONSENT.md](LEGAL_CONSENT.md)。
+
+---
+
+## ✨ 为什么选择 FinAI？
+
+通用大模型写论文常面临**“编造系数、伪造 DOI、计量方法退化为简单 OLS、审稿意见流于表面”**四大痛点。FinAI 专为《经济研究》/ AER / JF / JFE 顶刊实证标准打造：
+
+| 核心维度 | 通用 LLM / 套壳写作工具 | FinAI Research Workflow（可信实证 OS） |
+|---|---|---|
+| **数值防幻觉账本** | 文本中手抄或臆造系数、$t$ 值与样本量 | ✅ **`\empval{}` 零漂移数值账本**：正文所有数字绑定已验证的 `empirical_package.json`，杜绝文本与回归表不一致 |
+| **参考文献反劫持审计** | 频繁幻觉论文标题、年份与伪造 DOI | ✅ **3 层反 DOI 劫持审计器**：OpenAlex + CrossRef + Semantic Scholar 交叉核验元数据，拦截伪造/错配引用 |
+| **因果识别与计量引擎** | 退化为通用描述或单一 TWFE OLS | ✅ **6 类因果路由 + d-separation DAG**：自动判定并执行现代交错 DID / IV-2SLS / RDD / 合成控制 SDID / 事件研究 / 面板 GMM，含后门/对撞路径检验 |
+| **审稿与稳健性验证** | 仅输出空泛文字建议，无法跑数证伪 | ✅ **可执行对抗性审稿人 #2**：直接运行安慰剂检验、HonestDiD 敏感性、Wild Bootstrap 与替代设定，用代码证伪薄弱结论 |
+| **LLM 标注变量去偏** | 直接将 LLM 打分塞入回归导致测量误差偏误 | ✅ **DSL / PPI++ 统计学去偏**：集成 Design-based Supervised Learning 与 Prediction-Powered Inference，消除 AI 变量估计偏误 |
+| **交互式实证探索** | 静态脚本堆砌、图表粗糙难以复用 | ✅ **离线 Empirical Lab Studio v2**：本地交互式看板一键浏览回归表、平行趋势图、稳健性矩阵与 AEA 复现包 |
+
+---
+
+## 🏗️ 端到端可信实证研究闭环
+
+FinAI 将「实证轨」与「写作轨」解耦并通过**结构化实证契约 + 人工门控（HITL）**串联，确保每一行结论都可追溯至真实数据与可执行代码：
+
+```mermaid
+flowchart LR
+    A["1. Data Catalog & Policy Grounder\n本地面板优先 · 43 MCP · Fail-Closed 路由"] --> B["2. finai lab 6-Method Causal Engine\nDID · IV · RDD · SDID · Event Study · GMM\n+ d-separation DAG & DSL/PPI++ 去偏"]
+    B --> C["3. Publication Viz & Studio v2\n离线实证实验室 · 300+ DPI 顶刊图表\nGOLD_TABLES.md + empirical_package.json"]
+    C --> D["4. \empval{} Zero-Drift Drafting\n30 种中英日德顶刊 LaTeX 模板\n3 层反 DOI 劫持引用审计"]
+    D --> E["5. Executable Red-Team Referee\n可执行对抗性审稿 #2\n安慰剂 · HonestDiD · 稳健性压测"]
+    E -- "发现识别漏洞 / 稳健性不足" --> B
+    E -- "审计与人工门控通过" --> F["6. AEA Replication Package\n可复现脚本 · 数据溯源清单 · 投稿级 PDF"]
+```
+
+---
+
+## 🚀 3 步快速上手
+
+### 第 1 步：安装 FinAI
 
 ```bash
-# ── 推荐方式：PyPI wheel 安装（首次约 60s）────────────────────────────
-# Debian/Ubuntu：先创建虚拟环境，避免与系统 Python 冲突
+# 推荐：PyPI 一键安装（建议在虚拟环境中执行）
 python3 -m venv .venv && source .venv/bin/activate
 pip install "finai-research-workflow[extras]"
 
-# 配置 LLM（DeepSeek 直连，免费）
-export DEEPSEEK_API_KEY=sk-xxxx
-
-# 启动流水线（wheel 安装后的写作入口；加 --use-hitl 启用阶段门控）
-finai-pipeline --topic "Carbon trading and green innovation" --use-hitl
-# 或
-python -m finai.pipeline --topic "碳排放权交易与企业绿色创新" --use-hitl
-
-# ── 源码安装（推荐贡献者 / 想改代码的用户）────────────────────────────
-git clone https://github.com/csmar432/finai-research.git && cd finai-research
-pip install -e ".[extras]"
-cp .env.example .env.local   # 编辑 .env.local：DEEPSEEK_API_KEY=sk-...
-# 新用户：先澄清（不自动开跑）→ 再写作；或澄清时加 --continue
-python scripts/start_research.py --topic "Carbon trading and green innovation"
-python scripts/agent_pipeline.py --topic "Carbon trading and green innovation" --use-hitl
-
-# ── Debian/Ubuntu apt 系统 Python ─────────────────────────────────────
-# apt 的 Python 被系统管理，直接 pip install 会触发 PEP 668 冲突。
-# 解法：使用虚拟环境（见上方），或加 --break-system-packages
-pip install --break-system-packages "finai-research-workflow[extras]"
+# 配置至少一个 LLM API Key（DeepSeek / OpenAI / Anthropic 均可）
+export DEEPSEEK_API_KEY="sk-xxxx"
 ```
 
-> **重要提示**：缺少 `DEEPSEEK_API_KEY` 时，`finai-pipeline` 默认以退出码 4
-> 退出（严格模式），并打印明确指引。可以用 `finai-doctor` 诊断配置来源。
+<details>
+<summary>源码安装 / Debian·Ubuntu PEP 668 / 可选计量与 Web 扩展</summary>
 
-> **PyPI:** [finai-research-workflow · 0.3.1](https://pypi.org/project/finai-research-workflow/) · MIT
-> · 默认安装 `pip install finai-research-workflow` 不含 fastapi/streamlit（避免 PyJWT/apt 冲突）
-> · Web 套件：`pip install 'finai-research-workflow[web]'`
-> **DOI:** [10.5281/zenodo.21262689](https://doi.org/10.5281/zenodo.21262689)
+```bash
+# 源码安装（推荐贡献者或需要自定义脚本的研究者）
+git clone https://github.com/csmar432/finai-research.git && cd finai-research
+pip install -e ".[extras]"
+cp .env.example .env.local   # 在 .env.local 中填写 DEEPSEEK_API_KEY=sk-...
 
-### Quick Demo
+# 可选：现代计量扩展（linearmodels / honestdid）与本地 Web 套件（FastAPI / Streamlit）
+pip install "finai-research-workflow[econometrics]"
+pip install "finai-research-workflow[web]"
+
+# Debian/Ubuntu 系统 Python 若遇 PEP 668 提示，请使用上方 venv 或追加 --break-system-packages
+```
+
+</details>
+
+### 第 2 步：一键接入你的 AI IDE / Agent Harness
+
+```bash
+# 自动检测本机已安装的 IDE / CLI Agent（支持 36 款平台）
+finai setup-ide --detect
+
+# 一键安全导入 MCP 数据源 + 学术规范 + Skills（默认 --dry-run 预览，加 --apply 写入并自动生成 .bak 备份）
+finai setup-ide --target all --profile academic --apply
+finai doctor   # 诊断环境变量、密钥与本地数据根目录
+```
+
+### 第 3 步：启动实证实验室或论文流水线
+
+```bash
+# 实证轨：用自己的面板数据启动 6 类因果引擎 + 离线 Empirical Lab Studio v2
+finai lab --panel data/firm_panel.csv --topic "碳排放权交易与企业绿色创新"
+
+# 零数据快速体验（显式授权 --allow-demo 演示数据，绝不污染真实项目）
+finai lab --topic "碳排放权交易与企业绿色创新" --allow-demo --output-dir ./output/demo_lab
+finai audit ./output/demo_lab/empirical_package.json
+
+# 写作轨：8 阶段带人工门控（HITL）的论文草稿流水线
+finai-pipeline --topic "碳排放权交易与企业绿色创新" --use-hitl
+```
+
+---
+
+## 🔌 36 款 IDE & Agent Harness 一键接入
+
+FinAI 原生适配 **36 款主流 AI IDE、VSCode 扩展、CLI Agent 与桌面 MCP 宿主**。所有配置采用**非破坏式安全合并**（保留原有 MCP、零明文密钥硬编码、自动 `.bak` 备份）：
+
+| 生态类别 | 已支持平台（36 款） | 接入方式 / 命令别名 |
+|---|---|---|
+| **AI 原生 IDE（12）** | **Cursor** · **Windsurf / Workbench (`wb`)** · **Antigravity / 反重力 (`agy`)** · **Trae** · **Kiro** · **Qoder** · **Zed** · **JetBrains AI / Junie** · **MarsCode** · **CodeBuddy** · **PearAI** · **Void** | `finai setup-ide --target cursor\|wb\|反重力\|... --apply` |
+| **VSCode 扩展（9）** | **GitHub Copilot** · **Cline** · **Roo Code** · **Kilo Code** · **Continue** · **Augment Code** · **Amazon Q Developer** · **通义灵码 (Lingma)** · **文心快码 (Comate)** | MCP JSON + `.github/copilot-instructions.md` / 项目规则 |
+| **CLI Agent（9）** | **Claude Code (`cc`)** · **OpenAI Codex (`codex`)** · **Gemini CLI** · **OpenCode** · **Aider** · **Goose** · **Amp** · **Droid** · **OpenHands** | `CLAUDE.md` / `AGENTS.md` + `.mcp.json` / `.codex/config.toml` |
+| **桌面 MCP 宿主（4）** | **Claude Desktop** · **Cherry Studio** · **LM Studio** · **5ire / Chatwise** | 标准 MCP JSON 一键导出与合并 |
+
+```bash
+finai setup-ide --target cc --profile academic --apply      # Claude Code
+finai setup-ide --target codex --profile academic --apply   # OpenAI Codex (TOML)
+finai setup-ide --target 反重力 --profile academic --apply  # Antigravity / 反重力
+finai setup-ide --target all --profile academic --guide     # 输出各平台配置片段
+```
+
+> 📖 完整配置文件路径、JSON/TOML 片段与分平台验证步骤见 **[docs/IDE_HARNESS_SETUP.md](docs/IDE_HARNESS_SETUP.md)**。
+
+---
+
+## 🎬 快速演示
+
+<div align="center">
 
 ![FinAI guided workflow preview](.github/demo/demo.gif)
 
-This guided interface walkthrough shows the supported agent hosts, research-brief
-checkpoint, separate writing and empirical tracks, fail-closed data routing, and
-verifiable delivery package. It is intentionally **not** presented as a live
-research run and contains no mock coefficients, citations, or statistical claims.
-Regenerate it deterministically with `python scripts/demo/gen_quick_demo.py`; see
-[`.github/demo/README.md`](.github/demo/README.md) for the visual contract.
+</div>
 
-**一次输入 → 8 阶段流水线：想法生成 → 文献综述 → 新颖性验证 → 实证设计 → 数据获取 → 分析 → 论文写作 → 对抗性 Review。每阶段需研究者确认。**
+> 上述引导预览展示了受支持的 Agent 宿主、研究简报门控、双轨解耦架构、Fail-Closed 数据路由与可核验交付包（非真实实证跑数，不含任何虚构系数或引用）。可通过 `python scripts/demo/gen_quick_demo.py` 确定性重新生成，视觉契约见 [`.github/demo/README.md`](.github/demo/README.md)。
 
 ---
 
-## 3 个核心能力
+## 📚 深度参考（按需展开）
 
-| | |
-|---|---|
-| **43 个 MCP 数据源** | A 股财务 / 美股 / 宏观（FRED/IMF/世界银行） / 学术论文（OpenAlex/ArXiv），28 个无需 API Key |
-| **58 个计量模块** | 覆盖标准 DID / 交错 DID（CS/SunAb/Borusyak） / IV / RDD / 合成控制 / 面板 GMM，JF/JFE 级别稳健性检验 |
-| **30 种期刊模板** | JF / JFE / RFS / 经济研究 / 金融研究 / 管理世界，中英日德四国语言 |
+<details>
+<summary><strong>📊 项目资产与工程质量快照（SSOT 自动核验）</strong></summary>
 
-> ⚠️ AI 生成的因果识别策略、统计结果和引用必须由研究者独立核实后方可投稿。
-> ⚠️ Mock / synthetic data 默认禁用，只有用户明确授权后才能启用，且输出必须带有 ⚠️ MOCK DATA 标识。
+所有数字由 `scripts/count_assets.py --sync-ssot` 从磁盘实时核验并写入 [`scripts/PROJECT_NUMBERS.json`](scripts/PROJECT_NUMBERS.json)：
 
----
+| 维度 | 实测数量 | 说明 |
+|---|---:|---|
+| **MCP 数据源目录** | **43** | 28 个免 Key 免费开箱即用 · 12 个需 API Key · 0 Stub · 3 个 opt-in 风险源默认禁用 |
+| **计量方法模块** | **63** | 61/63 模块具备单元测试（96.83%）；覆盖现代交错 DID、IV/2SLS、RDD、SDID、GMM、空间计量、因果森林、DSL/PPI++ 等 |
+| **中英日德期刊模板** | **30** | JF / JFE / RFS / JAE / JFQA / JPE / Econometrica / 经济研究 / 金融研究 / 管理世界 / 会计研究 / 中国工业经济等 |
+| **AI 研究技能 (Skills)** | **18** | 同步覆盖 `.claude/skills/`、`.cursor/skills/`、`.github/skills/`、`.agents/skills/` |
+| **自动化测试套件** | **698 个测试文件 / 13,054 个测试函数** | 7 组 CI Job · Ubuntu + macOS + Windows 三平台矩阵 · 覆盖率门槛 **60%**（核心路径 >80%） |
+| **审计防幻觉守卫** | **26 项确定性检查** | `python scripts/audit_guard.py` 自动拦截虚假徽章、版本号漂移与过期数据 |
 
-**完整文档**: [使用指南.md](使用指南.md) · [CLAUDE.md](CLAUDE.md) · 运行 `python scripts/setup_wizard.py --guided`
+</details>
 
----
+<details>
+<summary><strong>🌐 43 个 MCP 数据源与 4 档 Profile 配置</strong></summary>
 
+支持按硬件与账号权限选择 Profile（`python scripts/register_mcp_servers.py --profile academic --prune`）：
 
-## Why FinAI Research Workflow?
+| Profile | 数量 | 启动耗时 | 内存占用 | 适用人群 |
+|---|---:|---:|---:|---|
+| `minimal` | 5 | ~1s | ~30 MB | 教学演示 / 轻量笔记本 |
+| `academic`（默认） | 18 | ~4s | ~100 MB | 硕博研究生 / 个人学者（全免费合规数据源） |
+| `quant` | 30 | ~8s | ~180 MB | 量化 / 机构研究者（含 Tushare / Wind / CSMAR） |
+| `full` | 43 | ~12s | ~220 MB | 重度用户（全量数据源，建议 RAM ≥ 16 GB） |
 
-- **Built for economists, not generic AI demos** — every default is calibrated for the *Journal of Finance* / *经济研究* standard (DID with heterogeneous treatment effects, cluster-robust SEs at the firm level, 19 robustness checks, parallel-trend plots).
-- **43 MCP server directories** — covers A-share financials, US equities, global macro (FRED/World Bank/IMF/OECD/BEA), and 400M+ academic papers (OpenAlex). The registry contains **28 no-key, 12 API-key, 0 stub, and 3 opt-in legal-risk directories**; classification is maintained by `scripts/count_assets.py`.
-- **58 econometric method modules, not just OLS** — standard DID, event study, Bacon decomposition, heterogeneous-treatment diagnostics, synthetic control, instrumental variables (optional `linearmodels`), panel GMM, RDD, mediation, and more. Methods that require an external backend fail visibly when it is unavailable; see CLAUDE.md for dependency notes.
-- **30 journal templates, English/Chinese/Japanese/German** — JF, JFE, RFS, JAE, Econometrica, 经济研究, 金融研究, 管理世界, 会计研究, 中国工业经济.
-- **18 specialised AI skills** (Claude Code / Cursor / GitHub Copilot) — idea discovery, literature review, novelty check, experiment design, data acquisition, paper drafting, figure generation, LaTeX compilation, review loops.
-- **Human-in-the-loop, never autonomous fabrication** — every stage requires explicit checkpoint approval; data sources are verified before use; no synthetic data without user consent.
+**核心覆盖**：
+- **A 股与研报**：`user-tushare`（需 Token）、`user-financial`（免费）、`user-eastmoney-reports`（免费）
+- **美股与 SEC**：`user-yfinance`（免费）、`user-sec-edgar`（10-K/10-Q/8-K 免费）、`user-eodhd`（需 Key）
+- **全球宏观**：`user-fed-data`、`user-wb-data`、`user-imf-data`、`user-oecd-data`、`user-bea-data`（均免费）
+- **学术文献**：`user-openalex`（4 亿+ 论文与引文图谱）、`user-arxiv`、`user-nber-wp`、`user-context7`、`user-semantic-scholar`
 
-## Why Not Just Use ChatGPT?
+完整清单见 [docs/tutorials/04-mcp-marketplace.md](docs/tutorials/04-mcp-marketplace.md) 与 [docs/MCP_SERVER_TIERING.md](docs/MCP_SERVER_TIERING.md)。
 
-FinAI is purpose-built for economic & financial research. Here is what it does that general LLMs cannot:
+</details>
 
-| Capability | ChatGPT / Claude (General) | FinAI (Specialized) |
-|---|---|---|
-| **A-share financial data** | Manual download, error-prone | ✅ 43 MCP servers auto-fetch |
-| **DID with 19 robustness checks** | Generic response | ✅ Cluster-robust SEs, Bacon decomposition, event studies |
-| **JF / 经济研究 LaTeX templates** | Manual formatting | ✅ 30 journal templates, one command |
-| **Causal identification strategy** | Generic suggestions | ✅ Econometrics expert knowledge embedded |
-| **Literature review with provenance** | Copy-paste citations | ✅ Source tracking, citation verification |
-| **Multi-stage pipeline with checkpoints** | One-off answers | ✅ 8-stage pipeline with human approval |
+<details>
+<summary><strong>🧠 8 阶段研究流水线与 18 个 AI Skills</strong></summary>
 
-> [!TIP]
-> Start now with zero setup: **[Open in GitHub Codespaces](https://codespaces.new/csmar432/finai-research)**. No local install required.
-
-> **For Chinese users:** The most comprehensive guide is **[使用指南.md](使用指南.md)** — a complete 13-chapter manual covering installation, workflows, data sources, econometric methods, paper writing, and FAQ.
-
----
-
-## Who Is This For?
-
-| Audience | Use Case |
-|----------|----------|
-| **PhD students / researchers** | Design empirical studies, run econometric analysis, generate LaTeX manuscripts for JF/JFE/RFS/经济研究/金融研究 |
-| **Finance professors** | Automate literature reviews, track policy experiments, benchmark against published papers |
-| **Graduate students** | Learn econometric methods (DID/IV/RDD) with automated validation and robustness checks |
-| **Quantitative analysts** | Access A-share data, run factor analysis, generate institutional-grade research reports |
-| **AI/ML researchers** | Explore LLM applications in financial research automation, provenance tracking, HITL design |
-
-> **Not sure?** If you've ever spent days downloading data, running regressions, formatting LaTeX tables, or searching for related work — this tool is for you.
-
----
-
-## MCP Server Profile: Pick What Fits You
-
-`register_mcp_servers.py` supports 4 user-type profiles — pick the one matching your hardware and use case:
-
-| Profile | Servers | Startup | Memory | Best For |
-|---------|---------|---------|--------|----------|
-| `minimal`  | 5  | ~1s  | ~30 MB  | 演示/教学 (Demo / Teaching) — low-end laptops |
-| `academic` | 18 | ~4s  | ~100 MB | 学生/个人研究者 (Student / Individual) — no institution account |
-| `quant`    | 30 | ~8s  | ~180 MB | 机构/量化 (Quant / Institution) — has Tushare/Wind/CSMAR |
-| `full`     | 43 | ~12s | ~220 MB | 重度用户 (Power User) — all data sources, RAM ≥ 16 GB |
-
-```bash
-# 1) Dry-run first (推荐先看)
-python scripts/register_mcp_servers.py --profile academic --prune --dry-run
-
-# 2) Actually apply
-python scripts/register_mcp_servers.py --profile academic --prune
-
-# 3) List current registration
-python scripts/register_mcp_servers.py --list
+```text
+Stage 0  Health Check       → finai doctor / scripts/health_check.py
+Stage 1  Idea Generation    → fin-idea-discovery · fin-generate-idea（8–12 个可证伪候选选题）
+Stage 2  Literature Review  → fin-lit-review（OpenAlex / ArXiv / NBER / SS 多源文献综述）
+Stage 3  Novelty Check      → fin-novelty-check（NoveltyGate 查重与边际贡献定位）
+Stage 4  Empirical Design   → fin-experiment-design（DID/IV/RDD/SDID 识别与 DAG 设定）
+Stage 5  Data Acquisition   → fin-data-acquisition（本地面板优先 → 缓存 → 43 MCP，Fail-Closed）
+Stage 6  Empirical Lab      → finai lab / enhanced_pipeline（黄金表格 + T→M 机制 + 稳健性）
+Stage 6.5 Write-Gate Audit  → finai audit empirical_package.json（实证包契约审计）
+Stage 7  Paper Drafting     → fin-paper-plan · fin-paper-draft · fin-paper-figure · fin-paper-convert
+Stage 8  Red-Team Review    → fin-review-loop · fin-submit-check（可执行对抗性审稿 + 投稿核验）
 ```
 
-See [config/mcp_profiles.json](config/mcp_profiles.json) for full server lists and the [使用指南.md](使用指南.md#2-安装配置) chapter on installation for step-by-step.
+其他辅助技能：`fin-full-pipeline` · `fin-paper-writing` · `fin-brief-generator` · `fin-ref-paper` · `fin-viz-launch`。
 
-> **Default behavior**: without `--profile`, all 43 MCP servers are registered (matches `full` profile). Use `--prune` to remove out-of-profile servers.
+</details>
 
----
+<details>
+<summary><strong>🗺️ 详细架构图（写作轨 / 数据路由 / 现代 DID 选择）</strong></summary>
 
-## Cross-Platform Installation
+- **双轨治理架构**：![Architecture Diagram](.github/demo/architecture-diagram.svg)
+- **写作轨与人工门控**：![Writing Track](.github/demo/06-writing-track.svg)
+- **Fail-Closed 数据路由**：![Data Routing](.github/demo/07-data-routing.svg)
+- **现代交错 DID 估计量选择**：![Modern DID Selection](.github/demo/08-did-selection.svg)
 
-The project supports **macOS**, **Linux**, and **Windows** with platform-specific entry points:
+详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
-| OS | Entry Script | Prerequisites |
-|----|-------------|---------------|
-| **macOS** (12+) | `./run.sh` | Python 3.10+ (Homebrew recommended) |
-| **Linux** (Ubuntu 20.04+, Debian 11+, Fedora 35+) | `./run.sh` | `sudo apt install python3.10 python3-venv` (or distro equivalent) |
-| **Windows** (10/11) | `run.bat` | Python 3.10+ ([python.org](https://www.python.org/downloads/)) — **check "Add to PATH"** in installer |
+</details>
 
-### Choose Your Path
+<details>
+<summary><strong>💻 跨平台支持（macOS / Linux / Windows）与常用命令</strong></summary>
 
-This project supports two entry points — pick the one that matches your workflow:
-
-#### Path A: AI Agent (Recommended)
-
-The AI agent handles the full pipeline end-to-end. No need to remember commands.
-
-```bash
-# 1) Install once
-./run.sh                    # macOS / Linux
-run.bat                     # Windows
-
-# 2) Health check
-python scripts/health_check.py
-
-# 3) Start an AI Agent (Claude Code / Cursor / Codex) and describe your research:
-# "帮我研究关税政策对A股出口型企业创新的影响，设计一篇发表在经济研究的实证论文"
-```
-
-The AI agent automatically calls all 8 pipeline stages, MCP data sources, and LaTeX generators. Each stage requires your checkpoint approval before proceeding.
-
-#### Path B: CLI (Script-Level Control)
-
-Run individual scripts directly for fine-grained control:
-
-```bash
-# Writing track
-python scripts/agent_pipeline.py --topic "Carbon trading and green innovation" --use-hitl
-
-# Empirical track (production modern DID)
-python -m scripts.research_framework.enhanced_pipeline --topic "Carbon trading and green innovation"
-
-# Empirical demo TWFE smoke only
-python scripts/research_framework/pipeline.py --mode full --topic "Carbon trading and green innovation"
-
-# Demo: institutional-grade financial report
-python scripts/demo_research_report.py --stock 000001.SZ
-
-# MCP tool discovery
-python scripts/core/mcp_tool_market.py --search "gdp" --report
-
-# Journal template generation
-python scripts/journal_template.py --list
-python scripts/journal_template.py --generate JFE output/paper.tex
-```
-
-### Platform-Specific Notes
-
-- **macOS**: Keychain is native; keyring uses `KeychainBackend` automatically
-- **Linux**: Keyring uses SecretService (gnome-keyring). For Chinese fonts, install `fonts-noto-cjk`:
+- **macOS / Linux**：原生支持（`./run.sh`），Linux 中文绘图建议安装 `fonts-noto-cjk`。
+- **Windows 10/11**：支持全部核心脚本、43 个 MCP 与 pytest 套件（`run.bat`）；`event_monitor.py` 自动降级为 `--interval 300` 轮询模式，密钥管理使用跨平台 `scripts/keychain_manager.py`。
+- **常用命令**：
   ```bash
-  sudo apt install fonts-noto-cjk fonts-wqy-zenhei
+  python scripts/start_research.py --topic "碳排放权交易与企业绿色创新"      # 5 轮交互式选题澄清
+  python scripts/journal_template.py --generate JFE output/paper.tex         # 生成期刊 LaTeX 模板
+  python scripts/demo_research_report.py --stock 000001.SZ                   # 机构级金融研报演示
+  python scripts/audit_guard.py --offline                                    # 离线项目完整性审计
   ```
-- **Windows**: Keyring uses Credential Manager. Chinese fonts (`SimHei`, `Microsoft YaHei`) come pre-installed
 
-### What Works Cross-Platform
+</details>
 
-- ✅ All `scripts/*.py` entry points
-- ✅ 43 MCP servers (pure Python stdlib)
-- ✅ Checkpoint (`fcntl.flock` falls back to no-op on Windows)
-- ✅ Unit tests (pytest --collect-only; CI matrix: Ubuntu + macOS + Windows; daemon mode uses polling loop on Windows)
+<details>
+<summary><strong>📖 文档索引、教程与生态定位</strong></summary>
 
-### Known Cross-Platform Limitations
+| 文档 | 内容 |
+|---|---|
+| [使用指南.md](使用指南.md) | 13 章完整中文手册（安装、工作流、数据源、计量方法、论文写作、FAQ） |
+| [docs/IDE_HARNESS_SETUP.md](docs/IDE_HARNESS_SETUP.md) | 36 款 IDE / Agent Harness 一键导入与验证指南 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 双轨架构、实证契约与数据路由设计 |
+| [docs/tutorials/](docs/tutorials/) | 5 篇分步实战教程（快速入门 / 金融研报 / 研究方向 / MCP 市场 / 事件驱动） |
+| [docs/MOCK_DATA_POLICY.md](docs/MOCK_DATA_POLICY.md) | 零静默 Mock 政策与数据溯源规范 |
+| [docs/DOCKER_INSTALL.md](docs/DOCKER_INSTALL.md) · [docs/api_reference.md](docs/api_reference.md) | Docker 部署与 Python API 参考 |
 
-- ⚠️ `event_monitor.py` uses `signal.pause()` which is Unix-only; on Windows it falls back to a polling loop
-- ⚠️ `keychain_setup.py` is macOS-specific; for Windows/Linux, use the cross-platform keyring via `scripts/keychain_manager.py`
-- ⚠️ `core/sandbox.py` uses `os.fork` (Unix-only); falls back to `subprocess` on Windows
-- ⚠️ `event_monitor.py --daemon` uses `os.fork`; on Windows the daemon exits with a friendly "use --interval 300 instead" message at startup (T2 audit 2026-07-12)
-- ✅ Skills sync: `knowledge/skills/`, `.claude/skills/`, and `.github/skills/` are kept in sync via `python scripts/sync_skills.py` (no symlinks, Windows-safe). Run after editing any skill doc.
-- ✅ Codex support: `AGENTS.md` at root + `.agents/skills/<name>/SKILL.md` per skill (frontmatter with `name` and `description`). Both synced by `sync_skills.py`.
+**生态互补**：[`dowhy`](https://github.com/py-why/dowhy)、[`StatsPAI`](https://github.com/brycewang-stanford/StatsPAI)、[`diff-diff`](https://github.com/igerber/diff-diff) 等工具聚焦算法层；FinAI 聚焦**经济金融实证研究全流程操作系统层**，将本地面板/MCP 数据治理、63 个计量模块、30 种期刊模板、`\empval{}` 零漂移写作与可执行审稿整合为单一可审计闭环。
 
----
-
-## Show Me What It Does
-
-Describe your research in plain Chinese — the agent handles the rest:
-
-```
-帮我研究关税政策对A股出口型企业创新的影响，设计一篇发表在经济研究的实证论文
-```
-
-**What the agent produces automatically:**
-
-| Stage | Output |
-|-------|--------|
-| Research Design | DID/IV/RDD identification strategy + data sourcing plan |
-| Empirical Analysis | 58 econometric modules, automated robustness tests (19 types) |
-| Paper Draft | LaTeX manuscript in journal format (JF/JFE/RFS/经济研究/金融研究/管理世界) |
-| Review Loop | AI-assisted adversarial review with researcher verification required |
-
-> **Footnote on numbers:** The table above describes the core pipeline output stages. Idea generation, novelty verification, and literature review are separate stages that run before or in parallel. MCP server counts include 43 registered servers; some require institutional/paid accounts (Tushare Pro, Wind, CSMAR, CEIC) while others work without API keys (yfinance, akshare, World Bank, IMF, OECD, FRED, ArXiv, NBER, OpenAlex). See dependency notes in CLAUDE.md.
-
-**Architecture overview:**
-
-![Architecture Diagram](.github/demo/architecture-diagram.svg)
-*Governed dual-track architecture: one research brief feeds a writing track and a separate empirical track; human checkpoints, provenance, and explicit gap files connect both tracks to the final research package.*
-
-> **Note:** Demo assets are in `.github/demo/` and `docs/assets/`. The project is actively maintained.
+</details>
 
 ---
 
-## Contributor Setup
+## 📝 引用、维护与致谢
 
-### Source checkout
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/csmar432/finai-research.git
-cd finai-research
-
-# 2. Install the package with all common optional integrations
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[extras]"
-# extras includes Tushare, akshare, yfinance, MCP, dashboard, and document-processing packages.
-
-# Optional: install econometrics packages (linearmodels, pandas-datareader, pandasql, honestdid)
-pip install -e ".[econometrics]"
-
-# 3. Configure API key (at least one required)
-cp .env.example .env
-# Edit .env and add: DEEPSEEK_API_KEY=sk-your-key
-# Other supported: ANTHROPIC_API_KEY, OPENAI_API_KEY
-
-# 4. Clarify the topic first (recommended)
-python scripts/start_research.py --topic "碳排放权交易对企业绿色创新的影响"
-
-# Then run the governed writing track
-python scripts/agent_pipeline.py --topic "碳排放权交易对企业绿色创新的影响" --use-hitl
-
-# Run real empirics as a separate hand-off
-python -m scripts.research_framework.enhanced_pipeline --topic "碳排放权交易对企业绿色创新的影响" --explore
-```
-
-**Key numbers** (auto-generated by `scripts/count_assets.py`):
-
-| Metric | Count |
-|--------|------:|
-| MCP server directories | 43 (28 free, 12 API-key, 0 stub, 3 opt-in) |
-| Econometric method modules | 58 |
-| Journal templates | 30 |
-| AI Skills | 18 |
-| Research directions | 45 registered |
-| Test files / test functions | 674 / 12,783 |
-| research_framework modules with tests | 56/58 |
-
-> Run `python scripts/count_assets.py` to regenerate these numbers. They are checked into README as a snapshot of the latest count; CI is the source of truth.
-
----
-
-## MCP Tools Overview
-
-> 43 servers total: 28 work without API keys, 12 require API keys, 3 are opt-in legal-risk. See [MCP Tool Marketplace](docs/tutorials/04-mcp-marketplace.md) for the complete catalog.
->
-> | Badge | Meaning |
-> |-------|---------|
-> | 💰 Paid | Requires institutional/paid account (Tushare Pro / Wind / CSMAR / CEIC) |
-> | ⚠️ Limited | Free tier available but rate-limited or requires registration |
-> | ✅ Free | No account required — works out of the box |
-
-| MCP Server | Function | Cost | Free Tier |
-|-----------|----------|------|---------|
-| **user-tushare** | A-share data (quotes, financials, margin) | 💰 Paid | akshare alternative |
-| **user-yfinance** | US stock, ETF, options, financials | ✅ Free | Full |
-| **user-sec-edgar** | SEC 10-K/10-Q/8-K filings | ✅ Free | Full |
-| **user-financial** | China macro (GDP/CPI/M2) | ✅ Free | Full |
-| **user-eodhd** | US yield curve, economic calendar | ⚠️ Limited | Registration required |
-| **user-fed-data** | Federal Reserve, FOMC, Beige Book | ✅ Free | Full |
-| **user-wb-data** | World Bank Data API | ✅ Free | Full |
-| **user-imf-data** | IMF World Economic Outlook | ✅ Free | Full |
-| **user-oecd-data** | OECD Economic Data | ✅ Free | Full |
-| **user-bea-data** | Bureau of Economic Analysis (US GDP) | ✅ Free | Full |
-| **user-eastmoney-reports** | Research reports, news, analyst rankings | ✅ Free | Full |
-| **user-enhanced-finance** | Forex, shipping indices, commodities | ✅ Free | Full |
-| **user-openalex** | 400M+ academic papers + citation graph | ✅ Free | Full |
-| **user-arxiv** | Academic paper search and download | ✅ Free | Full |
-| **user-context7** | Full-text retrieval for papers (ArXiv/DOI) | ✅ Free | Full |
-| **user-semantic-scholar** | AI-enhanced paper search | ⚠️ Limited | Optional API key |
-| **user-nber-wp** | NBER Working Papers | ✅ Free | Full |
-| **user-brave-search** | Web search (Chinese/English) | ⚠️ Limited | Registration required |
-| **user-chinese-literature** | CSSCI, CNKI-style search | ⚠️ Limited | See legal notice in SECURITY.md |
-
-> **A-share users without institutional accounts**: `user-yfinance` (US/ADR) and `user-financial` (akshare free tier) cover basic equity/macro needs. Paid A-share data (CSMAR/Wind/Tushare Pro) requires institutional accounts.
-
-See [MCP Tool Marketplace Tutorial](docs/tutorials/04-mcp-marketplace.md) for the complete catalog.
-
-
----
-
-## Available Skills (18)
-
-Each skill is documented in `.claude/skills/` (Claude Code) and `.github/skills/` (GitHub Copilot). In Cursor, use the `Skill:` command directly.
-
-| Skill | Description | Key Modules |
-|-------|-------------|------------|
-| `fin-full-pipeline` | End-to-end: topic → paper PDF | `scripts/agent_pipeline.py` |
-| `fin-idea-discovery` | Idea generation + data validation | `idea_data_checker.py`, MCP |
-| `fin-lit-review` | Systematic literature review | `literature_download.py`, MCP multi-source |
-| `fin-generate-idea` | 8-12 ranked ideas with实证验证 | MCP data validation |
-| `fin-novelty-check` | Novelty vs recent lit (SS/OpenAlex) | `NoveltyGate` / `--novelty-check` |
-| `fin-experiment-design` | Complete empirical design | `modern_did.py`, `regression_engine.py` |
-| `fin-paper-writing` | Writing orchestration | `report_generator.py` |
-| `fin-paper-draft` | Body text generation (LaTeX) | `journal_template.py` |
-| `fin-paper-plan` | Outline generation | 30 journal templates |
-| `fin-paper-figure` | Chart generation (≥300 DPI) | `fin_charts.py`, `chart_factory.py` |
-| `fin-paper-convert` | LaTeX compilation | `xelatex`/`pdflatex` + journal templates |
-| `fin-review-loop` | Multi-round adversarial review | 5-dimension scoring |
-| `fin-submit-check` | Pre-submission checklist | Format, DPI, citations audit |
-| `fin-data-acquisition` | Data fetch + regression scripts | 43 MCP servers |
-| `fin-brief-generator` | Auto-generate `FIN_BRIEF.md` | 5 enhanced tools |
-| `fin-ref-paper` | BibTeX reference management | CrossRef DOI API |
-| `fin-viz-launch` | Natural language → academic charts | `chart_pipeline.py`, 20+ types |
-
----
-
-## Tutorials
-
-| Tutorial | Description | Time |
-|----------|-------------|------|
-| [01 - Quick Start](docs/tutorials/01-quickstart.md) | Setup and run your first pipeline | 5 min |
-| [02 - Financial Reports](docs/tutorials/02-financial-report.md) | Generate institutional research reports | 10 min |
-| [03 - Research Directions](docs/tutorials/03-research-directions.md) | Design empirical studies with DID/RDD/IV | 15 min |
-| [04 - MCP Marketplace](docs/tutorials/04-mcp-marketplace.md) | Discover and add MCP tools | 15 min |
-| [05 - Event-Driven Research](docs/tutorials/05-event-driven-research.md) | Automate research via event monitoring | 20 min |
-
----
-
-## Documentation
-
-| Document | Description |
-|----------|-------------|
-| [SETUP_GUIDE.md](SETUP_GUIDE.md) | Environment setup, API keys, Docker |
-| [使用指南.md](使用指南.md) | Complete usage guide (Chinese) |
-| [docs/tutorials/01-quickstart.md](docs/tutorials/01-quickstart.md) | 5-minute quick start |
-| [CLAUDE.md](CLAUDE.md) | Agent configuration and capabilities |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
-| [docs/tutorials/](docs/tutorials/) | Step-by-step tutorials |
-| [docs/api_reference.md](docs/api_reference.md) | API documentation |
-| [docs/MOCK_DATA_POLICY.md](docs/MOCK_DATA_POLICY.md) | Mock data policy (5 servers disabled by default) |
-| [docs/DOCKER_INSTALL.md](docs/DOCKER_INSTALL.md) | Docker installation guide |
-| [docs/CITATION_GUIDE.md](docs/CITATION_GUIDE.md) | Citation guidance for derived work |
-| [docs/GITHUB_DISCUSSIONS_SETUP.md](docs/GITHUB_DISCUSSIONS_SETUP.md) | GitHub Discussions enablement |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture overview |
-
----
-
-## Common Commands
-
-```bash
-# Paper pipeline
-python scripts/research_framework/pipeline.py --topic "碳排放权交易对企业绿色创新的影响"
-
-# Financial report
-python scripts/demo_research_report.py --stock 000001.SZ
-
-# MCP tool marketplace
-python scripts/core/mcp_tool_market.py --search "gdp" --report
-
-# Event monitor
-python scripts/event_monitor.py --interval 300 --test
-
-# Literature review
-python scripts/literature_download.py "carbon trading innovation" --source arxiv,semantic,openalex --limit 20
-
-# Or use an AI Agent directly
-# "帮我做碳交易创新领域的文献综述"
-
-# Journal template
-python scripts/journal_template.py --list
-python scripts/journal_template.py --generate JFE output/paper.tex
-
-# Dashboard
-streamlit run scripts/dashboard.py --server.port 8050
-```
-
----
-
-## Data Coverage
-
-| Market | Source | Data Types |
-|--------|--------|------------|
-| **A-shares** | `user-tushare` (free) | Daily quotes, financials, margin, north flow |
-| **US Stocks** | yfinance + Finviz (free) | Quotes, financials, ESG, options, SEC filings |
-| **Macro (Global)** | World Bank + IMF + OECD (free) | GDP, CPI, population, trade, debt |
-| **Macro (China)** | `user-financial` + NBS (free) | CPI, PPI, PMI, M2, FDI, retail sales |
-| **Macro (US)** | FRED + BEA + Fed (free) | NIPA, FOMC, Beige Book, yield curve |
-| **Fixed Income** | EODHD (key) / `user-financial` (free) | Treasury yields, bond prices, credit spreads |
-| **Forex & Commodities** | `user-enhanced-finance` + `user-financial` (free) | FX rates, shipping indices, precious metals |
-| **Research Reports** | 东方财富 (free) | Analyst reports, news, sector analysis |
-| **Academic** | arXiv + NBER (free) | Working papers, citations |
-
----
-
-## Extending the System
-
-### Adding a New MCP Server
-
-1. Create directory: `mcp_servers/user_your_server/`
-2. Add `SERVER_METADATA.json`
-3. Add tool definitions in `tools/*.json`
-4. Register in Cursor MCP settings
-5. Rebuild registry: `python scripts/core/mcp_tool_market.py --dir mcp_servers`
-
-See [MCP Marketplace Tutorial](docs/tutorials/04-mcp-marketplace.md) for full guide.
-
-### Adding a New Research Direction
-
-1. Create file: `scripts/research_directions/carbon_economics.py` (copy from an existing direction like `green_finance.py` as template)
-2. Define `ResearchDirection` class with:
-   - Research questions
-   - Data requirements
-   - Hypothesis derivation
-   - Empirical strategy
-3. Add to `scripts/research_directions/__init__.py`
-
----
-
-## Contributing
-
-Contributions welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for full guidelines.
-
----
-
-## License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
-
----
-
-## Acknowledgments
-
-- 5 轮交互式澄清模式参考 [Night Owl Research Agent](https://github.com/GRIND-Lab-Core/night_owl_research_agent) 设计（2026-06-27 命名已重命名）
-- Inspired by [PaperOrchestra](https://github.com/google-research/paper-orchestra) multi-agent architecture
-- Data powered by akshare, yfinance, World Bank API, and Tushare Pro
-
----
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=csmar432/finai-research&type=Timeline)](https://star-history.com/#csmar432/finai-research&Timeline)
-
----
-
-## Built With
-
-| Layer | Technology |
-|-------|------------|
-| **AI Orchestration** | Claude Code / Cursor / Codex, Claude API, OpenAI API, Anthropic API |
-| **Data (43 servers)** | `user-tushare`, `user-yfinance`, `user-financial`, `user-sec-edgar`, `user-eastmoney-*`, World Bank API, IMF API |
-| **Econometrics** | statsmodels, linearmodels, scipy |
-| **Visualization** | matplotlib, seaborn, plotly |
-| **Pipeline** | Python 3.10+ |
-| **Testing** | pytest, ruff |
-| **Documentation** | MkDocs Material |
-| **Containerization** | Docker, Docker Compose |
-
----
-
-## Architecture Diagrams
-
-### Writing Track (5 Artifacts + Human Checkpoints)
-
-![FinAI writing track with reviewable human checkpoints](.github/demo/06-writing-track.svg)
-
-> **Dual-track note:** Writing (`agent_pipeline.py`) has **5 stages** (outline → literature → plotting → writing → refinement) with optional HITL. Empirics are a separate hand-off: `enhanced_pipeline` / `modern_did` for real estimators; `research_framework/pipeline.py` is demo TWFE + design scaffold only. See `docs/ARCHITECTURE.md` §0.
-
-### Data Routing (43 directories: 28 no-key + 12 API-key + 3 opt-in legal)
-
-![FinAI data routing: local panels, validated cache, MCP or official APIs, then fail closed](.github/demo/07-data-routing.svg)
-
-Local empirical panels are checked first. A missing exact variable stops visibly;
-it does not trigger an unannounced synthetic or proxy-data substitution.
-
-### Modern DID Estimator Selection
-
-![FinAI modern DID estimator selection and required diagnostics](.github/demo/08-did-selection.svg)
-
-The estimator follows treatment timing, comparison-group availability, and the
-target estimand. TWFE remains a diagnostic baseline rather than automatic proof
-of identification.
-
----
-
-## How FinAI Fits in the Ecosystem
-
-FinAI focuses on the **end-to-end workflow of empirical economic and finance research**:
-research idea → literature review → empirical design → data acquisition → analysis → paper draft → submission.
-
-General causal-inference libraries (e.g. [`dowhy`](https://github.com/py-why/dowhy),
-[`StatsPAI`](https://github.com/brycewang-stanford/StatsPAI),
-[`diff-diff`](https://github.com/igerber/diff-diff)) focus on the CI *algorithm* layer.
-FinAI focuses on the *research workflow* layer that wraps data, econometrics, journal
-templates, and human-in-the-loop gates into one pipeline.
-
-This focus brings complementary features for economists:
-
-- **43 MCP data sources** for A-share financials (Tushare/CSMAR/Wind), US equities (yfinance),
-  global macro (FRED/World Bank/IMF/OECD/BEA), and 400M+ academic papers (OpenAlex/ArXiv).
-- **58 econometric method modules** including modern staggered DID
-  (Callaway-Sant'Anna, Sun-Abraham, Borusyak), synthetic control/DiD, IV/2SLS,
-  panel GMM, RDD, triple-diff, panel quantile, spatial regression, etc.
-- **30 journal templates** (EN+ZH+JP+DE) covering *JF / JFE / RFS / JPE / Econometrica /
-  经济研究 / 金融研究 / 管理世界 / 会计研究 / ZWiSt / JNS* and more.
-- **Human-in-the-loop gates** at every pipeline stage to prevent LLM hallucinations.
-
-See [Related Projects](#related-projects) below for tools that work alongside FinAI.
-
----
-
-## Maintainer
-
-This project is maintained by **[@csmar432](https://github.com/csmar432)**.
-
-- 🐛 **Bug reports & feature requests**: [GitHub Issues](https://github.com/csmar432/finai-research/issues)
-- 💬 **Questions & ideas**: [GitHub Discussions](https://github.com/csmar432/finai-research/discussions)
-- 🔒 **Security disclosures**: [GitHub Security Advisories](https://github.com/csmar432/finai-research/security/advisories/new)
-- 💖 **Sponsor / support**: [GitHub Sponsors](https://github.com/sponsors/csmar432) · [爱发电](https://afdian.net/a/finresearch)
-
-> Contributions of all sizes are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
-
-## Cite This Work
-
-If this project helps your research, **give it a ⭐** — it tells other economists the project is worth their time.
-
-If you use FinAI Research Workflow in published research, please cite it as:
+如果 FinAI 帮助了你的研究，欢迎点亮 ⭐ Star！在学术论文中引用本项目：
 
 ```bibtex
 @software{finai2026,
-  title  = {FinAI Research Workflow: An End-to-End AI Agent Pipeline for Economic and Financial Research},
+  title  = {FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research},
   author = {csmar432},
   year   = {2026},
-  month  = jun,
-  url    = {https://github.com/csmar432/finai-research},
-  note   = {GitHub repository. For a permanent DOI, publish on Zenodo and update this field.}
+  doi    = {10.5281/zenodo.21262689},
+  url    = {https://github.com/csmar432/finai-research}
 }
 ```
 
-## Related Projects
+- **维护者**：[@csmar432](https://github.com/csmar432) · [Issues](https://github.com/csmar432/finai-research/issues) · [Discussions](https://github.com/csmar432/finai-research/discussions) · [安全披露](SECURITY.md) · [贡献指南](CONTRIBUTING.md)
+- **赞助支持**：[GitHub Sponsors](https://github.com/sponsors/csmar432) · [爱发电](https://afdian.net/a/finresearch)
+- **致谢**：5 轮交互式澄清设计参考 [Night Owl Research Agent](https://github.com/GRIND-Lab-Core/night_owl_research_agent)，多智能体架构受 [PaperOrchestra](https://github.com/google-research/paper-orchestra) 启发。
 
-- [**dowhy**](https://github.com/py-why/dowhy) — causal inference library (8.2K ⭐)
-- [**StatsPAI**](https://github.com/brycewang-stanford/StatsPAI) — agent-native causal inference toolkit (274 ⭐)
-- [**moderndid**](https://github.com/jordandeklerk/moderndid) — GPU-accelerated modern DiD (25 ⭐)
-- [**diff-diff**](https://github.com/igerber/diff-diff) — sklearn-like DiD in Python (280 ⭐)
-- [**PaperOrchestra**](https://github.com/google-research/paper-orchestra) — Google's multi-agent paper writing (82 ⭐)
-- [**E2ER-project**](https://github.com/bhanneke/E2ER-project) — end-to-end empirical research pipeline (1 ⭐)
-- [**econ-paper-studio**](https://github.com/gaaiyun/econ-paper-studio) — agent-native CLI for empirical economics (2 ⭐)
+<details>
+<summary>📈 Star History</summary>
 
+[![Star History Chart](https://api.star-history.com/svg?repos=csmar432/finai-research&type=Timeline)](https://star-history.com/#csmar432/finai-research&Timeline)
 
-MIT License — see [LICENSE](LICENSE) for the full text.
+</details>
+
+---
+
+<p align="center">
+  <sub>MIT License · Built for rigorous empirical economists & financial researchers · 2026</sub>
+</p>
