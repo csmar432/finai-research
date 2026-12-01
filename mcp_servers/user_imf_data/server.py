@@ -119,18 +119,28 @@ def _imf_fetch(url: str) -> dict | None:
         return None
 
 
-async def handle_weo(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_weo", "user-imf-data")
-    if check is not None:
-        return check
+def _imf_http_error(args: dict, tool_name: str, message: str, url: str, note: str) -> list[TextContent]:
+    """Return structured HTTP error; consult mock permission only if mock fallback was explicitly requested."""
+    if args.get("use_mock_fallback"):
+        check = check_mock_permission(args, tool_name, "user-imf-data")
+        if check is not None:
+            return check
+    return [TextContent(type="text", text=json.dumps({
+        "_error": True, "_mock": False,
+        "message": message,
+        "api_url": url,
+        "note": note,
+    }, ensure_ascii=False))]
 
+
+async def handle_weo(args: dict) -> list[TextContent]:
     country = args.get("country_code", "USA")
     indicator = args.get("indicator", "gdp_growth")
     year_range = args.get("year_range", "2010-2025")
     try:
         start_year, end_year = year_range.split("-")
         start_year, end_year = int(start_year), int(end_year)
-    except Exception:
+    except Exception as e:
         _log.warning(f"handle_weo: failed to parse year_range '{year_range}': {e}")
         start_year, end_year = 2010, 2025
 
@@ -193,19 +203,16 @@ async def handle_weo(args: dict) -> list[TextContent]:
         except Exception as e:
             _log.warning(f"handle_weo: failed to parse IMF JSON for {country}/{indicator}: {e}")
 
-    return [TextContent(type="text", text=json.dumps({
-        "_error": True, "_mock": False,
-        "message": f"IMF WEO API failed for {country} ({indicator}). Check network.",
-        "api_url": url,
-        "note": "真实API调用失败，未返回模拟数据"
-    }, ensure_ascii=False))]
+    return _imf_http_error(
+        args,
+        "handle_weo",
+        f"IMF WEO API failed for {country} ({indicator}). Check network.",
+        url,
+        "真实API调用失败，未返回模拟数据",
+    )
 
 
 async def handle_bop(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_bop", "user-imf-data")
-    if check is not None:
-        return check
-
     country = args.get("country_code", "USA")
     indicator = args.get("indicator", "current_account")
     country_map = {
@@ -261,19 +268,16 @@ async def handle_bop(args: dict) -> list[TextContent]:
         except Exception as e:
             _log.warning(f"handle_bop: failed to parse BOP JSON for {country}/{indicator}: {e}")
 
-    return [TextContent(type="text", text=json.dumps({
-        "_error": True, "_mock": False,
-        "message": f"IMF BOP API failed for {country}.",
-        "api_url": url,
-        "note": "真实API调用失败"
-    }, ensure_ascii=False))]
+    return _imf_http_error(
+        args,
+        "handle_bop",
+        f"IMF BOP API failed for {country}.",
+        url,
+        "真实API调用失败",
+    )
 
 
 async def handle_ifs(args: dict) -> list[TextContent]:
-    check = check_mock_permission(args, "handle_ifs", "user-imf-data")
-    if check is not None:
-        return check
-
     country = args.get("country_code", "USA")
     indicator = args.get("indicator", "exchange_rate")
     country_map = {
@@ -330,12 +334,13 @@ async def handle_ifs(args: dict) -> list[TextContent]:
         except Exception as e:
             _log.warning(f"handle_ifs: failed to parse IFS JSON for {country}/{indicator}: {e}")
 
-    return [TextContent(type="text", text=json.dumps({
-        "_error": True, "_mock": False,
-        "message": f"IMF IFS API failed for {country} ({indicator}).",
-        "api_url": url,
-        "note": "真实API调用失败"
-    }, ensure_ascii=False))]
+    return _imf_http_error(
+        args,
+        "handle_ifs",
+        f"IMF IFS API failed for {country} ({indicator}).",
+        url,
+        "真实API调用失败",
+    )
 
 
 TOOL_HANDLERS = {

@@ -14,5 +14,6 @@
     "get_openalex_authors"
   ],
   "_data_source": "OpenAlex API (https://api.openalex.org)",
-  "_note": "无需 API Key，免费调用"
+  "_note": "无需 API Key，免费调用",
+  "data_mode": "live_api"
 }

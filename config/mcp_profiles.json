@@ -33,8 +33,8 @@
       "需要免费学术数据",
       "无机构账号"
     ],
-    "note": "⚠️ CNKI/Wanfang are excluded from this profile (legal risk — they scrape cnki.net/wanfangdata.com.cn which prohibit automated access). Use OpenAlex/ArXiv/Semantic Scholar/NBER instead (all free, legal).",
-    "expected_servers": 16,
+    "note": "⚠️ CNKI/Wanfang are excluded from this profile (legal risk — they scrape cnki.net/wanfangdata.com.cn which prohibit automated access). Use OpenAlex/ArXiv/Semantic Scholar instead (all free, legal).",
+    "expected_servers": 15,
     "startup_seconds": 4,
     "memory_mb": 100,
     "servers": [
@@ -42,7 +42,6 @@
       "openalex",
       "semantic-scholar",
       "context7",
-      "nber-wp",
       "fed-data",
       "wb-data",
       "imf-data",
@@ -66,7 +65,7 @@
       "有 Tushare/Wind/CSMAR 账号",
       "机构终端用户"
     ],
-    "expected_servers": 30,
+    "expected_servers": 29,
     "startup_seconds": 8,
     "memory_mb": 180,
     "servers": [
@@ -97,7 +96,6 @@
       "filesystem-mcp",
       "latex-mcp",
       "pandas-mcp",
-      "pdf-excel",
       "playwright-mcp",
       "e2b-mcp"
     ]

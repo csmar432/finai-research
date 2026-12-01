@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 import os
 from enum import Enum
-from typing import Set
+from typing import Optional, Set
 
 logger = logging.getLogger(__name__)
 
@@ -30,17 +30,29 @@ class MockDataPolicy(Enum):
     DENY = "deny"
 
 
+def _normalize_server_id(server: str) -> str:
+    """Normalize MCP server identifiers to 'user-xxx-yyy' canonical form."""
+    clean = server.strip().replace("_", "-")
+    if not clean:
+        return clean
+    if not clean.startswith("user-"):
+        return f"user-{clean}"
+    return clean
+
+
 class MockDataRegistry:
-    """模拟数据注册表 — 集中管理 mock 数据源。
+    """模拟数据注册表 — 集中管理 mock / 混合 mock 数据源。
 
     与 docs/MOCK_DATA_POLICY.md 对齐：
     - 默认 policy 为 DENY（生产研究安全）
-    - 已知有 mock 风险的 5 个 MCP 列入 registry
+    - PURE_MOCK_MCPS (5): 仅含静态快照或演示样本数据，无实时 API 调用
+    - HYBRID_MOCK_MCPS (11): 含真实 API/akshare 路径，但未配 Key 或子工具回退时存在受控 mock 分支
+    - KNOWN_MOCK_MCPS (16): PURE_MOCK_MCPS | HYBRID_MOCK_MCPS 全集
     - 调用 is_allowed() 检查请求是否合规
     - 支持 authorize(var, reason) 显式授权合成变量
     """
 
-    KNOWN_MOCK_MCPS: Set[str] = {
+    PURE_MOCK_MCPS: Set[str] = {
         "user-nber-wp",
         "user-bea-data",
         "user-csmar",
@@ -48,9 +60,27 @@ class MockDataRegistry:
         "user-macro-datas",
     }
 
+    HYBRID_MOCK_MCPS: Set[str] = {
+        "user-chinese-customs",
+        "user-cnrd",
+        "user-sipo",
+        "user-third-party-esg",
+        "user-eastmoney-bond",
+        "user-eastmoney-fund",
+        "user-eastmoney-option",
+        "user-eodhd",
+        "user-macro-ceic",
+        "user-wind",
+        "user-yfinance",
+    }
+
+    KNOWN_MOCK_MCPS: Set[str] = PURE_MOCK_MCPS | HYBRID_MOCK_MCPS
+
     def __init__(self) -> None:
-        # 默认策略：从 MCP_MOCK_MODE 环境变量读取，默认 deny
+        # 默认策略：从 MCP_MOCK_MODE 环境变量读取，默认 deny（兼容 disabled 别名）
         mode = os.environ.get("MCP_MOCK_MODE", "deny").lower()
+        if mode == "disabled":
+            mode = "deny"
         try:
             self._policy = MockDataPolicy(mode)
         except ValueError:
@@ -81,8 +111,19 @@ class MockDataRegistry:
     # ── Mock source checks ─────────────────────────────────────────────────
 
     def is_mock_source(self, server: str) -> bool:
-        """判断给定 MCP server 是否已知有 mock 数据风险。"""
-        return server in self.KNOWN_MOCK_MCPS
+        """判断给定 MCP server 是否已知有 mock 数据风险（含纯 mock 与混合 mock 回退）。"""
+        norm = _normalize_server_id(server)
+        return server in self.KNOWN_MOCK_MCPS or norm in self.KNOWN_MOCK_MCPS
+
+    def is_pure_mock_source(self, server: str) -> bool:
+        """判断给定 MCP server 是否为纯静态/演示 mock 数据源（无实时 API）。"""
+        norm = _normalize_server_id(server)
+        return server in self.PURE_MOCK_MCPS or norm in self.PURE_MOCK_MCPS
+
+    def is_hybrid_mock_source(self, server: str) -> bool:
+        """判断给定 MCP server 是否为带受控 mock 回退/子工具的混合数据源。"""
+        norm = _normalize_server_id(server)
+        return server in self.HYBRID_MOCK_MCPS or norm in self.HYBRID_MOCK_MCPS
 
     def is_allowed(self, server: str, confirm_keyword: str = "") -> bool:
         """判断对给定 MCP 的 mock 数据调用是否被允许。

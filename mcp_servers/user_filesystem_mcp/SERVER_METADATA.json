@@ -33,5 +33,6 @@
     ],
     "requires_api_key": false,
     "dependencies": []
-  }
+  },
+  "data_mode": "local_curated"
 }

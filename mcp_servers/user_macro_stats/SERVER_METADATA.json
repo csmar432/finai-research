@@ -26,5 +26,6 @@
     "贸易",
     "R&D强度",
     "NBS分省备用"
-  ]
+  ],
+  "data_mode": "live_api"
 }

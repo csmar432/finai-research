@@ -124,9 +124,14 @@ TOOLS: list[Tool] = [
 ]
 
 
+def _get_api_key() -> str:
+    return os.environ.get("CHINESE_CUSTOMS_API_KEY", "") or API_KEY
+
+
 async def _make_request(url: str, params: dict) -> dict:
     """Make authenticated request to customs API."""
-    if not API_KEY:
+    api_key = _get_api_key()
+    if not api_key:
         return {
             "status": "warning",
             "message": "CHINESE_CUSTOMS_API_KEY not configured. Register at https://stats.customs.gov.cn",
@@ -137,7 +142,7 @@ async def _make_request(url: str, params: dict) -> dict:
     if not HAS_HTTPX:
         return {"status": "error", "message": "httpx not installed", "data": []}
 
-    headers = {"Authorization": f"Bearer {API_KEY}"}
+    headers = {"Authorization": f"Bearer {api_key}"}
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -149,18 +154,15 @@ async def _make_request(url: str, params: dict) -> dict:
         return {"status": "error", "message": str(e), "data": []}
 
 
-async def handle_import(params: dict) -> dict:
+async def handle_import(params: dict) -> dict | list[TextContent]:
     """Get import data or return stub."""
-    check = check_mock_permission(params, "get_customs_import", "user_chinese_customs")
-    if check is not None:
-        return check
-
     hs_code = params.get("hs_code", "")
     country = params.get("country", "")
-    params.get("month_from", "")
-    params.get("month_to", "")
 
-    if not API_KEY:
+    if not _get_api_key():
+        check = check_mock_permission(params, "get_customs_import", "user-chinese-customs")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -181,16 +183,15 @@ async def handle_import(params: dict) -> dict:
     return await _make_request(f"{BASE_URL}/import", params)
 
 
-async def handle_export(params: dict) -> dict:
+async def handle_export(params: dict) -> dict | list[TextContent]:
     """Get export data or return stub."""
-    check = check_mock_permission(params, "get_customs_export", "user_chinese_customs")
-    if check is not None:
-        return check
-
     hs_code = params.get("hs_code", "")
     country = params.get("country", "")
 
-    if not API_KEY:
+    if not _get_api_key():
+        check = check_mock_permission(params, "get_customs_export", "user-chinese-customs")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -211,17 +212,16 @@ async def handle_export(params: dict) -> dict:
     return await _make_request(f"{BASE_URL}/export", params)
 
 
-async def handle_balance(params: dict) -> dict:
+async def handle_balance(params: dict) -> dict | list[TextContent]:
     """Get trade balance or return stub."""
-    check = check_mock_permission(params, "get_customs_trade_balance", "user_chinese_customs")
-    if check is not None:
-        return check
-
     hs_code = params.get("hs_code", "")
     country = params.get("country", "")
     year = params.get("year", 2024)
 
-    if not API_KEY:
+    if not _get_api_key():
+        check = check_mock_permission(params, "get_customs_trade_balance", "user-chinese-customs")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -239,16 +239,15 @@ async def handle_balance(params: dict) -> dict:
     return await _make_request(f"{BASE_URL}/balance", params)
 
 
-async def handle_country(params: dict) -> dict:
+async def handle_country(params: dict) -> dict | list[TextContent]:
     """Get bilateral trade data or return stub."""
-    check = check_mock_permission(params, "get_customs_by_country", "user_chinese_customs")
-    if check is not None:
-        return check
-
     country = params.get("country", "USA")
     top_hs_codes = params.get("top_hs_codes", 10)
 
-    if not API_KEY:
+    if not _get_api_key():
+        check = check_mock_permission(params, "get_customs_by_country", "user-chinese-customs")
+        if check is not None:
+            return check
         return {
             "status": "stub",
             "_stub": True,
@@ -292,7 +291,9 @@ def create_server():
         if not handler:
             return [TextContent(type="text", text=json.dumps({"error": f"Unknown tool: {name}"}))]
         try:
-            result = await handler(arguments)
+            result = await handler(arguments or {})
+            if isinstance(result, list):
+                return result
             return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False, indent=2))]
         except Exception as e:
             _log.error("[Customs] Tool %s failed: %s", name, e)
@@ -302,6 +303,9 @@ def create_server():
 
 
 async def main():
+    if not HAS_MCP:
+        raise RuntimeError("mcp package is required. Run: pip install mcp")
+    server = create_server()
     print("user-chinese-customs MCP Server starting... (stub mode without API key)", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(

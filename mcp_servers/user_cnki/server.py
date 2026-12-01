@@ -37,7 +37,11 @@ import urllib.parse
 from pathlib import Path
 
 import requests
-from bs4 import BeautifulSoup
+
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None  # type: ignore[assignment]
 
 warnings_filter_imported = False
 try:
@@ -558,6 +562,10 @@ def search_cnki_papers_sync(query: str, max_results: int = 20,
 
 async def handle_search_cnki_papers(args: dict) -> list[dict]:
     """Handle search_cnki_papers tool."""
+    if BeautifulSoup is None:
+        return [{"type": "text", "text": json.dumps({
+            "error": "beautifulsoup4 is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install beautifulsoup4)"
+        }, ensure_ascii=False)}]
     query = args.get("query", "")
     if not query:
         return [{"type": "text", "text": json.dumps(
@@ -577,6 +585,10 @@ async def handle_search_cnki_papers(args: dict) -> list[dict]:
 
 async def handle_get_cnki_paper_detail(args: dict) -> list[dict]:
     """Handle get_cnki_paper_detail tool."""
+    if BeautifulSoup is None:
+        return [{"type": "text", "text": json.dumps({
+            "error": "beautifulsoup4 is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install beautifulsoup4)"
+        }, ensure_ascii=False)}]
     cnki_id = args.get("cnki_id", "")
     title = args.get("title", "")
     fetch_citations = args.get("fetch_citations", False)
@@ -603,6 +615,10 @@ async def handle_get_cnki_paper_detail(args: dict) -> list[dict]:
 
 async def handle_get_cnki_citations(args: dict) -> list[dict]:
     """Handle get_cnki_citations tool."""
+    if BeautifulSoup is None:
+        return [{"type": "text", "text": json.dumps({
+            "error": "beautifulsoup4 is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install beautifulsoup4)"
+        }, ensure_ascii=False)}]
     cnki_id = args.get("cnki_id", "")
     paper_title = args.get("paper_title", "")
     max_results = args.get("max_results", 50)
@@ -651,6 +667,10 @@ def main():
         if not handler:
             return [TextContent(type="text", text=json.dumps(
                 {"error": f"Unknown tool: {name}"}))]
+        if BeautifulSoup is None:
+            return [TextContent(type="text", text=json.dumps({
+                "error": "beautifulsoup4 is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install beautifulsoup4)"
+            }, ensure_ascii=False))]
         try:
             results = await handler(arguments)
             return [TextContent(type=r.get("type", "text"), text=r.get("text", ""))

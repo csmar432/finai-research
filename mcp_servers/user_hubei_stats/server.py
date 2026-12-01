@@ -24,10 +24,10 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 try:
     import akshare as ak
-    import pandas as pd
 except ImportError:
-    print("ERROR: akshare required. pip install akshare", flush=True)
-    sys.exit(1)
+    ak = None  # type: ignore[assignment]
+
+import pandas as pd  # noqa: F401
 
 from mcp.server import Server, NotificationOptions
 from mcp.server.stdio import stdio_server
@@ -347,11 +347,22 @@ TOOL_HANDLERS = {
 async def list_tools() -> list[Tool]:
     return TOOLS
 
+_CURATED_ONLY_TOOLS = {
+    "get_hubei_tech_contract",
+    "get_hubei_rd_funding",
+    "get_hubei_hitech",
+}
+
+
 @server.call_tool()
 async def call_tool(name: str, arguments: dict) -> list[TextContent]:
     handler = TOOL_HANDLERS.get(name)
     if not handler:
         return [TextContent(type="text", text=_error_json(f"Unknown tool: {name}"))]
+    if ak is None and name not in _CURATED_ONLY_TOOLS:
+        return [TextContent(type="text", text=_error_json(
+            "akshare is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install akshare)"
+        ))]
     try:
         return await handler(arguments)
     except Exception as e:

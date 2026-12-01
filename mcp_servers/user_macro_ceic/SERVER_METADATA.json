@@ -18,5 +18,6 @@
     "消费者信心",
     "贸易数据",
     "GDP/CPI/PPI"
-  ]
+  ],
+  "data_mode": "keyed_api_or_mock"
 }

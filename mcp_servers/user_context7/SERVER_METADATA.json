@@ -12,5 +12,6 @@
     "get_context7_by_query"
   ],
   "_data_source": "Context7 API (https://context7.com)",
-  "_note": "无需 API Key，免费调用"
+  "_note": "无需 API Key，免费调用",
+  "data_mode": "live_api"
 }

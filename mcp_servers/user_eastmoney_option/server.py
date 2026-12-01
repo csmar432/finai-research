@@ -25,10 +25,12 @@ Usage:
 
 from __future__ import annotations
 import json
+import logging
 import sys
 import warnings
 from pathlib import Path
 warnings.filterwarnings("ignore")
+_log = logging.getLogger("user-eastmoney-option")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mcp_servers.mcp_mock_helper import MOCK_WARNING, check_mock_permission
@@ -61,9 +63,9 @@ _ak = None
 try:
     import akshare as ak
     _ak = ak
-    print("user-eastmoney-option: akshare available", file=sys.stderr, flush=True)
+    _log.debug("user-eastmoney-option: akshare available")
 except ImportError:
-    print("user-eastmoney-option: akshare not available, using fallback", file=sys.stderr, flush=True)
+    _log.debug("user-eastmoney-option: akshare not available, using fallback")
 
 _SESSION = requests.Session()
 _SESSION.headers.update({"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
@@ -172,8 +174,8 @@ def _get_spot(underlying: str) -> float | None:
                 return None
             if df is not None and len(df) > 0:
                 return float(df.iloc[-1]["close"])
-    except Exception:
-        pass
+    except Exception as exc:
+        _log.debug("_get_spot failed for %s: %s", underlying, exc)
     return None
 
 

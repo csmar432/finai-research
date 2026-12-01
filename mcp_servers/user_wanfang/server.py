@@ -38,7 +38,11 @@ import urllib.parse
 from pathlib import Path
 
 import requests
-from bs4 import BeautifulSoup
+
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None  # type: ignore[assignment]
 
 try:
     import warnings
@@ -533,6 +537,10 @@ def search_wanfang_papers_sync(query: str, max_results: int = 20,
 
 async def handle_search_wanfang_papers(args: dict) -> list[dict]:
     """Handle search_wanfang_papers tool."""
+    if BeautifulSoup is None:
+        return [{"type": "text", "text": json.dumps({
+            "error": "beautifulsoup4 is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install beautifulsoup4)"
+        }, ensure_ascii=False)}]
     query = args.get("query", "")
     if not query:
         return [{"type": "text", "text": json.dumps(
@@ -552,6 +560,10 @@ async def handle_search_wanfang_papers(args: dict) -> list[dict]:
 
 async def handle_get_wanfang_paper_detail(args: dict) -> list[dict]:
     """Handle get_wanfang_paper_detail tool."""
+    if BeautifulSoup is None:
+        return [{"type": "text", "text": json.dumps({
+            "error": "beautifulsoup4 is not installed. Run: pip install 'finai-research-workflow[extras]' (or pip install beautifulsoup4)"
+        }, ensure_ascii=False)}]
     wanfang_id = args.get("wanfang_id", "")
     title = args.get("title", "")
     args.get("fetch_citations", False)

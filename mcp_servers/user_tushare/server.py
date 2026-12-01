@@ -280,8 +280,8 @@ def _akshare_fallback(data_type: str, **kwargs) -> dict | None:
                         "source": "akshare (automatic fallback)",
                         "note": "HSGT northbound flow from akshare.",
                     }
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.getLogger("user-tushare").debug("hsgt akshare fallback failed: %s", exc)
             return {
                 "result": {"data": [], "count": 0, "columns": []},
                 "success": True,
@@ -341,8 +341,8 @@ def _akshare_fallback(data_type: str, **kwargs) -> dict | None:
                         "source": "akshare (automatic fallback)",
                         "note": "Trade calendar from akshare.",
                     }
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.getLogger("user-tushare").debug("trade_calendar akshare fallback failed: %s", exc)
             return {
                 "result": {"data": [], "count": 0, "columns": []},
                 "success": True,
@@ -372,8 +372,8 @@ def _akshare_fallback(data_type: str, **kwargs) -> dict | None:
                         "note": "Institutional holdings ratio from akshare. "
                                 "Detailed type breakdown (QFII/fund/trust/broker) requires Tushare Pro.",
                     }
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.getLogger("user-tushare").debug("institutional_holdings akshare fallback failed: %s", exc)
             return {
                 "result": {"data": [], "count": 0, "columns": []},
                 "success": True,
@@ -397,8 +397,8 @@ def _akshare_fallback(data_type: str, **kwargs) -> dict | None:
                         "note": "Top-10 shareholders from akshare (东方财富). "
                                 "Tushare Pro offers more detailed holder type classification.",
                     }
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.getLogger("user-tushare").debug("top_holders akshare fallback failed: %s", exc)
             return {
                 "result": {"data": [], "count": 0, "columns": []},
                 "success": True,

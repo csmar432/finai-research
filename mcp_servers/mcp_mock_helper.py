@@ -245,7 +245,7 @@ async def make_mock_handler(
         )
         TOOL_HANDLERS["get_xxx"] = handler
     """
-    from mcp.types import TextContent as TC
+    from mcp.types import TextContent
 
     async def handler(args: dict) -> list[TextContent]:
         check = check_mock_permission(args, tool_name, server_name)
@@ -254,9 +254,9 @@ async def make_mock_handler(
 
         try:
             data = data_provider(args)
-            return [TC(type="text", text=mock_response(data, tool_name, note))]
+            return [TextContent(type="text", text=mock_response(data, tool_name, note))]
         except Exception as e:
-            return [TC(type="text", text=mock_error(str(e), tool_name))]
+            return [TextContent(type="text", text=mock_error(str(e), tool_name))]
 
     return handler
 

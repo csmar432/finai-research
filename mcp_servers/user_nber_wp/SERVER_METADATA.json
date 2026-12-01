@@ -1,7 +1,7 @@
 {
   "name": "NBER Working Papers",
   "version": "1.0.0",
-  "is_mock": false,
+  "is_mock": true,
   "requires_api_key": false,
   "server_name": "nber-wp",
   "serverIdentifier": "user-nber-wp",
@@ -15,5 +15,6 @@
     "论文详情",
     "作者信息",
     "摘要获取"
-  ]
+  ],
+  "data_mode": "static_demo_mock"
 }

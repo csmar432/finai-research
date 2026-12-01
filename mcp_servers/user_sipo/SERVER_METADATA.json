@@ -11,5 +11,6 @@
     "get_patent_detail",
     "get_patent_bibliographic",
     "get_patent_litigation"
-  ]
+  ],
+  "data_mode": "keyed_api_or_mock"
 }

@@ -11,5 +11,6 @@
     "get_province_rankings",
     "get_province_timeseries"
   ],
-  "_legacy_capabilities": []
+  "_legacy_capabilities": [],
+  "data_mode": "local_curated"
 }

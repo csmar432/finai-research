@@ -42,5 +42,6 @@
       "pandas",
       "pandasql"
     ]
-  }
+  },
+  "data_mode": "local_curated"
 }

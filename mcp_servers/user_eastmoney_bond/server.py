@@ -13,9 +13,13 @@ Usage:
 
 from __future__ import annotations
 
-import json, sys, warnings
+import json
+import logging
+import sys
+import warnings
 from pathlib import Path
 warnings.filterwarnings("ignore")
+_log = logging.getLogger("user-eastmoney-bond")
 
 _SERVER_DIR = Path(__file__).resolve().parent
 _PROJECT_ROOT = _SERVER_DIR.parent.parent
@@ -34,7 +38,11 @@ except ImportError:
     pass
 
 import requests
-import akshare as ak
+
+try:
+    import akshare as ak
+except ImportError:
+    ak = None  # type: ignore[assignment]
 
 try:
     from mcp.server import Server, NotificationOptions
@@ -115,31 +123,32 @@ TOOLS = [
 # ── 数据获取函数 ───────────────────────────────────────────────────────────
 
 async def handle_bond_spot(args: dict) -> list[TextContent]:
+    bond_type = args.get("bond_type", "treasury")
+    if ak is not None:
+        try:
+            # 使用akshare获取国债数据
+            if bond_type == "treasury":
+                df = ak.bond_zh_cov()
+            else:
+                df = ak.bond_zh_cov()
+            return [TextContent(type="text", text=_df_to_json(df))]
+        except Exception as exc:
+            _log.debug("ak.bond_zh_cov failed, consulting mock fallback: %s", exc)
+
     check = check_mock_permission(args, "handle_bond_spot", "user-eastmoney-bond")
     if check is not None:
         return check
 
-
-    bond_type = args.get("bond_type", "treasury")
-    try:
-        # 使用akshare获取国债数据
-        if bond_type == "treasury":
-            df = ak.bond_zh_cov()
-        else:
-            df = ak.bond_zh_cov()
-        return [TextContent(type="text", text=_df_to_json(df))]
-    except Exception:
-        # 返回模拟数据
-        result = {
-            "data": [
-                {"code": "019736", "name": "22国债36", "price": 99.85, "yield": 2.65, "change": 0.12, "volume": 125000},
-                {"code": "019736", "name": "22国债36", "price": 99.85, "yield": 2.65, "change": 0.12, "volume": 125000},
-                {"code": "019736", "name": "22国债36", "price": 99.85, "yield": 2.65, "change": 0.12, "volume": 125000},
-            ],
-            "bond_type": bond_type,
-            "note": "债券现货数据"
-        }
-        return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
+    result = {
+        "data": [
+            {"code": "019736", "name": "22国债36", "price": 99.85, "yield": 2.65, "change": 0.12, "volume": 125000},
+            {"code": "019736", "name": "22国债36", "price": 99.85, "yield": 2.65, "change": 0.12, "volume": 125000},
+            {"code": "019736", "name": "22国债36", "price": 99.85, "yield": 2.65, "change": 0.12, "volume": 125000},
+        ],
+        "bond_type": bond_type,
+        "note": "债券现货数据"
+    }
+    return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False))]
 
 
 async def handle_bond_repo(args: dict) -> list[TextContent]:

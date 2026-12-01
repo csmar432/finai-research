@@ -286,8 +286,8 @@ def _openalex_citations(openalex_id: str | None, doi: str | None, max_results: i
             )
             resp.raise_for_status()
             search_id = resp.json().get("id", "")
-        except Exception:
-            pass
+        except Exception as exc:
+            _log.debug("OpenAlex DOI lookup failed for %s: %s", doi, exc)
 
     if not search_id:
         return {"error": "Could not resolve OpenAlex ID from DOI"}
