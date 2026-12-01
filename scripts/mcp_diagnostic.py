@@ -280,8 +280,8 @@ def run_mcp_diagnostic(target: str | None = None) -> list[dict]:
             })
             continue
 
-        # 对于需要 API Key 的 MCP，检查是否配置了相应的 key
-        api_key_map = {
+        # 对于需要环境变量凭证的 MCP，检查是否已配置
+        env_var_map = {
             "tushare": "TUSHARE_TOKEN",
             "eodhd": "EODHD_API_KEY",
             "financial": "FRED_API_KEY",
@@ -311,12 +311,12 @@ def run_mcp_diagnostic(target: str | None = None) -> list[dict]:
             "e2b-mcp": None,
         }
 
-        api_key_var = api_key_map.get(mcp_id)
+        env_var_name = env_var_map.get(mcp_id)
         api_configured = True
-        if api_key_var:
+        if env_var_name:
             env = _read_env(_project_root() / ".env.local")
             env.update(_read_env(_project_root() / ".env"))
-            api_configured = bool(env.get(api_key_var, "").strip())
+            api_configured = bool(env.get(env_var_name, "").strip())
 
         if not api_configured:
             results.append({
@@ -325,8 +325,8 @@ def run_mcp_diagnostic(target: str | None = None) -> list[dict]:
                 "status": "needs_api_key",
                 "reachable": None,
                 "latency_ms": None,
-                "error": f"需要 API Key: {api_key_var}",
-                "hint": f"请在 .env.local 中设置 {api_key_var}",
+                "error": f"需要 API Key: {env_var_name}",
+                "hint": f"请在 .env.local 中设置 {env_var_name}",
             })
             continue
 

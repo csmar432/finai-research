@@ -39,6 +39,6 @@ for srv in sorted(base.iterdir()):
     d = json.loads(f.read_text())
     n = d.get("name", "")
     m = str(d.get("is_mock", ""))
-    k = str(d.get("requires_api_key", ""))
-    v = d.get("api_key_env_var", "")
-    print(f"{srv.name:<30} {n:<25} {m:<10} {k:<15} {v}")
+    req_flag = "True" if d.get("requires_api_key") else "False"
+    env_flag = "set" if d.get("api_key_env_var") else ""
+    print(f"{srv.name:<30} {n:<25} {m:<10} {req_flag:<15} {env_flag}")

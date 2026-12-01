@@ -395,8 +395,9 @@ class MCPToolRegistry:
         print(sep)
 
         report = self.get_marketplace_report()
+        keyed_tools = sum(1 for t in self.tools.values() if t.requires_api_key)
         print(f"\n  Total: {report['total_tools']} tools across {report['total_servers']} servers")
-        print(f"  Mock tools: {report['mock_tools']}  |  Requires API key: {report['requires_api_key']}")
+        print(f"  Mock tools: {report['mock_tools']}  |  Requires API key: {keyed_tools}")
 
         print("\n  [ By Category ]")
         for cat, count in report["by_category"].items():

@@ -996,24 +996,21 @@ def doctor_cmd(argv: list[str] | None = None) -> int:
     from scripts.core.paths import find_env_file as _fef
 
     for key in keys:
-        sources = []
-        env_val = os.environ.get(key, "")
-        if env_val:
-            sources.append(("os.environ", _mask(env_val)))
+        sources: list[str] = []
+        if os.environ.get(key, ""):
+            sources.append("os.environ")
         for env_name in (".env.local", ".env"):
             env_path_obj = _fef(env_name)
-            if env_path_obj:
-                dot_val = _read_dotenv_value(env_path_obj, key)
-                if dot_val:
-                    sources.append((env_name, _mask(dot_val)))
+            if env_path_obj and _read_dotenv_value(env_path_obj, key):
+                sources.append(env_name)
         llm_cfg = root / "config" / "llm_config.json"
-        cfg_val = _read_llm_config_value(llm_cfg, key) if llm_cfg.is_file() else ""
-        if cfg_val and not cfg_val.startswith("$"):
-            sources.append(("config/llm_config.json", _mask(cfg_val)))
+        if llm_cfg.is_file():
+            cfg_val = _read_llm_config_value(llm_cfg, key)
+            if cfg_val and not cfg_val.startswith("$"):
+                sources.append("config/llm_config.json")
 
         if sources:
-            line = "  ✅ " + key + "："
-            line += " | ".join(f"{src}={val}" for src, val in sources)
+            line = "  ✅ " + key + "：" + " | ".join(f"{src}=已配置" for src in sources)
             print(line)
         else:
             print(f"  ⚪ {key}: 未设置")

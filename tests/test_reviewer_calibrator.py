@@ -420,7 +420,8 @@ class TestBiasHistoryDB:
     def test_export_csv(self):
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_path = f.name
-        csv_path = tempfile.mktemp(suffix=".csv")
+        with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as f:
+            csv_path = f.name
         try:
             db = BiasHistoryDB(db_path)
             bias = BiasInstance(BiasType.ORDER_EFFECT, 0.5, "test", ["all"], {}, "fix")
@@ -439,7 +440,8 @@ class TestBiasHistoryDB:
     def test_export_json(self):
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_path = f.name
-        json_path = tempfile.mktemp(suffix=".json")
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
+            json_path = f.name
         try:
             db = BiasHistoryDB(db_path)
             bias = BiasInstance(BiasType.FATIGUE, 0.4, "test", ["all"], {}, "fix")

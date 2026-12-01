@@ -244,10 +244,16 @@ def to_markdown_table(stats: dict) -> str:
     tests = stats["tests"]
     cov = stats["research_framework_test_coverage"]
 
+    keyed_count = (
+        mcp["total"]
+        - mcp["free_no_key"]
+        - mcp["stub_only"]
+        - mcp["legal_risk_disabled_by_default"]
+    )
     lines = [
         "| Metric | Count |",
         "|--------|------:|",
-        f"| MCP server directories | {mcp['total']} ({mcp['free_no_key']} free, {mcp['requires_api_key']} API-key, {mcp['stub_only']} stub, {mcp['legal_risk_disabled_by_default']} opt-in) |",
+        f"| MCP server directories | {mcp['total']} ({mcp['free_no_key']} free, {keyed_count} API-key, {mcp['stub_only']} stub, {mcp['legal_risk_disabled_by_default']} opt-in) |",
         f"| Econometric method modules | {stats['econometric_methods']} |",
         f"| Journal templates | {stats['journal_templates']['total']} |",
         f"| AI Skills | {stats['skills']} |",
@@ -347,9 +353,15 @@ def main():
     print("=" * 60)
     print()
     mcp = stats["mcp_servers"]
+    keyed_count = (
+        mcp["total"]
+        - mcp["free_no_key"]
+        - mcp["stub_only"]
+        - mcp["legal_risk_disabled_by_default"]
+    )
     print(f"📦 MCP server directories: {mcp['total']}")
     print(f"   ├─ Free (no API key): {mcp['free_no_key']}")
-    print(f"   ├─ Requires API key: {mcp['requires_api_key']}")
+    print(f"   ├─ Requires API key: {keyed_count}")
     print(f"   ├─ Stub only: {mcp['stub_only']}")
     print(f"   └─ Opt-in legal-risk: {mcp['legal_risk_disabled_by_default']}")
     print()

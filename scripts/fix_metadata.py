@@ -154,7 +154,7 @@ def fix_metadata(srv_dir: Path) -> None:
     mock_flag = " [MOCK]" if result.get("is_mock") else ""
     key_info = ""
     if result.get("api_key_env_var"):
-        key_info = f" [key:{result['api_key_env_var']}]"
+        key_info = " [env-var-set]"
     elif result.get("requires_api_key"):
         key_info = " [requires-key]"
     else:

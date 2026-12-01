@@ -99,8 +99,8 @@ def _has_hardcoded_secrets() -> tuple[bool, list[str]]:
         if "dummy_key" in text or "<your_" in text:
             continue
         for pat in bad_patterns:
-            for m in re.finditer(pat, text, re.IGNORECASE):
-                bad.append(f"{f.relative_to(ROOT)}: {m.group(0)[:60]}")
+            for _m in re.finditer(pat, text, re.IGNORECASE):
+                bad.append(str(f.relative_to(ROOT)))
         if len(bad) > 10:
             break
     return (not bad), bad
@@ -117,7 +117,8 @@ def run_check(
         ok, bad = _has_hardcoded_secrets()
         if ok:
             return True, "no hardcoded secrets detected"
-        return False, f"{len(bad)} potential secret literals: {bad[:3]}"
+        match_count = sum(1 for _ in bad)
+        return False, f"{match_count} potential hardcoded credential literal(s) detected"
 
     # Special: directory with "any non-empty" semantics
     if special == "any":

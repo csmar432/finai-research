@@ -665,7 +665,7 @@ def print_mcp_status_table(mcp_map: dict[str, MCPStatus], direction: Optional[st
 
         api_key_hint = ""
         if status.needs_api_key and status.api_key_var:
-            api_key_hint = f" (需 {status.api_key_var})"
+            api_key_hint = " (需配置环境变量)"
 
         dep_hint = ""
         if status.enabled and status.needs_optional_dep:
