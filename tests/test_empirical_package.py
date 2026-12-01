@@ -522,3 +522,31 @@ def test_audit_manuscript_catches_doi_in_bibliography_and_cli_missing_file(tmp_p
     pkg_file.write_text("{}", encoding="utf-8")
     rc = _cli(["audit", str(pkg_file), "--manuscript", str(tmp_path / "missing.md")])
     assert rc == 2
+
+
+def test_write_gate_flags_uncorrected_llm_annotated_variable_and_passes_with_dsl_audit():
+    pkg = _ok_core()
+    pkg["variables"] = [{"name": "green_tone", "source_type": "llm_annotated"}]
+    codes = {f.code for f in write_gate(pkg) if f.severity == "error"}
+    assert "measurement_error_uncorrected" in codes
+
+    pkg["dsl_ppi_audit"] = {
+        "method": "DSL",
+        "n_audit": 200,
+        "debiased": {"coef": 0.042, "se": 0.011},
+    }
+    codes_after = {f.code for f in write_gate(pkg) if f.severity == "error"}
+    assert "measurement_error_uncorrected" not in codes_after
+
+
+def test_write_gate_flags_policy_grounding_miscoded_year_and_confounder_overlap():
+    pkg = _ok_core()
+    pkg["policy_grounding"] = {
+        "policy_id": "cn_ets_pilot",
+        "declared_years": [2010],  # canonical is 2013/2014
+        "unresolved_confounders": ["cn_green_credit_2012"],
+    }
+    codes = {f.code for f in write_gate(pkg) if f.severity == "error"}
+    assert "policy_adoption_year_miscoded" in codes
+    assert "policy_confounder_overlap" in codes
+
