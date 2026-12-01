@@ -464,7 +464,34 @@ class LiteratureReviewAgent(BaseAgent):
                 levenshtein_score=0.0,
             )
 
-        result = self._citation_verifier.verify(candidate)
+        from collections.abc import Mapping
+
+        try:
+            from scripts.core.citation_verifier import CitationVerifier
+            is_builtin_verifier = isinstance(self._citation_verifier, CitationVerifier)
+        except Exception:
+            is_builtin_verifier = False
+
+        if is_builtin_verifier:
+            query_str = (
+                str(candidate.get("doi") or "").strip()
+                or str(candidate.get("title") or "").strip()
+            )
+            result = self._citation_verifier.verify(query_str)
+        else:
+            result = self._citation_verifier.verify(candidate)
+
+        if isinstance(result, Mapping):
+            verified = bool(result.get("verified", False))
+            source = str(result.get("source", "unverified") or "unverified")
+            score = float(result.get("levenshtein_score", result.get("score", 0.0)) or 0.0)
+            abstract = result.get("abstract")
+        else:
+            verified = bool(getattr(result, "verified", False))
+            source = str(getattr(result, "source", "unverified") or "unverified")
+            raw_score = getattr(result, "levenshtein_score", getattr(result, "score", 0.0))
+            score = float(raw_score or 0.0)
+            abstract = getattr(result, "abstract", None)
 
         return CitationRecord(
             doi=candidate.get("doi"),
@@ -472,10 +499,10 @@ class LiteratureReviewAgent(BaseAgent):
             authors=candidate.get("authors", []),
             year=candidate.get("year", 2024),
             venue=candidate.get("venue", "未知"),
-            verified=result.get("verified", False),
-            verification_source=result.get("source", "unverified"),
-            levenshtein_score=result.get("levenshtein_score", 0.0),
-            abstract=result.get("abstract"),
+            verified=verified,
+            verification_source=source,
+            levenshtein_score=score,
+            abstract=abstract,
         )
 
     def _build_citation_graph(self, citations: list[CitationRecord]) -> dict[str, Any]:
@@ -619,6 +646,7 @@ Tone: Confident but honest. Don't overclaim.
         citations = context.get("citations", [])
         empirical_data = context.get("empirical_data", {})
         target_chapter = context.get("target_chapter")  # None = write all
+        numeric_ledger = self._resolve_numeric_ledger(context)
 
         chapters = outline.get("chapters", [])
         if target_chapter:
@@ -635,8 +663,10 @@ Tone: Confident but honest. Don't overclaim.
             # Build citation context
             citation_context = self._build_citation_context(citations)
 
-            # Build empirical context
-            empirical_context = self._build_empirical_context(empirical_data, chapter)
+            # Build empirical context (with NumericLedger macros when available)
+            empirical_context = self._build_empirical_context(
+                empirical_data, chapter, numeric_ledger=numeric_ledger
+            )
 
             prompt = f"""你是一位顶尖的学术论文写作者。请根据以下大纲撰写论文章节。
 
@@ -658,7 +688,7 @@ Tone: Confident but honest. Don't overclaim.
 ## 要求
 1. 严格按照上述结构撰写
 2. 引用必须来自已验证的参考文献列表，不得虚构引用
-3. 数据和结果必须来自实证数据，不得虚构数字
+3. 数据和结果必须来自实证数据，不得虚构数字；若提供了数值宏，优先使用 \\empval{{key}} 或 {{{{emp:key}}}} 引用
 4. 字数：Abstract 200-300词，其他章节 800-2000词
 5. 图表引用使用格式：Figure X.X, Table X.X
 6. 公式编号使用：Equation (X.X)
@@ -675,11 +705,16 @@ Tone: Confident but honest. Don't overclaim.
                 "model": response.model_used,
             })
 
-        return {
+        result: dict[str, Any] = {
             "chapters": written_chapters,
             "total_word_count": sum(c["word_count"] for c in written_chapters),
             "chapter_count": len(written_chapters),
         }
+        if numeric_ledger is not None and len(numeric_ledger) > 0:
+            result["numeric_ledger"] = numeric_ledger
+            if "strict_numeric_audit" in context:
+                result["strict_numeric_audit"] = bool(context["strict_numeric_audit"])
+        return result
 
     def reflect(self, act_result: dict[str, Any]) -> dict[str, Any]:
         chapters = act_result.get("chapters", [])
@@ -706,12 +741,64 @@ Tone: Confident but honest. Don't overclaim.
                 "flags": ["low_word_count"],
             }
 
-        return {
+        # Numeric provenance audit when a NumericLedger is attached
+        numeric_audit_dict: dict[str, Any] | None = None
+        ledger = self._resolve_numeric_ledger(act_result)
+        if ledger is not None and len(ledger) > 0:
+            from scripts.core.numeric_provenance import bind_and_audit_manuscript
+
+            full_text = "\n\n".join(
+                f"## {c.get('title', 'Section')}\n{c.get('content', '')}"
+                for c in chapters
+            )
+            audit_report = bind_and_audit_manuscript(
+                full_text,
+                ledger,
+                strict=bool(act_result.get("strict_numeric_audit", False)),
+            )
+            numeric_audit_dict = audit_report.to_dict()
+            if not audit_report.passed:
+                err_flags = sorted(
+                    {f.code for f in audit_report.findings if f.severity == "error"}
+                )
+                details = "; ".join(
+                    f.message for f in audit_report.findings if f.severity == "error"
+                )[:400]
+                return {
+                    "halt": HaltDecision.REVISE,
+                    "feedback": f"数值溯源审计未通过：{details}",
+                    "score": 0.5,
+                    "flags": err_flags,
+                    "numeric_audit": numeric_audit_dict,
+                }
+
+        approved: dict[str, Any] = {
             "halt": HaltDecision.APPROVED,
             "feedback": f"共完成 {len(chapters)} 个章节，总字数 {total_words}，进入内容精修阶段。",
             "score": 0.82,
             "flags": [],
         }
+        if numeric_audit_dict is not None:
+            approved["numeric_audit"] = numeric_audit_dict
+        return approved
+
+    def _resolve_numeric_ledger(self, container: dict[str, Any]):
+        """Extract or build a NumericLedger from context or act_result if available."""
+        from collections.abc import Mapping
+        from scripts.core.numeric_provenance import NumericLedger
+
+        raw_ledger = container.get("numeric_ledger")
+        if isinstance(raw_ledger, NumericLedger):
+            return raw_ledger
+        if isinstance(raw_ledger, Mapping):
+            if "entries" in raw_ledger and "schema_version" in raw_ledger:
+                return NumericLedger.from_dict(raw_ledger)
+            return NumericLedger.from_empirical_package(raw_ledger)
+
+        emp_pkg = container.get("empirical_package")
+        if isinstance(emp_pkg, Mapping) and emp_pkg:
+            return NumericLedger.from_empirical_package(emp_pkg)
+        return None
 
     def _build_citation_context(self, citations: list[dict]) -> str:
         if not citations:
@@ -727,23 +814,37 @@ Tone: Confident but honest. Don't overclaim.
 
         return "\n".join(lines)
 
-    def _build_empirical_context(self, empirical_data: dict, chapter: dict) -> str:
-        if not empirical_data:
+    def _build_empirical_context(
+        self,
+        empirical_data: dict,
+        chapter: dict,
+        *,
+        numeric_ledger=None,
+    ) -> str:
+        macro_ref = (
+            numeric_ledger.to_prompt_reference()
+            if numeric_ledger is not None and len(numeric_ledger) > 0
+            else ""
+        )
+        if not empirical_data and not macro_ref:
             return "（暂无实证数据，将基于理论分析展开）"
 
         # Find relevant data for this chapter
         relevant_keys = [
-            k for k in empirical_data.keys()
+            k for k in (empirical_data or {}).keys()
             if any(keyword in chapter.get("title", "").lower() for keyword in k.lower().split())
         ]
 
-        if not relevant_keys:
+        if not relevant_keys and not macro_ref:
             return "（暂无针对本章节的特定数据）"
 
         lines = ["## 实证数据"]
         for key in relevant_keys:
             lines.append(f"\n### {key}")
             lines.append(str(empirical_data[key])[:500])  # Truncate
+        if macro_ref:
+            lines.append("\n### 数值溯源宏（NumericLedger）")
+            lines.append(macro_ref)
 
         return "\n".join(lines)
 
