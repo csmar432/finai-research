@@ -13,7 +13,7 @@
 
 **简体中文** | [English](README_EN.md)
 
-[快速开始](#-3-步快速上手) · [核心优势](#-为什么选择-finai) · [架构总览](#-端到端可信实证研究闭环) · [32+ IDE 生态](#-32-ide--agent-harness-一键接入) · [实证实验室](#-快速演示) · [完整文档](使用指南.md)
+[快速开始](#-3-步快速上手) · [核心优势](#-为什么选择-finai) · [架构总览](#-端到端可信实证研究闭环) · [36 款 IDE 生态](#-36-款-ide--agent-harness-一键接入) · [实证实验室](#-快速演示) · [完整文档](使用指南.md)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/csmar432/finai-research/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/csmar432/finai-research/actions)
 [![GitHub Release](https://img.shields.io/github/v/release/csmar432/finai-research?style=flat-square&color=2563EB&logo=github)](https://github.com/csmar432/finai-research/releases)
@@ -21,7 +21,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?style=flat-square&logo=python&logoColor=white)](https://github.com/csmar432/finai-research)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square)](LICENSE)
 <br>
-[![IDE & Harnesses](https://img.shields.io/badge/IDE%20%26%20Harnesses-32%2B%20Supported-7C3AED?style=flat-square&logo=visualstudiocode&logoColor=white)](docs/IDE_HARNESS_SETUP.md)
+[![IDE & Harnesses](https://img.shields.io/badge/IDE%20%26%20Harnesses-36%20Supported-7C3AED?style=flat-square&logo=visualstudiocode&logoColor=white)](docs/IDE_HARNESS_SETUP.md)
 [![Standards](https://img.shields.io/badge/Standards-AER%20%26%20%E3%80%8A%E7%BB%8F%E6%B5%8E%E7%A0%94%E7%A9%B6%E3%80%8B-059669?style=flat-square)](docs/ARCHITECTURE.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21262689.svg)](https://doi.org/10.5281/zenodo.21262689)
 [![Coverage](https://codecov.io/gh/csmar432/finai-research/branch/main/graph/badge.svg)](https://codecov.io/gh/csmar432/finai-research)
@@ -101,7 +101,7 @@ pip install "finai-research-workflow[web]"
 ### 第 2 步：一键接入你的 AI IDE / Agent Harness
 
 ```bash
-# 自动检测本机已安装的 IDE / CLI Agent（支持 32+ 平台）
+# 自动检测本机已安装的 IDE / CLI Agent（支持 36 款平台）
 finai setup-ide --detect
 
 # 一键安全导入 MCP 数据源 + 学术规范 + Skills（默认 --dry-run 预览，加 --apply 写入并自动生成 .bak 备份）
@@ -125,11 +125,11 @@ finai-pipeline --topic "碳排放权交易与企业绿色创新" --use-hitl
 
 ---
 
-## 🔌 32+ IDE & Agent Harness 一键接入
+## 🔌 36 款 IDE & Agent Harness 一键接入
 
-FinAI 原生适配 **32+ 主流 AI IDE、VSCode 扩展、CLI Agent 与桌面 MCP 宿主**。所有配置采用**非破坏式安全合并**（保留原有 MCP、零明文密钥硬编码、自动 `.bak` 备份）：
+FinAI 原生适配 **36 款主流 AI IDE、VSCode 扩展、CLI Agent 与桌面 MCP 宿主**。所有配置采用**非破坏式安全合并**（保留原有 MCP、零明文密钥硬编码、自动 `.bak` 备份）：
 
-| 生态类别 | 已支持平台（32+） | 接入方式 / 命令别名 |
+| 生态类别 | 已支持平台（36 款） | 接入方式 / 命令别名 |
 |---|---|---|
 | **AI 原生 IDE（12）** | **Cursor** · **Windsurf / Workbench (`wb`)** · **Antigravity / 反重力 (`agy`)** · **Trae** · **Kiro** · **Qoder** · **Zed** · **JetBrains AI / Junie** · **MarsCode** · **CodeBuddy** · **PearAI** · **Void** | `finai setup-ide --target cursor\|wb\|反重力\|... --apply` |
 | **VSCode 扩展（9）** | **GitHub Copilot** · **Cline** · **Roo Code** · **Kilo Code** · **Continue** · **Augment Code** · **Amazon Q Developer** · **通义灵码 (Lingma)** · **文心快码 (Comate)** | MCP JSON + `.github/copilot-instructions.md` / 项目规则 |
@@ -172,7 +172,7 @@ finai setup-ide --target all --profile academic --guide     # 输出各平台配
 | **计量方法模块** | **63** | 61/63 模块具备单元测试（96.83%）；覆盖现代交错 DID、IV/2SLS、RDD、SDID、GMM、空间计量、因果森林、DSL/PPI++ 等 |
 | **中英日德期刊模板** | **30** | JF / JFE / RFS / JAE / JFQA / JPE / Econometrica / 经济研究 / 金融研究 / 管理世界 / 会计研究 / 中国工业经济等 |
 | **AI 研究技能 (Skills)** | **18** | 同步覆盖 `.claude/skills/`、`.cursor/skills/`、`.github/skills/`、`.agents/skills/` |
-| **自动化测试套件** | **697 个测试文件 / 13,040 个测试函数** | 7 组 CI Job · Ubuntu + macOS + Windows 三平台矩阵 · 覆盖率门槛 **60%**（核心路径 >80%） |
+| **自动化测试套件** | **698 个测试文件 / 13,054 个测试函数** | 7 组 CI Job · Ubuntu + macOS + Windows 三平台矩阵 · 覆盖率门槛 **60%**（核心路径 >80%） |
 | **审计防幻觉守卫** | **26 项确定性检查** | `python scripts/audit_guard.py` 自动拦截虚假徽章、版本号漂移与过期数据 |
 
 </details>
@@ -252,7 +252,7 @@ Stage 8  Red-Team Review    → fin-review-loop · fin-submit-check（可执行�
 | 文档 | 内容 |
 |---|---|
 | [使用指南.md](使用指南.md) | 13 章完整中文手册（安装、工作流、数据源、计量方法、论文写作、FAQ） |
-| [docs/IDE_HARNESS_SETUP.md](docs/IDE_HARNESS_SETUP.md) | 32+ IDE / Agent Harness 一键导入与验证指南 |
+| [docs/IDE_HARNESS_SETUP.md](docs/IDE_HARNESS_SETUP.md) | 36 款 IDE / Agent Harness 一键导入与验证指南 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 双轨架构、实证契约与数据路由设计 |
 | [docs/tutorials/](docs/tutorials/) | 5 篇分步实战教程（快速入门 / 金融研报 / 研究方向 / MCP 市场 / 事件驱动） |
 | [docs/MOCK_DATA_POLICY.md](docs/MOCK_DATA_POLICY.md) | 零静默 Mock 政策与数据溯源规范 |

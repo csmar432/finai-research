@@ -13,7 +13,7 @@
 
 [简体中文](README.md) | **English**
 
-[Quick Start](#-3-step-quick-start) · [Why FinAI](#-why-finai) · [Architecture](#-end-to-end-trustworthy-empirical-research-loop) · [32+ IDEs](#-32-ide--agent-harness-ecosystem) · [Demo](#-quick-demo) · [Docs](docs/index.md)
+[Quick Start](#-3-step-quick-start) · [Why FinAI](#-why-finai) · [Architecture](#-end-to-end-trustworthy-empirical-research-loop) · [36 IDEs](#-36-ide--agent-harness-ecosystem) · [Demo](#-quick-demo) · [Docs](docs/index.md)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/csmar432/finai-research/ci.yml?branch=main&label=CI&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/csmar432/finai-research/actions)
 [![GitHub Release](https://img.shields.io/github/v/release/csmar432/finai-research?style=flat-square&color=2563EB&logo=github)](https://github.com/csmar432/finai-research/releases)
@@ -21,7 +21,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?style=flat-square&logo=python&logoColor=white)](https://github.com/csmar432/finai-research)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square)](LICENSE)
 <br>
-[![IDE & Harnesses](https://img.shields.io/badge/IDE%20%26%20Harnesses-32%2B%20Supported-7C3AED?style=flat-square&logo=visualstudiocode&logoColor=white)](docs/IDE_HARNESS_SETUP.md)
+[![IDE & Harnesses](https://img.shields.io/badge/IDE%20%26%20Harnesses-36%20Supported-7C3AED?style=flat-square&logo=visualstudiocode&logoColor=white)](docs/IDE_HARNESS_SETUP.md)
 [![Standards](https://img.shields.io/badge/Standards-AER%20%26%20%E3%80%8A%E7%BB%8F%E6%B5%8E%E7%A0%94%E7%A9%B6%E3%80%8B-059669?style=flat-square)](docs/ARCHITECTURE.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21262689.svg)](https://doi.org/10.5281/zenodo.21262689)
 [![Coverage](https://codecov.io/gh/csmar432/finai-research/branch/main/graph/badge.svg)](https://codecov.io/gh/csmar432/finai-research)
@@ -99,7 +99,7 @@ pip install "finai-research-workflow[web]"
 ### Step 2: Connect Your IDE or Agent Harness
 
 ```bash
-# Auto-detect locally installed IDEs & CLI agents (32+ platforms supported)
+# Auto-detect locally installed IDEs & CLI agents (36 platforms supported)
 finai setup-ide --detect
 
 # Safe-merge MCP servers, research rules & skills (auto .bak backup, zero hardcoded secrets)
@@ -123,11 +123,11 @@ finai-pipeline --topic "Carbon trading and corporate green innovation" --use-hit
 
 ---
 
-## 🔌 32+ IDE & Agent Harness Ecosystem
+## 🔌 36 IDE & Agent Harness Ecosystem
 
-FinAI integrates out-of-the-box with **32+ AI IDEs, VSCode extensions, CLI agents, and desktop MCP hosts** using non-destructive safe-merge (preserving your existing MCP config, zero plaintext secrets, automatic `.bak` snapshots):
+FinAI integrates out-of-the-box with **36 AI IDEs, VSCode extensions, CLI agents, and desktop MCP hosts** using non-destructive safe-merge (preserving your existing MCP config, zero plaintext secrets, automatic `.bak` snapshots):
 
-| Category | Supported Platforms (32+) | Integration / Target Alias |
+| Category | Supported Platforms (36) | Integration / Target Alias |
 |---|---|---|
 | **AI-Native IDEs (12)** | **Cursor** · **Windsurf / Workbench (`wb`)** · **Antigravity (`agy`)** · **Trae** · **Kiro** · **Qoder** · **Zed** · **JetBrains AI / Junie** · **MarsCode** · **CodeBuddy** · **PearAI** · **Void** | `finai setup-ide --target cursor\|wb\|agy\|... --apply` |
 | **VSCode Extensions (9)** | **GitHub Copilot** · **Cline** · **Roo Code** · **Kilo Code** · **Continue** · **Augment Code** · **Amazon Q Developer** · **Tongyi Lingma** · **Baidu Comate** | MCP JSON + `.github/copilot-instructions.md` / rules |
@@ -170,7 +170,7 @@ All metrics are automatically verified from disk by `scripts/count_assets.py --s
 | Econometric method modules | **63** | 61/63 modules tested (96.83%); staggered DID, IV/2SLS, RDD, SDID, GMM, Causal Forest, DSL/PPI++ |
 | Journal templates | **30** | JF, JFE, RFS, JAE, JFQA, JPE, Econometrica, 经济研究, 金融研究, 管理世界, 会计研究, 中国工业经济 |
 | 18 AI Skills (multi-IDE) | **18** | Synced across `.claude/skills/`, `.cursor/skills/`, `.github/skills/`, `.agents/skills/` |
-| Automated test suite | **697 test files** | 13,040 test functions · 7 CI jobs · Ubuntu + macOS + Windows matrix |
+| Automated test suite | **698 test files** | 13,054 test functions · 7 CI jobs · Ubuntu + macOS + Windows matrix |
 | Coverage | **60%** | Aggregate CI gate `fail-under=60`; critical research paths >80% |
 | Deterministic audit guard | **26 checks** | `python scripts/audit_guard.py --offline` catches stale metrics, fake badges & version drift |
 

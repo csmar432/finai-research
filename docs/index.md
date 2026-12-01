@@ -16,7 +16,7 @@
 | **离线 Empirical Lab Studio v2** | 通过 `finai lab` 启动本地交互式实证工作台，一站式查看黄金回归表、平行趋势图、稳健性矩阵与 `empirical_package.json` 契约 |
 | **`\empval{}` 零漂移写作 + 反 DOI 劫持** | 正文全部系数、$t$ 值与样本量绑定实证包账本；参考文献经 OpenAlex + CrossRef + Semantic Scholar 三层元数据交叉核验；支持 **30** 种中英日德顶刊模板 |
 | **可执行红队审稿人 #2** | 不仅输出评审意见，更直接运行安慰剂检验、HonestDiD 敏感性与 Wild Bootstrap 压测薄弱结论 |
-| **32+ IDE & Agent Harness 生态** | 一键安全合并接入 Claude Code、Codex、Cursor、Windsurf、Antigravity（反重力）、VSCode 扩展与桌面 MCP 宿主 |
+| **36 款 IDE & Agent Harness 生态** | 一键安全合并接入 Claude Code、Codex、Cursor、Windsurf、Antigravity（反重力）、VSCode 扩展与桌面 MCP 宿主 |
 | **43 个 MCP 数据源** | 28 个免 Key 开箱即用 + 12 个 API-Key 扩展 + 3 个 opt-in 风险源（默认禁用），覆盖 A 股、美股、全球宏观与 4 亿+ 学术文献 |
 
 ---
@@ -27,7 +27,7 @@
 # 1. 安装（推荐在虚拟环境中执行）
 pip install "finai-research-workflow[extras]"
 
-# 2. 一键接入你的 IDE / Agent Harness（支持 32+ 平台，默认安全合并并生成 .bak 备份）
+# 2. 一键接入你的 IDE / Agent Harness（支持 36 款平台，默认安全合并并生成 .bak 备份）
 finai setup-ide --detect
 finai setup-ide --target all --profile academic --apply
 finai doctor
@@ -55,7 +55,7 @@ Data Catalog & Policy Grounder (本地面板优先 · 43 MCP)
 ## 文档导航
 
 ### 入门与环境接入
-- **[32+ IDE / Agent Harness 一键导入指南](IDE_HARNESS_SETUP.md)** — Claude Code / Codex / Cursor / Windsurf / Antigravity 等配置路径与验证步骤
+- **[36 款 IDE / Agent Harness 一键导入指南](IDE_HARNESS_SETUP.md)** — Claude Code / Codex / Cursor / Windsurf / Antigravity 等配置路径与验证步骤
 - **[快速入门教程](tutorials/01-quickstart.md)** — 5 分钟完成环境配置与首次运行
 - **[Docker 部署指南](DOCKER_INSTALL.md)** — 容器化隔离运行环境
 
