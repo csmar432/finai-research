@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="经济金融领域 AI 学术研究工作流文档">
+        <meta name="description" content="面向经济与金融实证研究的可信 AI 研究操作系统文档">
       
       
         <meta name="author" content="FinAI Research Workflow Contributors">
@@ -15,6 +15,10 @@
         <link rel="canonical" href="https://csmar432.github.io/finai-research/DOCKER_INSTALL/">
       
       
+        <link rel="prev" href="../tutorials/01-quickstart/">
+      
+      
+        <link rel="next" href="../tutorials/02-financial-report/">
       
       
         
@@ -25,7 +29,7 @@
     
     
       
-        <title>Docker Desktop 安装指南 - FinResearch Agent 文档</title>
+        <title>Docker 容器化部署 - FinAI Research Workflow 文档</title>
       
     
     
@@ -92,7 +96,7 @@
 
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href=".." title="FinResearch Agent 文档" class="md-header__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+    <a href=".." title="FinAI Research Workflow 文档" class="md-header__button md-logo" aria-label="FinAI Research Workflow 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -106,13 +110,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            FinResearch Agent 文档
+            FinAI Research Workflow 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Docker Desktop 安装指南
+              Docker 容器化部署
             
           </span>
         </div>
@@ -240,15 +244,17 @@
   
   
   
+    
+  
   
     
     
-      <li class="md-tabs__item">
-        <a href="../tutorials/" class="md-tabs__link">
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../IDE_HARNESS_SETUP/" class="md-tabs__link">
           
   
   
-  快速入门
+  快速入门与接入
 
         </a>
       </li>
@@ -268,7 +274,7 @@
           
   
   
-  MCP 工具
+  数据治理与 MCP
 
         </a>
       </li>
@@ -288,7 +294,7 @@
           
   
   
-  进阶
+  进阶与 API
 
         </a>
       </li>
@@ -308,7 +314,7 @@
           
   
   
-  项目
+  架构与引用
 
         </a>
       </li>
@@ -338,13 +344,13 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="FinResearch Agent 文档" class="md-nav__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+    <a href=".." title="FinAI Research Workflow 文档" class="md-nav__button md-logo" aria-label="FinAI Research Workflow 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
 
     </a>
-    FinResearch Agent 文档
+    FinAI Research Workflow 文档
   </label>
   
     <div class="md-nav__source">
@@ -392,33 +398,38 @@
       
   
   
+    
   
   
+  
     
     
     
     
+      
+        
+        
       
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
             
   
   
   <span class="md-ellipsis">
     
   
-    快速入门
+    快速入门与接入
   
 
     
@@ -429,16 +440,44 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_2">
             <span class="md-nav__icon md-icon"></span>
             
   
-    快速入门
+    快速入门与接入
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../IDE_HARNESS_SETUP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    36 款 IDE / Harness 一键导入
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -482,7 +521,7 @@
   <span class="md-ellipsis">
     
   
-    安装配置
+    安装与首次运行
   
 
     
@@ -491,6 +530,347 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker 容器化部署
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker 容器化部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、为什么需要 Docker（可选隔离部署）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        二、安装步骤
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="二、安装步骤">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-macos-docker-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 macOS 安装 Docker Desktop
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2.1 macOS 安装 Docker Desktop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ahomebrew" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        方法 A：Homebrew（推荐）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        方法 B：官方下载
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#corbstack-macos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        方法 C：OrbStack（轻量替代，适用于 macOS）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-linuxubuntudebian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Linux（Ubuntu/Debian）安装
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-windows-wsl2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Windows (WSL2)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、安装后验证
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四、启动 MCP 服务器
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、启动 MCP 服务器">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 一键启动所有服务
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 按组启动（节省资源）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 其他常用操作
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        五、配置 API Key（可选）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        六、故障排除
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="六、故障排除">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#docker-desktop_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Docker Desktop 未运行
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        端口冲突
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        镜像构建失败
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        容器无法启动
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#apple-silicon-m1m2m3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Apple Silicon (M1/M2/M3) 兼容性问题
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        七、资源要求
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#docker_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        八、常用 Docker 命令参考
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
     </li>
   
 
@@ -538,7 +918,7 @@
   <span class="md-ellipsis">
     
   
-    研究方向设计
+    研究方向系统
   
 
     
@@ -589,7 +969,7 @@
   <span class="md-ellipsis">
     
   
-    MCP 工具
+    数据治理与 MCP
   
 
     
@@ -605,7 +985,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    MCP 工具
+    数据治理与 MCP
   
 
           </label>
@@ -625,7 +1005,63 @@
   <span class="md-ellipsis">
     
   
-    MCP 市场
+    MCP 工具市场
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP_SERVER_TIERING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    43 个 MCP 分层与透明披露
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MOCK_DATA_POLICY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据溯源与 Mock 政策
   
 
     
@@ -653,7 +1089,7 @@
   <span class="md-ellipsis">
     
   
-    数据源参考
+    外部数据源参考
   
 
     
@@ -704,7 +1140,7 @@
   <span class="md-ellipsis">
     
   
-    进阶
+    进阶与 API
   
 
     
@@ -720,7 +1156,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    进阶
+    进阶与 API
   
 
           </label>
@@ -761,6 +1197,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../writing-guide/ANTI_AI_WRITING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    去 AI 味学术写作规范
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api_reference/" class="md-nav__link">
         
   
@@ -768,7 +1232,7 @@
   <span class="md-ellipsis">
     
   
-    API 参考
+    Python API 参考
   
 
     
@@ -819,7 +1283,7 @@
   <span class="md-ellipsis">
     
   
-    项目
+    架构与引用
   
 
     
@@ -835,7 +1299,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    项目
+    架构与引用
   
 
           </label>
@@ -855,7 +1319,63 @@
   <span class="md-ellipsis">
     
   
-    架构设计
+    系统架构设计
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR_INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    架构决策记录 (ADR)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CITATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    学术引用指南
   
 
     
@@ -906,7 +1426,7 @@
   <a href="#docker" class="md-nav__link">
     <span class="md-ellipsis">
       
-        一、为什么需要 Docker
+        一、为什么需要 Docker（可选隔离部署）
       
     </span>
   </a>
@@ -1187,11 +1707,11 @@
 
 <h1 id="docker-desktop">Docker Desktop 安装指南</h1>
 <blockquote>
-<p>本指南帮助你在 macOS（及 Linux）上安装并配置 Docker Desktop，使其能够运行本项目的 <code>{{MCP_COUNT}}</code> 个 MCP 数据服务器容器（数字由 <code>scripts/count_mcp.py</code> 自动统计）。</p>
+<p>本指南帮助你在 macOS、Linux 与 Windows (WSL2) 上安装并配置 Docker Desktop，用于容器化隔离运行 FinAI Research Workflow 及 <strong>43 个 MCP 数据服务器</strong>（Model Context Protocol，日常桌面使用推荐直接通过 <code>finai setup-ide</code> 以原生 stdio 模式零容器运行）。</p>
 </blockquote>
 <hr />
-<h2 id="docker">一、为什么需要 Docker</h2>
-<p>本项目包含 <strong><code>{{MCP_COUNT}}</code> 个 MCP 数据服务器</strong>（MicroContext Protocol），每个服务器对应一种数据类型或 API：</p>
+<h2 id="docker">一、为什么需要 Docker（可选隔离部署）</h2>
+<p>本项目包含 <strong>43 个 MCP 数据服务器</strong>（Model Context Protocol），每个服务器对应一种数据类型或研究工具：</p>
 <ul>
 <li><strong>金融数据</strong>: yfinance（美股）、tushare（A股）、eastmoney（研报）</li>
 <li><strong>宏观数据</strong>: fed-data、wb-data、imf-data、oecd-data</li>

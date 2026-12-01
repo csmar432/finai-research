@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="经济金融领域 AI 学术研究工作流文档">
+        <meta name="description" content="面向经济与金融实证研究的可信 AI 研究操作系统文档">
       
       
         <meta name="author" content="FinAI Research Workflow Contributors">
@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://csmar432.github.io/finai-research/api_reference/">
       
       
-        <link rel="prev" href="../tutorials/05-event-driven-research/">
+        <link rel="prev" href="../writing-guide/ANTI_AI_WRITING_GUIDE/">
       
       
         <link rel="next" href="../ARCHITECTURE/">
@@ -29,7 +29,7 @@
     
     
       
-        <title>API 参考 - FinResearch Agent 文档</title>
+        <title>Python API 参考 - FinAI Research Workflow 文档</title>
       
     
     
@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#api" class="md-skip">
+        <a href="#python-api-v06" class="md-skip">
           跳转至
         </a>
       
@@ -96,7 +96,7 @@
 
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href=".." title="FinResearch Agent 文档" class="md-header__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+    <a href=".." title="FinAI Research Workflow 文档" class="md-header__button md-logo" aria-label="FinAI Research Workflow 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -110,13 +110,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            FinResearch Agent 文档
+            FinAI Research Workflow 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              API 参考
+              Python API 参考
             
           </span>
         </div>
@@ -248,11 +248,11 @@
     
     
       <li class="md-tabs__item">
-        <a href="../tutorials/" class="md-tabs__link">
+        <a href="../IDE_HARNESS_SETUP/" class="md-tabs__link">
           
   
   
-  快速入门
+  快速入门与接入
 
         </a>
       </li>
@@ -272,7 +272,7 @@
           
   
   
-  MCP 工具
+  数据治理与 MCP
 
         </a>
       </li>
@@ -294,7 +294,7 @@
           
   
   
-  进阶
+  进阶与 API
 
         </a>
       </li>
@@ -314,7 +314,7 @@
           
   
   
-  项目
+  架构与引用
 
         </a>
       </li>
@@ -344,13 +344,13 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="FinResearch Agent 文档" class="md-nav__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+    <a href=".." title="FinAI Research Workflow 文档" class="md-nav__button md-logo" aria-label="FinAI Research Workflow 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
 
     </a>
-    FinResearch Agent 文档
+    FinAI Research Workflow 文档
   </label>
   
     <div class="md-nav__source">
@@ -424,7 +424,7 @@
   <span class="md-ellipsis">
     
   
-    快速入门
+    快速入门与接入
   
 
     
@@ -440,11 +440,39 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    快速入门
+    快速入门与接入
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../IDE_HARNESS_SETUP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    36 款 IDE / Harness 一键导入
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -488,7 +516,35 @@
   <span class="md-ellipsis">
     
   
-    安装配置
+    安装与首次运行
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DOCKER_INSTALL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker 容器化部署
   
 
     
@@ -544,7 +600,7 @@
   <span class="md-ellipsis">
     
   
-    研究方向设计
+    研究方向系统
   
 
     
@@ -595,7 +651,7 @@
   <span class="md-ellipsis">
     
   
-    MCP 工具
+    数据治理与 MCP
   
 
     
@@ -611,7 +667,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    MCP 工具
+    数据治理与 MCP
   
 
           </label>
@@ -631,7 +687,63 @@
   <span class="md-ellipsis">
     
   
-    MCP 市场
+    MCP 工具市场
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MCP_SERVER_TIERING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    43 个 MCP 分层与透明披露
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MOCK_DATA_POLICY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据溯源与 Mock 政策
   
 
     
@@ -659,7 +771,7 @@
   <span class="md-ellipsis">
     
   
-    数据源参考
+    外部数据源参考
   
 
     
@@ -715,7 +827,7 @@
   <span class="md-ellipsis">
     
   
-    进阶
+    进阶与 API
   
 
     
@@ -731,7 +843,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    进阶
+    进阶与 API
   
 
           </label>
@@ -769,6 +881,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../writing-guide/ANTI_AI_WRITING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    去 AI 味学术写作规范
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -788,7 +928,7 @@
   <span class="md-ellipsis">
     
   
-    API 参考
+    Python API 参考
   
 
     
@@ -806,7 +946,7 @@
   <span class="md-ellipsis">
     
   
-    API 参考
+    Python API 参考
   
 
     
@@ -832,10 +972,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#0-dual-track-vs" class="md-nav__link">
+  <a href="#0-vs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        0. Dual-track：写作 vs 实证（不要混用）
+        0. 双轨边界：实证轨 vs 写作轨（严禁混用）
       
     </span>
   </a>
@@ -843,10 +983,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-agent" class="md-nav__link">
+  <a href="#1-cliv05v06" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. 核心 Agent 入口
+        1. 统一 CLI、多宿主接入与系统治理（v0.5–v0.6）
       
     </span>
   </a>
@@ -857,7 +997,7 @@
   <a href="#2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. 澄清与画像
+        2. 选题澄清与多智能体编排
       
     </span>
   </a>
@@ -865,10 +1005,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3" class="md-nav__link">
+  <a href="#3-63" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. 文献与想法
+        3. 因果识别与计量方法库（63 个方法模块）
       
     </span>
   </a>
@@ -876,10 +1016,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-58" class="md-nav__link">
+  <a href="#4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. 实证设计（58 个方法模块）
+        4. 顶刊出版样式、图表与模板系统
       
     </span>
   </a>
@@ -887,10 +1027,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5" class="md-nav__link">
+  <a href="#5-18-ai-5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. 数据获取
+        5. 全部 18 个 AI 研究技能（5 路目录零漂移同步）
       
     </span>
   </a>
@@ -898,43 +1038,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6" class="md-nav__link">
+  <a href="#6-mcp-43" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. 论文写作
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#7-skillscursor-claude-code-copilot18" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        7. Skills（Cursor / Claude Code / Copilot，18 个）
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#8-mcp-mcp_count" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        8. MCP 数据源（{{MCP_COUNT}} 个目录，自动生成）
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        维护说明
+        6. MCP 数据源（43 个服务器目录）
       
     </span>
   </a>
@@ -987,7 +1094,7 @@
   <span class="md-ellipsis">
     
   
-    项目
+    架构与引用
   
 
     
@@ -1003,7 +1110,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    项目
+    架构与引用
   
 
           </label>
@@ -1023,7 +1130,63 @@
   <span class="md-ellipsis">
     
   
-    架构设计
+    系统架构设计
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR_INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    架构决策记录 (ADR)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CITATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    学术引用指南
   
 
     
@@ -1071,10 +1234,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#0-dual-track-vs" class="md-nav__link">
+  <a href="#0-vs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        0. Dual-track：写作 vs 实证（不要混用）
+        0. 双轨边界：实证轨 vs 写作轨（严禁混用）
       
     </span>
   </a>
@@ -1082,10 +1245,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-agent" class="md-nav__link">
+  <a href="#1-cliv05v06" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. 核心 Agent 入口
+        1. 统一 CLI、多宿主接入与系统治理（v0.5–v0.6）
       
     </span>
   </a>
@@ -1096,7 +1259,7 @@
   <a href="#2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. 澄清与画像
+        2. 选题澄清与多智能体编排
       
     </span>
   </a>
@@ -1104,10 +1267,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3" class="md-nav__link">
+  <a href="#3-63" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. 文献与想法
+        3. 因果识别与计量方法库（63 个方法模块）
       
     </span>
   </a>
@@ -1115,10 +1278,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-58" class="md-nav__link">
+  <a href="#4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. 实证设计（58 个方法模块）
+        4. 顶刊出版样式、图表与模板系统
       
     </span>
   </a>
@@ -1126,10 +1289,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5" class="md-nav__link">
+  <a href="#5-18-ai-5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. 数据获取
+        5. 全部 18 个 AI 研究技能（5 路目录零漂移同步）
       
     </span>
   </a>
@@ -1137,43 +1300,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6" class="md-nav__link">
+  <a href="#6-mcp-43" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. 论文写作
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#7-skillscursor-claude-code-copilot18" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        7. Skills（Cursor / Claude Code / Copilot，18 个）
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#8-mcp-mcp_count" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        8. MCP 数据源（{{MCP_COUNT}} 个目录，自动生成）
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        维护说明
+        6. MCP 数据源（43 个服务器目录）
       
     </span>
   </a>
@@ -1197,338 +1327,343 @@
 
 
 
-<h1 id="api">API 参考</h1>
+<h1 id="python-api-v06">Python API 与公开模块参考（v0.6+）</h1>
 <blockquote>
-<p><strong>本文件是项目公开 API 的权威入口</strong>。</p>
-<p>内容从 <code>scripts/</code> 下的 docstring 自动生成（由 <code>scripts/generate_api_reference.py</code>），
-实际可用模块可能多于本文件列出的部分——本文件仅覆盖<strong>稳定公开 API</strong>。</p>
-<p>最后更新：2026-07-12 (audit_fix_2026_07_12 — 修正类名 + 统一计数)</p>
+<p><strong>本文件是 FinAI Research Workflow 稳定公开 Python API 与 CLI 模块的权威参考</strong>。</p>
+<p>最后更新：2026-12-01（同步 v0.4–v0.6 旗舰引擎、63 个计量方法模块、18 个 AI Skills、36 款宿主接入与 43 个 MCP 服务器）</p>
 </blockquote>
 <hr />
-<h2 id="0-dual-track-vs">0. Dual-track：写作 vs 实证（不要混用）</h2>
+<h2 id="0-vs">0. 双轨边界：实证轨 vs 写作轨（严禁混用）</h2>
 <table>
 <thead>
 <tr>
 <th>入口</th>
-<th>轨道</th>
-<th>用途</th>
+<th>所属轨道</th>
+<th>核心职责</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>scripts/agent_pipeline.py</code></td>
+<td><code>finai lab</code> / <code>scripts/research_framework/enhanced_pipeline.py</code></td>
+<td><strong>实证生产轨</strong></td>
+<td>调用 6 类因果路由、<code>modern_did</code>、黄金八格、双推断族 $T \to M$ 机制与 19 类稳健性，写出 <code>GOLD_TABLES.md</code>、<code>empirical_package.json</code>、<code>numeric_ledger.json</code> 与 <strong>Empirical Lab Studio v2.5</strong></td>
+</tr>
+<tr>
+<td><code>finai audit</code> / <code>scripts/core/empirical_package.py</code></td>
+<td><strong>写稿门控（Stage 6.5）</strong></td>
+<td>核验主效应显著性、控制变量职务、机制双推断族与推断地板，阻断不合格结果进入因果声称</td>
+</tr>
+<tr>
+<td><code>finai draft</code> / <code>scripts/agent_pipeline.py</code></td>
 <td><strong>写作轨</strong></td>
-<td>outline→literature→writing→refinement + HITL；<code>--novelty-check</code></td>
+<td>大纲 → 文献 → 制图 → <code>\empval{}</code> 零漂移写稿 → 润色（含 HITL 人工门控）</td>
+</tr>
+<tr>
+<td><code>finai review</code> / <code>scripts/core/llm_reviewer.py</code> + <code>adversarial_referee.py</code></td>
+<td><strong>红队审稿与 R&amp;R 轨</strong></td>
+<td><code>econ-review</code> 证据锚定问题台账（Findings Ledger）+ 8 项可执行实证证伪压测 + <code>RRWorkbench</code> 点对点回复信</td>
 </tr>
 <tr>
 <td><code>scripts/research_framework/pipeline.py</code></td>
-<td><strong>实证 demo / design scaffold</strong></td>
-<td><code>--mode full</code> 演示 TWFE；<code>--mode design</code> 模板 REFINED_DESIGN</td>
-</tr>
-<tr>
-<td><code>scripts/research_framework/enhanced_pipeline.py</code></td>
-<td><strong>实证生产入口</strong></td>
-<td>包装 <code>modern_did</code> / gates / latex</td>
-</tr>
-<tr>
-<td><code>scripts/research_framework/modern_did.py</code></td>
-<td><strong>实证库</strong></td>
-<td>CS/SunAb/BJS 等（import API，无独立 CLI）</td>
+<td><strong>轻量设计脚手架</strong></td>
+<td><code>--mode design</code> 生成研究设计模板（非生产级交错 DID 入口）</td>
 </tr>
 </tbody>
 </table>
-<p><strong>没有</strong> “agent_pipeline 调用 research_framework.pipeline 做回归” 这条链路。两轨通过研究者手递交接（表格/设计 → 写作）。</p>
-<p>详见 <code>docs/ARCHITECTURE.md</code> §0。</p>
+<p>详见 <a href="../ARCHITECTURE/">ARCHITECTURE.md</a> §0。</p>
 <hr />
-<h2 id="1-agent">1. 核心 Agent 入口</h2>
+<h2 id="1-cliv05v06">1. 统一 CLI、多宿主接入与系统治理（v0.5–v0.6）</h2>
 <table>
 <thead>
 <tr>
-<th>模块</th>
-<th>用途</th>
-<th>文档</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>scripts/agent_pipeline.py</code></td>
-<td>端到端研究流水线（主题→论文 PDF）</td>
-<td>自动生成</td>
-</tr>
-<tr>
-<td><code>scripts/start_research.py</code></td>
-<td>5 轮渐进式主题澄清入口</td>
-<td>入口 CLI</td>
-</tr>
-<tr>
-<td><code>scripts/health_check.py</code></td>
-<td>系统健康检查（必跑）</td>
-<td><code>--json</code> 输出</td>
-</tr>
-</tbody>
-</table>
-<h2 id="2">2. 澄清与画像</h2>
-<table>
-<thead>
-<tr>
-<th>模块</th>
+<th>类 / 函数 / 模块</th>
+<th>路径</th>
 <th>用途</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>scripts.core.progressive_clarifier.ProgressiveClarifier</code></td>
-<td>5 轮渐进式主题澄清（重命名自 NoraOrchestrator，2026-06-27）</td>
+<td><code>main</code> (<code>finai</code> CLI)</td>
+<td><code>scripts/cli.py</code></td>
+<td>统一命令行入口：<code>init</code>, <code>setup-ide</code> (<code>harness</code>), <code>doctor</code>, <code>lab</code>, <code>studio</code>, <code>audit</code>, <code>novelty</code>, <code>draft</code>, <code>review</code>, <code>pipeline</code></td>
 </tr>
 <tr>
-<td><code>scripts.core.progressive_clarifier.ClarificationState</code></td>
-<td>澄清流程状态</td>
+<td><code>HARNESS_REGISTRY</code>, <code>install_harness</code>, <code>detect_installed_harnesses</code></td>
+<td><code>scripts/core/ide_harness_setup.py</code></td>
+<td>支持 <strong>36 款</strong> IDE（12）、VSCode 扩展（10）、CLI Agent（10）与桌面宿主（4）的 JSON/TOML/YAML 安全合并与 <code>.bak</code> 备份</td>
 </tr>
 <tr>
-<td><code>scripts.core.progressive_clarifier.ResearchProfile</code></td>
-<td>锁定后的研究画像</td>
+<td><code>EmpiricalCatalog</code>, <code>ProxyLaunderingAuditor</code></td>
+<td><code>scripts/core/empirical_catalog.py</code></td>
+<td>Layer-0 本地实证面板 Schema 扫描与反代理变量洗白审计</td>
 </tr>
 <tr>
-<td><code>scripts.core.variable_redundancy.VariableRedundancyResolver</code></td>
-<td>变量冗余候选生成</td>
+<td><code>PolicyGrounder</code></td>
+<td><code>scripts/core/policy_grounder.py</code></td>
+<td>准自然实验政策精确生效时点落地与同期混淆政策重叠核查</td>
+</tr>
+<tr>
+<td><code>StructuredNoveltyEngine</code></td>
+<td><code>scripts/core/novelty_engine.py</code></td>
+<td>5-Tuple $(T, Y, I, S, K)$ 双语结构化新颖性评估与 <code>NOVELTY_POSITIONING.md</code> 生成</td>
+</tr>
+<tr>
+<td><code>CausalDAGAuditor</code>, <code>CausalDAG</code>, <code>detect_bad_controls</code>, <code>detect_collider_bias</code></td>
+<td><code>scripts/core/causal_dag_auditor.py</code></td>
+<td>基于 <code>d-separation</code> 后门准则的坏控制与碰撞偏误自动拦截</td>
+</tr>
+<tr>
+<td><code>NumericLedger</code></td>
+<td><code>scripts/core/numeric_provenance.py</code></td>
+<td><code>\empval{}</code> 数值溯源账本与 <code>numeric_macros.tex</code> 导出（配合 <code>scripts/core/manuscript_trace.py</code> 审计零裸写漂移）</td>
+</tr>
+<tr>
+<td><code>CitationVerifier</code>, <code>ClaimCitationAuditor</code></td>
+<td><code>scripts/core/citation_verifier.py</code> &amp; <code>citation_stance.py</code></td>
+<td>OpenAlex + CrossRef + Semantic Scholar 3 层反 DOI 劫持、撤稿核查与引文立场审计</td>
+</tr>
+<tr>
+<td><code>build_empirical_explorer_html</code></td>
+<td><code>scripts/core/empirical_explorer_html.py</code></td>
+<td>生成单文件离线交互式工作台 <strong>Empirical Lab Studio v2.5</strong>（Light/Dark 双主题 + 5 卡 KPI + SVG 悬停探针）</td>
+</tr>
+<tr>
+<td><code>LLMReviewer</code>, <code>ReviewFinding</code>, <code>build_prioritized_fix_plan</code>, <code>render_referee_report_markdown</code></td>
+<td><code>scripts/core/llm_reviewer.py</code></td>
+<td><code>econ-review</code> 证据锚定问题台账（分离 Referee Report 与 Editing Comments）及 P0/P1/P2 修复计划</td>
+</tr>
+<tr>
+<td><code>AdversarialRefereeAgent</code>, <code>FalsificationExecutor</code></td>
+<td><code>scripts/core/adversarial_referee.py</code></td>
+<td>可执行对抗性审稿人 #2（8 项实证证伪压测）</td>
+</tr>
+<tr>
+<td><code>RRWorkbench</code>, <code>write_rr_bundle</code></td>
+<td><code>scripts/core/rr_workbench.py</code></td>
+<td>点对点 R&amp;R 审稿回复信工作台（Markdown + LaTeX）</td>
+</tr>
+<tr>
+<td><code>generate_aea_readme</code></td>
+<td><code>scripts/core/replication_package.py</code></td>
+<td>AEA Data Editor 标准复现包 <code>README.md</code> 与 SHA-256 清单生成</td>
 </tr>
 </tbody>
 </table>
-<h2 id="3">3. 文献与想法</h2>
+<hr />
+<h2 id="2">2. 选题澄清与多智能体编排</h2>
 <table>
 <thead>
 <tr>
-<th>模块</th>
+<th>类 / 模块</th>
+<th>路径</th>
 <th>用途</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>scripts.literature_download</code></td>
-<td>系统性文献检索（arxiv/semantic_scholar/openalex）</td>
+<td><code>ProgressiveClarifier</code>, <code>ResearchProfile</code></td>
+<td><code>scripts/core/progressive_clarifier.py</code></td>
+<td>5 轮渐进式主题澄清与研究画像锁定</td>
 </tr>
 <tr>
-<td><code>scripts.core.hypothesis_explorer.PilotExperimentGenerator</code></td>
-<td>研究想法生成（探索假设节点 + 候选实验）</td>
+<td><code>AgentOrchestrator</code>, <code>HITLGate</code></td>
+<td><code>scripts/core/orchestrator.py</code> &amp; <code>hitl_gate.py</code></td>
+<td>固定多阶段论文写作流水线与人工门控（approve / reject &amp; resume）</td>
 </tr>
 <tr>
-<td><code>scripts.core.evolution_gate.NoveltyGate</code></td>
-<td>新颖性验证（JF/JFE/RFS 查重）</td>
+<td><code>ParallelAnalystOrchestrator</code></td>
+<td><code>scripts/core/analyst_agents.py</code></td>
+<td>6 分析师并行机构级金融研报编排</td>
 </tr>
 <tr>
-<td><code>scripts.core.llm_reviewer.LLMReviewer</code></td>
-<td>对抗性 review 循环</td>
+<td><code>MultiAgentOrchestrator</code></td>
+<td><code>scripts/core/multi_agent.py</code></td>
+<td>基于能力匹配的通用异步多智能体路由</td>
 </tr>
 </tbody>
 </table>
-<h2 id="4-58">4. 实证设计（58 个方法模块）</h2>
+<hr />
+<h2 id="3-63">3. 因果识别与计量方法库（63 个方法模块）</h2>
+<blockquote>
+<p><code>scripts/research_framework/</code> 当前共包含 <strong>63 个计量与实证模块</strong>，其中 <strong>61 个模块（96.83%）配备独立单元测试</strong>（由 <code>python scripts/count_assets.py</code> 实时核验）。</p>
+</blockquote>
 <table>
 <thead>
 <tr>
 <th>类</th>
-<th>模块</th>
+<th>模块路径</th>
 <th>用途</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>RegressionEngine</code></td>
-<td><code>scripts/research_framework/regression_engine.py</code></td>
-<td>DID/OLS/PSM/GMM 通用回归</td>
+<td><code>CausalMethodRouter</code>, <code>CausalEstimateContract</code></td>
+<td><code>scripts/research_framework/causal_router.py</code></td>
+<td>6 类核心因果识别自动路由（DID / IV / RDD / SDID / Event Study / GMM）与统一输出契约</td>
 </tr>
 <tr>
-<td><code>TripleDiffDIDEngine</code></td>
-<td><code>scripts/research_framework/triple_diff_did.py</code></td>
-<td>三重差分 DID（<code>DDDResult</code>）</td>
+<td><code>DSLEstimator</code>, <code>PPIRegressor</code>, <code>StratifiedAuditSampler</code></td>
+<td><code>scripts/research_framework/dsl_ppi_econometrics.py</code></td>
+<td>LLM 文本标注变量统计学去偏推断（Design-based Supervised Learning &amp; PPI++）</td>
+</tr>
+<tr>
+<td><code>EnhancedPipeline</code></td>
+<td><code>scripts/research_framework/enhanced_pipeline.py</code></td>
+<td>生产级实证流水线（黄金八格 <code>gold_tables.py</code> + 机制 + 稳健性 + 实证包导出）</td>
 </tr>
 <tr>
 <td><code>ModernDiDEngine</code></td>
 <td><code>scripts/research_framework/modern_did.py</code></td>
-<td>现代 DID（Callaway-Sant'Anna / Sun-Abraham / Borusyak / Goodman-Bacon / dCdH）</td>
+<td>现代交错 DID（Callaway-Sant'Anna / Sun-Abraham / Borusyak / Goodman-Bacon / dCdH / HonestDiD）</td>
+</tr>
+<tr>
+<td><code>RegressionEngine</code></td>
+<td><code>scripts/research_framework/regression_engine.py</code></td>
+<td>标准双向固定效应 DID / OLS / PSM / 面板回归</td>
+</tr>
+<tr>
+<td><code>PSMDID</code></td>
+<td><code>scripts/research_framework/psm_did.py</code></td>
+<td>倾向得分匹配双重差分与平衡性检验</td>
+</tr>
+<tr>
+<td><code>TripleDiffDIDEngine</code></td>
+<td><code>scripts/research_framework/triple_diff_did.py</code></td>
+<td>三重差分（DDD）估计</td>
+</tr>
+<tr>
+<td><code>LocalProjectionsDIDEngine</code></td>
+<td><code>scripts/research_framework/local_projections_did.py</code></td>
+<td>Jordà (2005) 局部投影动态 DID</td>
 </tr>
 <tr>
 <td><code>SyntheticControlEngine</code></td>
 <td><code>scripts/research_framework/synthetic_control.py</code></td>
-<td>合成控制法（Abadie et al. 2010/2015/2021）</td>
+<td>合成控制法（Abadie et al. 2010/2015）与安慰剂推断</td>
 </tr>
 <tr>
 <td><code>SyntheticDiDEngine</code></td>
 <td><code>scripts/research_framework/synthetic_did.py</code></td>
-<td>合成 DID（Arkhangelsky et al. 2021）</td>
-</tr>
-<tr>
-<td><code>LocalProjectionsDID</code></td>
-<td><code>scripts/research_framework/local_projections_did.py</code></td>
-<td>局部投影 DID（Jordà 2005）</td>
-</tr>
-<tr>
-<td><code>PanelQuantileRegression</code></td>
-<td><code>scripts/research_framework/panel_quantile_regression.py</code></td>
-<td>面板分位数回归（Canay 2011, Koenker 2004）</td>
-</tr>
-<tr>
-<td><code>InteractiveFixedEffects</code></td>
-<td><code>scripts/research_framework/interactive_fixed_effects.py</code></td>
-<td>交互固定效应（Bai 2009）+ CCE（Bai &amp; Ng 2013）</td>
-</tr>
-<tr>
-<td><code>SpatialRegression</code></td>
-<td><code>scripts/research_framework/spatial_regression.py</code></td>
-<td>空间回归 SAR/SEM/SDM/SLX</td>
+<td>合成双重差分（Arkhangelsky et al. 2021）</td>
 </tr>
 <tr>
 <td><code>IVPanel</code></td>
 <td><code>scripts/research_framework/iv_panel.py</code></td>
-<td>IV/Panel/GMM（IV/2SLS/Arellano-Bond/Fama-MacBeth）</td>
+<td>面板 IV/2SLS、Jackknife IV、Arellano-Bond / Blundell-Bond GMM、Fama-MacBeth</td>
 </tr>
 <tr>
 <td><code>RDDEngine</code></td>
 <td><code>scripts/research_framework/rdd.py</code></td>
-<td>断点回归（Sharp/Fuzzy/IK/CCT/MSED 带宽）</td>
+<td>精确/模糊断点回归、CCT 最优带宽与操纵检验</td>
+</tr>
+<tr>
+<td><code>InteractiveFixedEffects</code></td>
+<td><code>scripts/research_framework/interactive_fixed_effects.py</code></td>
+<td>Bai (2009) 交互固定效应与 Pesaran CCE</td>
 </tr>
 <tr>
 <td><code>PanelThresholdRegression</code></td>
 <td><code>scripts/research_framework/panel_threshold_regression.py</code></td>
-<td>面板门槛回归（Hansen 2000）+ bootstrap</td>
+<td>Hansen (2000) 面板门槛回归与 Bootstrap 推断</td>
 </tr>
 <tr>
-<td><code>VuongTest</code></td>
-<td><code>scripts/research_framework/vuong_kob.py</code></td>
-<td>Vuong (1989) 非嵌套似然比检验 + Clarke test</td>
+<td><code>PanelQuantileRegression</code></td>
+<td><code>scripts/research_framework/panel_quantile_regression.py</code></td>
+<td>Canay (2011) 面板分位数回归与 QTE</td>
 </tr>
 <tr>
-<td><code>KOBDecomposition</code></td>
-<td><code>scripts/research_framework/vuong_kob.py</code></td>
-<td>Kitagawa (2015) 三因素分解 + Bootstrap SE</td>
-</tr>
-<tr>
-<td><code>MediationTest</code></td>
-<td><code>scripts/research_framework/mediation_test.py</code></td>
-<td>中介效应（Baron-Kenny/Sobel/Bootstrap/JointSig）— canonical</td>
-</tr>
-<tr>
-<td><code>OaxacaBlinderDecomposition</code></td>
-<td><code>scripts/research_framework/vuong_kob.py</code></td>
-<td>OB (1973) 工资差距分解（基于 Jann 2008 threefold, 修复于 2026-07-12）</td>
+<td><code>SpatialRegressionEngine</code></td>
+<td><code>scripts/research_framework/spatial_regression.py</code></td>
+<td>空间计量 SAR / SEM / SDM / SLX</td>
 </tr>
 <tr>
 <td><code>RobustnessRunner</code></td>
 <td><code>scripts/research_framework/robustness_runner.py</code></td>
-<td>19 类稳健性 + 13 种方法 dispatch（v1.8.7）</td>
+<td><strong>19 类</strong>自动化稳健性与安慰剂检验</td>
 </tr>
 <tr>
 <td><code>PanelVAR</code></td>
 <td><code>scripts/research_framework/panel_var.py</code></td>
-<td>Panel VAR（Abrigo &amp; Love 2016）+ IRF/FEVD/Granger</td>
+<td>面板 VAR、脉冲响应（IRF）与方差分解</td>
 </tr>
 <tr>
 <td><code>DiscreteChoiceModel</code></td>
 <td><code>scripts/research_framework/discrete_choice.py</code></td>
-<td>Logit/Probit/Ordered/Negative Binomial</td>
+<td>Logit / Probit / Ordered / 负二项回归</td>
 </tr>
 <tr>
-<td><code>GARCHModel</code></td>
-<td><code>scripts/research_framework/volatility_models.py</code></td>
-<td>GARCH/GJR-GARCH/EGARCH + HAR</td>
-</tr>
-<tr>
-<td><code>TVPVAR</code> / <code>DCCGARCH</code></td>
-<td><code>scripts/research_framework/time_varying_models.py</code></td>
-<td>TVP-VAR (Nakajima 2010) / DCC-GARCH (Engle 2002)</td>
+<td><code>GARCHModel</code>, <code>TVPVAR</code>, <code>DCCGARCH</code></td>
+<td><code>volatility_models.py</code> &amp; <code>time_varying_models.py</code></td>
+<td>GARCH 族、HAR-RV、TVP-VAR 与动态条件相关</td>
 </tr>
 <tr>
 <td><code>CoxPHModel</code></td>
 <td><code>scripts/research_framework/survival_analysis.py</code></td>
-<td>Cox PH / Kaplan-Meier / Fine-Gray</td>
+<td>Cox 比例风险、Kaplan-Meier 与 Fine-Gray 竞争风险</td>
 </tr>
 <tr>
-<td><code>CausalForest</code> / <code>DoubleML</code></td>
+<td><code>CausalForest</code>, <code>DoubleML</code></td>
 <td><code>scripts/research_framework/causal_ml.py</code></td>
-<td>因果森林 / DML / X-Learner / T-Learner</td>
+<td>因果森林、双重机器学习（DML）与异质处理效应</td>
 </tr>
 <tr>
 <td><code>PanelCointegrationTest</code></td>
 <td><code>scripts/research_framework/panel_cointegration.py</code></td>
-<td>Pedroni/Kao/Westerlund 协整 + Panel ECM</td>
+<td>Pedroni / Kao / Westerlund 面板协整与 ECM</td>
 </tr>
 <tr>
-<td><code>GreenBondFactorModel</code></td>
-<td><code>scripts/research_framework/green_bond_model.py</code></td>
-<td>Green bond premium / ESG factor decomposition</td>
+<td><code>VuongTest</code>, <code>OaxacaBlinderDecomposition</code>, <code>KOBDecomposition</code></td>
+<td><code>scripts/research_framework/vuong_kob.py</code></td>
+<td>非嵌套模型选择与 Oaxaca-Blinder / Kitagawa 分解</td>
 </tr>
 <tr>
-<td><code>IVSurfaceBuilder</code></td>
-<td><code>scripts/research_framework/options_iv_surface.py</code></td>
-<td>期权 IV surface + BS solver + Greeks</td>
+<td><code>GreenBondFactorModel</code>, <code>IVSurfaceBuilder</code></td>
+<td><code>green_bond_model.py</code> &amp; <code>options_iv_surface.py</code></td>
+<td>绿色债券溢价分解与期权隐含波动率曲面</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p>完整模块列表见 <code>scripts/research_framework/</code>，当前由 <code>scripts/count_assets.py</code> 自动统计为 58 个模块；其中 56 个已有测试覆盖。</p>
-</blockquote>
-<h2 id="5">5. 数据获取</h2>
+<hr />
+<h2 id="4">4. 顶刊出版样式、图表与模板系统</h2>
 <table>
 <thead>
 <tr>
-<th>模块</th>
+<th>模块 / 函数</th>
+<th>路径</th>
 <th>用途</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>scripts.core.data_gate.DataGate</code></td>
-<td>数据就绪门控（防 silent fallback）</td>
+<td><code>get_journal_preset</code>, <code>journal_style_context</code></td>
+<td><code>scripts/research_framework/pub_styles.py</code></td>
+<td><code>aer</code> / <code>jingji_yanjiu</code> / <code>jf</code> / <code>grayscale</code> 灰度安全样式与对比度校核</td>
 </tr>
 <tr>
-<td><code>scripts.core.provenance.ProvenanceTracker</code></td>
-<td>数据溯源追踪</td>
+<td><code>plot_event_study_pub</code>, <code>plot_placebo_dual_axis</code>, <code>plot_bacon_decomposition</code>, <code>plot_sensitivity_bounds</code>, <code>plot_heterogeneity_forest_pub</code>, <code>plot_grouped_event_study</code>, <code>plot_spec_curve</code></td>
+<td><code>scripts/research_framework/empirical_figures.py</code></td>
+<td>7 大顶刊出版级实证图生成器（≥300 DPI PDF/SVG/PNG）</td>
 </tr>
 <tr>
-<td><code>scripts.core.checkpoint.CheckpointManager</code></td>
-<td>断点续传</td>
+<td><code>FinancialChartFactory</code></td>
+<td><code>scripts/research_framework/fin_charts.py</code></td>
+<td>20+ 种金融与统计图表工厂</td>
 </tr>
 <tr>
-<td><code>scripts.universal_data_fetcher.UniversalDataFetcher</code></td>
-<td>统一数据获取（7 层 fallback）</td>
+<td><code>ReportGenerator</code></td>
+<td><code>scripts/research_framework/report_generator.py</code></td>
+<td>LaTeX / Word 双格式文稿生成（集成 <code>NumericLedger</code>）</td>
 </tr>
 <tr>
-<td><code>scripts/research_framework/a_share_firm_controls.FirmControl</code></td>
-<td>A 股公司控制变量目录（<code>list_controls</code> / <code>get_control</code> / <code>compute_controls</code>）</td>
-</tr>
-<tr>
-<td><code>scripts/research_framework/china_carbon_events.CarbonETSConfig</code></td>
-<td>中国碳市场政策事件（<code>build_carbon_ets_panel</code> / <code>carbon_ets_regression_template</code>）</td>
-</tr>
-<tr>
-<td><code>scripts/research_framework/china_policy_events.ChinaPolicyEvent</code></td>
-<td>中国政策事件数据库（<code>get_china_policy_event</code> / <code>list_china_policy_events</code>）</td>
+<td><code>JournalTemplate</code>, <code>get_all_templates</code></td>
+<td><code>scripts/journal_template.py</code></td>
+<td><strong>30 种</strong>中英日德期刊 LaTeX 模板</td>
 </tr>
 </tbody>
 </table>
-<h2 id="6">6. 论文写作</h2>
-<table>
-<thead>
-<tr>
-<th>模块</th>
-<th>用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>scripts.research_framework.report_generator.ReportGenerator</code></td>
-<td>LaTeX/Word 双格式论文生成</td>
-</tr>
-<tr>
-<td><code>scripts.research_framework.fin_charts.FinancialChartFactory</code></td>
-<td>20+ 种专业金融图表（≥300 DPI）</td>
-</tr>
-<tr>
-<td><code>scripts.journal_template.JournalTemplate</code></td>
-<td><strong>30</strong> 种期刊模板（EN/ZH/JP/DE），见 <code>scripts/count_assets.py</code></td>
-</tr>
-</tbody>
-</table>
-<h2 id="7-skillscursor-claude-code-copilot18">7. Skills（Cursor / Claude Code / Copilot，18 个）</h2>
+<hr />
+<h2 id="5-18-ai-5">5. 全部 18 个 AI 研究技能（5 路目录零漂移同步）</h2>
+<p>通过 <code>python scripts/sync_skills.py --check</code> 保证 <code>knowledge/skills/</code>、<code>.claude/skills/</code>、<code>.github/skills/</code>、<code>.cursor/skills/</code> 与 <code>.agents/skills/</code> 完全一致：</p>
 <table>
 <thead>
 <tr>
@@ -1539,59 +1674,59 @@
 <tbody>
 <tr>
 <td><code>fin-full-pipeline</code></td>
-<td>端到端流水线（主题→论文 PDF）</td>
+<td>端到端研究闭环编排（含隔离槽位协议）</td>
 </tr>
 <tr>
 <td><code>fin-idea-discovery</code></td>
-<td>想法发现 + 数据验证</td>
+<td>研究想法发现 + 数据前置可行性核验</td>
 </tr>
 <tr>
 <td><code>fin-lit-review</code></td>
-<td>系统性文献综述</td>
+<td>多源系统性文献综述</td>
 </tr>
 <tr>
 <td><code>fin-generate-idea</code></td>
-<td>8-12 个排序想法（含实证验证）</td>
+<td>8–12 个可证伪排序想法</td>
 </tr>
 <tr>
 <td><code>fin-novelty-check</code></td>
-<td>新颖性验证（JF/JFE/RFS 查重）</td>
+<td>5-Tuple $(T,Y,I,S,K)$ 结构化新颖性与定位矩阵</td>
 </tr>
 <tr>
 <td><code>fin-experiment-design</code></td>
-<td>完整实证设计（DID/IV/RD/PSM）</td>
-</tr>
-<tr>
-<td><code>fin-paper-writing</code></td>
-<td>论文写作编排</td>
-</tr>
-<tr>
-<td><code>fin-paper-draft</code></td>
-<td>正文生成（LaTeX）</td>
-</tr>
-<tr>
-<td><code>fin-paper-plan</code></td>
-<td>大纲生成（30 种期刊模板）</td>
-</tr>
-<tr>
-<td><code>fin-paper-figure</code></td>
-<td>图表生成（≥300 DPI，20+类型）</td>
-</tr>
-<tr>
-<td><code>fin-paper-convert</code></td>
-<td>LaTeX 编译</td>
-</tr>
-<tr>
-<td><code>fin-review-loop</code></td>
-<td>多轮对抗性 review</td>
-</tr>
-<tr>
-<td><code>fin-submit-check</code></td>
-<td>投稿前检查</td>
+<td>6 类因果路由 + DAG 审计 + DSL/PPI++ 去偏设计</td>
 </tr>
 <tr>
 <td><code>fin-data-acquisition</code></td>
-<td>数据获取 + 回归脚本生成</td>
+<td>本地实证库优先 + 反代理洗白 + 政策重叠核查 + 43 MCP</td>
+</tr>
+<tr>
+<td><code>fin-paper-writing</code></td>
+<td>多章节论文写作编排与语言质量门控</td>
+</tr>
+<tr>
+<td><code>fin-paper-draft</code></td>
+<td><code>\empval{}</code> 零漂移正文生成 + 3 层反 DOI 劫持 + AEA 复现包</td>
+</tr>
+<tr>
+<td><code>fin-paper-plan</code></td>
+<td>30 种顶刊结构化大纲与段落质量门槛</td>
+</tr>
+<tr>
+<td><code>fin-paper-figure</code></td>
+<td>灰度安全出版图表（≥300 DPI）+ Empirical Lab Studio v2.5</td>
+</tr>
+<tr>
+<td><code>fin-paper-convert</code></td>
+<td>LaTeX 编译与多格式导出</td>
+</tr>
+<tr>
+<td><code>fin-review-loop</code></td>
+<td><code>econ-review</code> Findings Ledger + 可执行红队审稿 #2 + R&amp;R 工作台</td>
+</tr>
+<tr>
+<td><code>fin-submit-check</code></td>
+<td>投稿前自动化门禁与十大检查清单</td>
 </tr>
 <tr>
 <td><code>fin-brief-generator</code></td>
@@ -1603,59 +1738,19 @@
 </tr>
 <tr>
 <td><code>fin-viz-launch</code></td>
-<td>自然语言 → 学术图表</td>
+<td>自然语言 → 学术统计图表</td>
+</tr>
+<tr>
+<td><code>fin-arch-diagram</code></td>
+<td>研究/系统架构图、流程图与 CONSORT 树图（graphviz / matplotlib 双后端）</td>
 </tr>
 </tbody>
 </table>
-<p>完整 18 个 skill 文件在 <code>.cursor/skills/</code>。</p>
-<h2 id="8-mcp-mcp_count">8. MCP 数据源（<code>{{MCP_COUNT}}</code> 个目录，自动生成）</h2>
-<blockquote>
-<p>数字由 <code>scripts/count_mcp.py</code> 自动扫描并写入 <code>.docs-cache/MCP_COUNT.txt</code>。</p>
-</blockquote>
-<table>
-<thead>
-<tr>
-<th>类型</th>
-<th>数量</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>学术文献</td>
-<td>5</td>
-<td>OpenAlex, ArXiv, Context7, Semantic Scholar, NBER</td>
-</tr>
-<tr>
-<td>A 股数据</td>
-<td>4</td>
-<td>Tushare, Wind, CSMAR, 东方财富研报</td>
-</tr>
-<tr>
-<td>美股/全球</td>
-<td>3</td>
-<td>yfinance, SEC EDGAR, enhanced-finance</td>
-</tr>
-<tr>
-<td>宏观经济</td>
-<td>10</td>
-<td>World Bank, IMF, OECD, BEA, Fed, FRED, EODHD, financial 等</td>
-</tr>
-<tr>
-<td>工具类</td>
-<td>21+</td>
-<td>浏览器、文件系统、LaTeX、pandas、加密货币等</td>
-</tr>
-</tbody>
-</table>
-<p>完整列表：<code>python scripts/register_mcp_servers.py --list</code> 或 <code>ls mcp_servers/user_*/</code>。</p>
 <hr />
-<h2 id="_1">维护说明</h2>
+<h2 id="6-mcp-43">6. MCP 数据源（43 个服务器目录）</h2>
 <ul>
-<li>本文件当前为<strong>人工编写的初始版</strong>（2026-06-27）</li>
-<li>计划：未来用 <code>mkdocstrings</code> 从 docstring 自动生成</li>
-<li>不在本文件列出的模块属于<strong>内部实现细节</strong>，可能随时变更</li>
-<li>发现过时内容请提交 PR 或 issue</li>
+<li><strong>总计 43 个目录</strong>：28 个免 Key 免费 · 12 个需 API Key · 3 个 opt-in 法律风险源默认禁用（详见 <a href="../MCP_SERVER_TIERING/">MCP_SERVER_TIERING.md</a> 与 <a href="../MOCK_DATA_POLICY/">MOCK_DATA_POLICY.md</a>）。</li>
+<li>一键导入任意 IDE：<code>finai setup-ide --target all --profile academic --apply</code> 或 <code>python scripts/register_mcp_servers.py --list</code>。</li>
 </ul>
 
 

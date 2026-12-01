@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="经济金融领域 AI 学术研究工作流文档">
+        <meta name="description" content="面向经济与金融实证研究的可信 AI 研究操作系统文档">
       
       
         <meta name="author" content="FinAI Research Workflow Contributors">
@@ -15,6 +15,10 @@
         <link rel="canonical" href="https://csmar432.github.io/finai-research/MOCK_DATA_POLICY/">
       
       
+        <link rel="prev" href="../MCP_SERVER_TIERING/">
+      
+      
+        <link rel="next" href="../external_data_sources/">
       
       
         
@@ -25,7 +29,7 @@
     
     
       
-        <title>Mock Data Policy（模拟数据策略） - FinResearch Agent 文档</title>
+        <title>数据溯源与 Mock 政策 - FinAI Research Workflow 文档</title>
       
     
     
@@ -78,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#mock-data-policy" class="md-skip">
+        <a href="#mock-data-policy-fail-closed" class="md-skip">
           跳转至
         </a>
       
@@ -92,7 +96,7 @@
 
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="页眉">
-    <a href=".." title="FinResearch Agent 文档" class="md-header__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+    <a href=".." title="FinAI Research Workflow 文档" class="md-header__button md-logo" aria-label="FinAI Research Workflow 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -106,13 +110,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            FinResearch Agent 文档
+            FinAI Research Workflow 文档
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Mock Data Policy（模拟数据策略）
+              数据溯源与 Mock 政策
             
           </span>
         </div>
@@ -244,11 +248,11 @@
     
     
       <li class="md-tabs__item">
-        <a href="../tutorials/" class="md-tabs__link">
+        <a href="../IDE_HARNESS_SETUP/" class="md-tabs__link">
           
   
   
-  快速入门
+  快速入门与接入
 
         </a>
       </li>
@@ -260,15 +264,17 @@
   
   
   
+    
+  
   
     
     
-      <li class="md-tabs__item">
+      <li class="md-tabs__item md-tabs__item--active">
         <a href="../tutorials/04-mcp-marketplace/" class="md-tabs__link">
           
   
   
-  MCP 工具
+  数据治理与 MCP
 
         </a>
       </li>
@@ -288,7 +294,7 @@
           
   
   
-  进阶
+  进阶与 API
 
         </a>
       </li>
@@ -308,7 +314,7 @@
           
   
   
-  项目
+  架构与引用
 
         </a>
       </li>
@@ -338,13 +344,13 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href=".." title="FinResearch Agent 文档" class="md-nav__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+    <a href=".." title="FinAI Research Workflow 文档" class="md-nav__button md-logo" aria-label="FinAI Research Workflow 文档" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
 
     </a>
-    FinResearch Agent 文档
+    FinAI Research Workflow 文档
   </label>
   
     <div class="md-nav__source">
@@ -418,7 +424,7 @@
   <span class="md-ellipsis">
     
   
-    快速入门
+    快速入门与接入
   
 
     
@@ -434,11 +440,39 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    快速入门
+    快速入门与接入
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../IDE_HARNESS_SETUP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    36 款 IDE / Harness 一键导入
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -482,7 +516,35 @@
   <span class="md-ellipsis">
     
   
-    安装配置
+    安装与首次运行
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DOCKER_INSTALL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker 容器化部署
   
 
     
@@ -538,7 +600,7 @@
   <span class="md-ellipsis">
     
   
-    研究方向设计
+    研究方向系统
   
 
     
@@ -563,33 +625,38 @@
       
   
   
+    
   
   
+  
     
     
     
     
+      
+        
+        
       
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
             
   
   
   <span class="md-ellipsis">
     
   
-    MCP 工具
+    数据治理与 MCP
   
 
     
@@ -600,12 +667,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_3">
             <span class="md-nav__icon md-icon"></span>
             
   
-    MCP 工具
+    数据治理与 MCP
   
 
           </label>
@@ -625,7 +692,7 @@
   <span class="md-ellipsis">
     
   
-    MCP 市场
+    MCP 工具市场
   
 
     
@@ -646,6 +713,153 @@
   
   
     <li class="md-nav__item">
+      <a href="../MCP_SERVER_TIERING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    43 个 MCP 分层与透明披露
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据溯源与 Mock 政策
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据溯源与 Mock 政策
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 科研诚信设计初衷
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-mcp_mock_mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 受 MCP_MOCK_MODE 管控的服务器分类
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-mcp_mock_mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. MCP_MOCK_MODE 三档控制模式
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 真实数据替代路径速查
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../external_data_sources/" class="md-nav__link">
         
   
@@ -653,7 +867,7 @@
   <span class="md-ellipsis">
     
   
-    数据源参考
+    外部数据源参考
   
 
     
@@ -704,7 +918,7 @@
   <span class="md-ellipsis">
     
   
-    进阶
+    进阶与 API
   
 
     
@@ -720,7 +934,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    进阶
+    进阶与 API
   
 
           </label>
@@ -761,6 +975,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../writing-guide/ANTI_AI_WRITING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    去 AI 味学术写作规范
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api_reference/" class="md-nav__link">
         
   
@@ -768,7 +1010,7 @@
   <span class="md-ellipsis">
     
   
-    API 参考
+    Python API 参考
   
 
     
@@ -819,7 +1061,7 @@
   <span class="md-ellipsis">
     
   
-    项目
+    架构与引用
   
 
     
@@ -835,7 +1077,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    项目
+    架构与引用
   
 
           </label>
@@ -855,7 +1097,63 @@
   <span class="md-ellipsis">
     
   
-    架构设计
+    系统架构设计
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR_INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    架构决策记录 (ADR)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CITATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    学术引用指南
   
 
     
@@ -903,10 +1201,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#_1" class="md-nav__link">
+  <a href="#1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        背景
+        1. 科研诚信设计初衷
       
     </span>
   </a>
@@ -914,10 +1212,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#default" class="md-nav__link">
+  <a href="#2-mcp_mock_mode" class="md-nav__link">
     <span class="md-ellipsis">
       
-        默认行为（Default）
+        2. 受 MCP_MOCK_MODE 管控的服务器分类
       
     </span>
   </a>
@@ -925,10 +1223,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#3-mcp_mock_mode" class="md-nav__link">
     <span class="md-ellipsis">
       
-        三种模式
+        3. MCP_MOCK_MODE 三档控制模式
       
     </span>
   </a>
@@ -936,32 +1234,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#mock" class="md-nav__link">
+  <a href="#4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        何时禁止使用 Mock 数据
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        替代方案
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        修复历史
+        4. 真实数据替代路径速查
       
     </span>
   </a>
@@ -985,187 +1261,114 @@
 
 
 
-<h1 id="mock-data-policy">Mock Data Policy（模拟数据策略）</h1>
+<h1 id="mock-data-policy-fail-closed">Mock Data Policy（零静默模拟数据与 Fail-Closed 治理规范）</h1>
 <blockquote>
-<p><strong>版本</strong>: 2026-06-28 · <strong>影响范围</strong>: 5 个 MCP 服务器
-<strong>生效条件</strong>: 默认（用户无需配置）</p>
+<p><strong>更新版本</strong>: 2026-12-01 (<code>v0.6.1</code>)
+<strong>生效范围</strong>: 实证与写作全链路（<code>allow_synthetic=False</code>）+ 全部含演示/快照回退分支的 <strong>17 个 MCP 服务器</strong>
+<strong>默认状态</strong>: <strong>全局禁用（Fail-Closed，<code>MCP_MOCK_MODE=disabled</code>）</strong></p>
 </blockquote>
 <hr />
-<h2 id="_1">背景</h2>
-<p>2026-06-28 深度审计发现 5 个 MCP 服务器返回的是<strong>模拟/硬编码/公开数据快照</strong>，而非实时 API 数据。存在科研诚信风险：</p>
+<h2 id="1">1. 科研诚信设计初衷</h2>
+<p>在经济与金融实证研究中，未加声明的模拟数据（Mock Data）或静态硬编码快照一旦混入回归表或文献综述，将造成致命的学术不端风险。因此 FinAI 在两个层面实施严格的 <strong>Fail-Closed（失败即阻断，绝不静默回退）</strong> 治理：</p>
+<ol>
+<li><strong>Python 实证与数据拉取层</strong>：<code>UniversalDataFetcher</code>、<code>CachedDataFetcher</code> 与 <code>finai lab</code> 默认 <code>allow_synthetic=False</code>（无真实面板且未显式加 <code>--allow-demo</code> 时立即非零退出报错）。</li>
+<li><strong>MCP 服务器层（<code>mcp_mock_helper.py</code> + <code>scripts/core/mock_data_governance.py</code>）</strong>：凡无实时 API、缺少必需 API Key 欲回退演示数据、或仅存静态年鉴快照的工具分支，统一受 <code>check_mock_permission()</code> 守卫拦截。</li>
+</ol>
+<hr />
+<h2 id="2-mcp_mock_mode">2. 受 <code>MCP_MOCK_MODE</code> 管控的服务器分类</h2>
 <table>
 <thead>
 <tr>
-<th>服务器</th>
-<th>风险等级</th>
-<th>数据来源</th>
+<th>类别</th>
+<th>涉及服务器</th>
+<th>默认 <code>MCP_MOCK_MODE=disabled</code> 下的行为</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>user_nber_wp</code></td>
-<td>🔴 高</td>
-<td><strong>编造的 paper_id</strong>（w32456/w32098/w31567）+ 硬编码引用计数</td>
+<td><strong>纯静态演示 / 年鉴快照（5 个）</strong></td>
+<td><code>user-nber-wp</code>、<code>user-bea-data</code>、<code>user-csmar</code>、<code>user-macro-datas</code>、<code>user-wuhan-stats</code></td>
+<td><strong>直接拒绝执行</strong>，提示改用真实公开源（OpenAlex / Fed / 本地真实 CSMAR 面板）</td>
 </tr>
 <tr>
-<td><code>user_bea_data</code></td>
-<td>🔴 高</td>
-<td>硬编码 GDP（$27.36T），无论 <code>year</code> 参数</td>
+<td><strong>需 Key 专业库（4 个）</strong></td>
+<td><code>user-sipo</code>、<code>user-chinese-customs</code>、<code>user-cnrd</code>、<code>user-third-party-esg</code></td>
+<td><strong>先检查 API Key</strong>：已配 Key 则正常请求真实接口；未配 Key 时拒绝返回模拟数据</td>
 </tr>
 <tr>
-<td><code>user_csmar</code></td>
-<td>🟡 中</td>
-<td>文件头自承认"提供模拟数据用于演示"</td>
+<td><strong>实时公开 API 断网兜底（2 个）</strong></td>
+<td><code>user-imf-data</code>、<code>user-oecd-data</code></td>
+<td><strong>优先执行真实 IMF / OECD SDMX-JSON 请求</strong>；仅当外部网络不可达欲回退示例值时触发拦截</td>
 </tr>
 <tr>
-<td><code>user_wuhan_stats</code></td>
-<td>🟡 中</td>
-<td>武汉市统计局公开年度报告的<strong>数据快照</strong>（非实时 API）</td>
-</tr>
-<tr>
-<td><code>user_macro_datas</code></td>
-<td>🟡 中</td>
-<td>马克数据网/科技部公报的<strong>数据快照</strong>（非实时 API）</td>
+<td><strong>混合终端/行情源（6 个）</strong></td>
+<td><code>user-eastmoney-bond</code>、<code>user-eastmoney-fund</code>、<code>user-eastmoney-option</code>、<code>user-eodhd</code>、<code>user-macro-ceic</code>、<code>user-wind</code></td>
+<td>真实公开行情工具正常执行；需机构终端授权的模拟子工具默认拒绝执行</td>
 </tr>
 </tbody>
 </table>
+<p><em>(此外，<code>user-yfinance</code> 在未安装 <code>yfinance</code> 包时同样遵循 Fail-Closed 拒绝静默伪造数据。)</em></p>
 <hr />
-<h2 id="default">默认行为（Default）</h2>
-<p><strong>所有这 5 个服务器默认 <code>MCP_MOCK_MODE=disabled</code></strong>。</p>
-<p>调用任何 mock 工具会返回：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"[user-nber-wp] 模拟数据已被禁用（默认模式; 设置 MCP_MOCK_MODE=allow 临时启用）"</span><span class="p">,</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"handle_search"</span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"disabled"</span><span class="p">,</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">"default_mode_reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"P0 科研诚信修复 2026-06-28: 默认禁用所有模拟数据，避免用户基于伪造数据发表错误结论"</span><span class="p">,</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">"to_enable_temporarily"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MCP_MOCK_MODE=allow"</span><span class="p">,</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nt">"data_source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MOCK_DISABLED"</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">}</span>
-</code></pre></div>
-<hr />
-<h2 id="_2">三种模式</h2>
-<p>通过环境变量 <code>MCP_MOCK_MODE</code> 控制：</p>
+<h2 id="3-mcp_mock_mode">3. <code>MCP_MOCK_MODE</code> 三档控制模式</h2>
 <table>
 <thead>
 <tr>
-<th>模式</th>
-<th>行为</th>
-<th>适用场景</th>
+<th>环境变量取值</th>
+<th>行为说明</th>
+<th>允许使用场景</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>disabled</code> (默认)</td>
-<td><strong>拒绝执行</strong>，返回错误</td>
-<td>生产研究、论文写作、任何拟发表输出</td>
+<td><code>disabled</code>（<strong>默认</strong>）</td>
+<td>拒绝一切模拟/静态演示返回，输出清晰错误原因与真实替代建议</td>
+<td><strong>所有正式学术研究、实证回归、论文草稿与投稿包生成</strong></td>
 </tr>
 <tr>
 <td><code>confirm</code></td>
-<td>返回确认提示，要求 LLM 在请求中含批准关键词（"确认"、"confirm" 等）</td>
-<td>LLM agent 自动交互场景</td>
+<td>返回二次确认提示，要求调用方显式确认知晓模拟数据属性</td>
+<td>受控交互式调试</td>
 </tr>
 <tr>
 <td><code>allow</code></td>
-<td>直接通过，无任何提示</td>
-<td>演示、UI 测试、教学</td>
+<td>允许返回演示数据，但强制附带 <code>_mock</code> / <code>MOCK DATA</code> 水印标签</td>
+<td><strong>仅限纯软件流程演示、课堂教学与 CI 冒烟测试</strong></td>
 </tr>
 </tbody>
 </table>
-<p>设置示例：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># 演示场景</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">MCP_MOCK_MODE</span><span class="o">=</span>allow
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>python<span class="w"> </span>scripts/agent_pipeline.py<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"..."</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># 生产研究（默认）</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">unset</span><span class="w"> </span>MCP_MOCK_MODE
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>python<span class="w"> </span>scripts/agent_pipeline.py<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"..."</span>
+<p>命令行显式演示示例（不污染正式项目）：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 实证实验室零数据冒烟体验（显式传入 --allow-demo 并隔离输出目录）</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>finai<span class="w"> </span>lab<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"碳排放权交易与企业绿色创新"</span><span class="w"> </span>--allow-demo<span class="w"> </span>--output-dir<span class="w"> </span>./output/demo_lab
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># 正式学术研究（保持默认，严禁设置 MCP_MOCK_MODE=allow）</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">unset</span><span class="w"> </span>MCP_MOCK_MODE
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>finai<span class="w"> </span>lab<span class="w"> </span>--panel<span class="w"> </span>data/firm_panel.csv<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"碳排放权交易与企业绿色创新"</span>
 </code></pre></div>
 <hr />
-<h2 id="mock">何时<strong>禁止</strong>使用 Mock 数据</h2>
+<h2 id="4">4. 真实数据替代路径速查</h2>
 <table>
 <thead>
 <tr>
-<th>场景</th>
-<th>允许 mock？</th>
+<th>研究需求</th>
+<th>推荐真实合规路径</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>演示 pipeline 流程</td>
-<td>✅ 允许（<code>MCP_MOCK_MODE=allow</code>）</td>
+<td>NBER / 顶刊工作论文检索</td>
+<td><code>user-openalex</code>（4亿+ 论文）、<code>user-arxiv</code>、<code>user-semantic-scholar</code></td>
 </tr>
 <tr>
-<td>教学示例</td>
-<td>✅ 允许</td>
+<td>美国与全球宏观序列</td>
+<td><code>user-fed-data</code>、<code>user-wb-data</code>、<code>user-imf-data</code>、<code>user-oecd-data</code></td>
 </tr>
 <tr>
-<td>单元测试</td>
-<td>✅ 允许</td>
+<td>中国上市公司微观财务与治理</td>
+<td>将机构导出的真实 CSMAR / Wind / CNRDS 面板放入 <code>data/</code>（或设 <code>FINAI_EMPIRICAL_DATA_ROOT</code>），或配置 <code>TUSHARE_TOKEN</code> 使用 <code>user-tushare</code></td>
 </tr>
 <tr>
-<td><strong>论文写作 / 拟发表输出</strong></td>
-<td>❌ <strong>禁止</strong></td>
-</tr>
-<tr>
-<td><strong>实证研究回归</strong></td>
-<td>❌ <strong>禁止</strong></td>
-</tr>
-<tr>
-<td><strong>正式数据获取</strong></td>
-<td>❌ <strong>禁止</strong></td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2 id="_3">替代方案</h2>
-<p>如果需要这些服务器的真实数据：</p>
-<table>
-<thead>
-<tr>
-<th>需求</th>
-<th>替代服务器</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>NBER 工作论文</td>
-<td><code>user_openalex</code>, <code>user-arxiv</code>, <code>user-semantic-scholar</code></td>
-</tr>
-<tr>
-<td>美国 GDP / BEA 数据</td>
-<td><code>user-fed-data</code>, <code>user-bea-data</code> (需 BEA_API_KEY)</td>
-</tr>
-<tr>
-<td>CSMAR 中国上市公司数据</td>
-<td><code>user-csmar</code> (需机构账号 CSMAR_API_KEY)</td>
-</tr>
-<tr>
-<td>中国省/市统计</td>
-<td><code>user-province-stats</code>, <code>user-hubei-stats</code>, <code>user-wuhan-stats</code> (公开年报快照)</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2 id="_4">修复历史</h2>
-<table>
-<thead>
-<tr>
-<th>日期</th>
-<th>修复</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>2026-06-28</td>
-<td>默认 MCP_MOCK_MODE 从 <code>confirm</code> 改为 <code>disabled</code></td>
-</tr>
-<tr>
-<td>2026-06-28</td>
-<td><code>user_wuhan_stats</code> 和 <code>user_macro_datas</code> 新增 <code>check_mock_permission</code> 拦截</td>
-</tr>
-<tr>
-<td>2026-06-28</td>
-<td>README 增加顶部红色警告</td>
+<td>中国专利与海关微观明细</td>
+<td>将真实 IPC 绿色专利 / 海关 HS 面板放入本地实证库（通过 <code>EmpiricalCatalog</code> 加载），或配置对应 API Key</td>
 </tr>
 </tbody>
 </table>
