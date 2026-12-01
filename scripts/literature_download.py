@@ -359,8 +359,15 @@ def get_semantic_details(paper_id: str) -> dict | None:
 
 # ── OpenAlex ─────────────────────────────────────────────────────────────────
 
+def _reconstruct_openalex_abstract(inverted_index: object) -> str:
+    """Reconstruct plain-text abstract from OpenAlex abstract_inverted_index."""
+    from scripts.core.novelty_engine import reconstruct_openalex_abstract
+
+    return reconstruct_openalex_abstract(inverted_index)
+
+
 def search_openalex(query: str, limit: int = 20) -> list[dict]:
-    """搜索 OpenAlex。"""
+    """搜索 OpenAlex（自动还原 abstract_inverted_index，保证 0% 摘要丢失）。"""
     if not _REQUESTS_AVAILABLE:
         return []
     try:
@@ -379,17 +386,29 @@ def search_openalex(query: str, limit: int = 20) -> list[dict]:
         data = resp.json()
         results = []
         for w in data.get("results", []):
-            authors = [a["author"]["display_name"] for a in w.get("authorships", [])[:5]]
+            authors = [
+                (a.get("author") or {}).get("display_name", "")
+                for a in (w.get("authorships") or [])[:5]
+                if isinstance(a, dict) and (a.get("author") or {}).get("display_name")
+            ]
+            primary_loc = w.get("primary_location") or {}
+            source_obj = primary_loc.get("source") if isinstance(primary_loc, dict) else {}
+            venue = source_obj.get("display_name", "") if isinstance(source_obj, dict) else ""
+            best_oa = w.get("best_oa_location") or {}
+            pdf_url = best_oa.get("pdf_url", "") if isinstance(best_oa, dict) else ""
+            raw_doi = w.get("doi") or ""
+            doi = raw_doi.replace("https://doi.org/", "") if isinstance(raw_doi, str) else ""
+            abstract_text = _reconstruct_openalex_abstract(w.get("abstract_inverted_index"))
             results.append({
-                "id": w["id"].split("/")[-1],
-                "title": w.get("title", ""),
+                "id": str(w.get("id") or "").split("/")[-1],
+                "title": w.get("title") or "",
                 "authors": authors,
-                "abstract": w.get("abstract_inverted_index", ""),  # OpenAlex returns inverted index
+                "abstract": abstract_text,
                 "year": w.get("publication_year"),
-                "venue": w.get("primary_location", {}).get("source", {}).get("display_name", ""),
-                "doi": w.get("doi", "").replace("https://doi.org/", ""),
-                "citation_count": w.get("cited_by_count", 0),
-                "pdf_url": w.get("best_oa_location", {}).get("pdf_url", ""),
+                "venue": venue or "",
+                "doi": doi,
+                "citation_count": w.get("cited_by_count", 0) or 0,
+                "pdf_url": pdf_url or "",
             })
         return results
     except Exception as e:
