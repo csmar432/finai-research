@@ -926,6 +926,123 @@ def _safe_nonneg_int(val: Any) -> int | None:
     return n if n >= 0 else None
 
 
+def _has_llm_annotated_variable(pkg: Mapping[str, Any]) -> bool:
+    """Return True if any construct/variable in pkg is tagged source_type='llm_annotated'."""
+    for key in ("source_type", "x_source_type", "y_source_type"):
+        if str(pkg.get(key) or "").strip().lower() == "llm_annotated":
+            return True
+    for container_key in ("variables", "variable_jobs", "construct_metadata", "annotations"):
+        container = pkg.get(container_key)
+        if isinstance(container, Mapping):
+            for val in container.values():
+                if isinstance(val, Mapping) and str(val.get("source_type") or "").strip().lower() == "llm_annotated":
+                    return True
+        elif isinstance(container, list):
+            for item in container:
+                if isinstance(item, Mapping) and str(item.get("source_type") or "").strip().lower() == "llm_annotated":
+                    return True
+    return False
+
+
+def _has_valid_dsl_ppi_audit(pkg: Mapping[str, Any]) -> bool:
+    """Return True if pkg carries a valid DSL/PPI++ debiasing audit block."""
+    audit = pkg.get("dsl_ppi_audit")
+    if not isinstance(audit, Mapping):
+        return False
+    n_audit = _safe_nonneg_int(audit.get("n_audit"))
+    if n_audit is None or n_audit <= 0:
+        return False
+    debiased = audit.get("debiased")
+    if isinstance(debiased, Mapping):
+        coef = debiased.get("coef")
+        se = debiased.get("se")
+        try:
+            if coef is not None and se is not None and math.isfinite(float(coef)) and math.isfinite(float(se)):
+                return True
+        except (TypeError, ValueError):
+            return False
+    return False
+
+
+def _audit_policy_grounding(pkg: Mapping[str, Any]) -> list[PackageFinding]:
+    """Audit optional policy_grounding metadata for miscoded adoption years or confounder overlaps."""
+    pg = pkg.get("policy_grounding")
+    if not isinstance(pg, Mapping):
+        return []
+    out: list[PackageFinding] = []
+    policy_query = str(pg.get("policy_id") or pg.get("policy_name") or "").strip()
+
+    # 1. Adoption year validation
+    invalid_years = pg.get("invalid_years")
+    if pg.get("adoption_valid") is False or (isinstance(invalid_years, list) and len(invalid_years) > 0):
+        out.append(
+            PackageFinding(
+                "error",
+                "policy_adoption_year_miscoded",
+                f"政策落地年份编码有误（policy={policy_query or 'unknown'}, invalid_years={invalid_years}）",
+            )
+        )
+    elif policy_query and isinstance(pg.get("declared_years"), list) and pg["declared_years"]:
+        from scripts.core.policy_grounder import PolicyGrounder
+
+        res = PolicyGrounder().validate_adoption_years(policy_query, pg["declared_years"])
+        if not res.valid:
+            out.append(
+                PackageFinding(
+                    "error",
+                    "policy_adoption_year_miscoded",
+                    res.reason,
+                )
+            )
+
+    # 2. Unresolved confounder-policy overlap
+    unresolved = pg.get("unresolved_confounders")
+    if isinstance(unresolved, list) and unresolved:
+        out.append(
+            PackageFinding(
+                "error",
+                "policy_confounder_overlap",
+                f"存在未排除的同期混淆政策重叠：{unresolved}（须在稳健性中做排他检验或控制同期政策交互项）",
+            )
+        )
+    else:
+        controlled = {
+            str(x).strip().lower()
+            for x in (pg.get("controlled_confounders") or [])
+            if str(x).strip()
+        }
+        overlaps = pg.get("confounder_overlaps")
+        if overlaps is None and policy_query and isinstance(pg.get("sample_window"), (list, tuple)) and len(pg["sample_window"]) == 2:
+            from scripts.core.policy_grounder import PolicyGrounder
+
+            s_start, s_end = int(pg["sample_window"][0]), int(pg["sample_window"][1])
+            detected = PolicyGrounder().detect_confounder_overlaps(policy_query, s_start, s_end)
+            overlaps = [
+                {"confounder_id": c.confounder_id, "severity": c.severity}
+                for c in detected
+                if c.severity == "high"
+            ]
+        if isinstance(overlaps, list) and overlaps:
+            missing_ctrl: list[str] = []
+            for ov in overlaps:
+                cid = (
+                    str(ov.get("confounder_id") or ov.get("id") or "").strip()
+                    if isinstance(ov, Mapping)
+                    else str(ov).strip()
+                )
+                if cid and cid.lower() not in controlled:
+                    missing_ctrl.append(cid)
+            if missing_ctrl:
+                out.append(
+                    PackageFinding(
+                        "warning",
+                        "policy_confounder_overlap",
+                        f"样本期内存在同期混淆政策 {missing_ctrl} 尚未纳入排他性稳健性检验",
+                    )
+                )
+    return out
+
+
 def write_gate(pkg: Mapping[str, Any]) -> list[PackageFinding]:
     """Five-way conjunction. Passing one door is not enough."""
     findings = validate_package(pkg)
@@ -1016,6 +1133,15 @@ def write_gate(pkg: Mapping[str, Any]) -> list[PackageFinding]:
                     "截面稿第四件是更紧比较，不要套事件图门",
                 )
             )
+    if _has_llm_annotated_variable(pkg) and not _has_valid_dsl_ppi_audit(pkg):
+        findings.append(
+            PackageFinding(
+                "error",
+                "measurement_error_uncorrected",
+                "检测到 source_type='llm_annotated' 变量但缺少有效的 dsl_ppi_audit 去偏审计块（须使用 PPI++/DSL 校正非经典测量误差）",
+            )
+        )
+    findings.extend(_audit_policy_grounding(pkg))
     return findings
 
 

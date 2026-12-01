@@ -32,14 +32,17 @@ from __future__ import annotations
 
 import json
 import logging
-_log = logging.getLogger("universal_data_fetcher")
 import sys
+import urllib.parse
+import urllib.request
 import warnings
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any
+
+_log = logging.getLogger("universal_data_fetcher")
 
 import numpy as np
 import pandas as pd
@@ -144,7 +147,7 @@ KNOWN_ENTITY_LIST: list[dict] = [
      "sanction_date": "2019-05-22", "sanction_year": 2019, "cohort": "2019_huawei", "product_scope": "监控设备"},
     {"company": "中芯国际", "stock_code": "688981.SH", "bis_name": "SMIC",
      "sanction_date": "2020-12-18", "sanction_year": 2020, "cohort": "2020_smic", "product_scope": "半导体制造"},
-    {"company": "长江存储", "stock_code": "688072.SH", "bis_name": "YMTC",
+    {"company": "长江存储", "stock_code": "", "bis_name": "YMTC",
      "sanction_date": "2022-12-15", "sanction_year": 2022, "cohort": "2022_chip_ban", "product_scope": "NAND闪存"},
     {"company": "北方华创", "stock_code": "002371.SZ", "bis_name": "Naura Technology",
      "sanction_date": "2024-12-02", "sanction_year": 2024, "cohort": "2024_dec_140", "product_scope": "半导体设备"},
@@ -359,8 +362,25 @@ class DataFetcher:
 class AStockFinancialFetcher(DataFetcher):
     """A股财务数据获取器"""
 
-    def try_mcp(self, ts_code: str = "", **kwargs) -> tuple[bool, Any, str]:
+    @staticmethod
+    def _resolve_stock_code(stock: str = "", ts_code: str = "") -> str:
+        """Accept either ``stock`` or ``ts_code`` (CLI uses ``--ts-code``)."""
+        return (stock or ts_code or "").strip()
+
+    @staticmethod
+    def _to_baostock_code(code: str) -> str:
+        c = code.strip().upper()
+        if c.endswith(".SH"):
+            return f"sh.{c[:-3]}"
+        if c.endswith(".SZ"):
+            return f"sz.{c[:-3]}"
+        if c.endswith(".BJ"):
+            return f"bj.{c[:-3]}"
+        return c.lower()
+
+    def try_mcp(self, ts_code: str = "", stock: str = "", **kwargs) -> tuple[bool, Any, str]:
         """Layer 1: MCP Tushare"""
+        resolved_code = self._resolve_stock_code(stock=stock, ts_code=ts_code)
         # 注意：MCP调用需要在Cursor中通过CallMcpTool执行
         # 这里检查环境变量是否有token，但不实际调用MCP
         from dotenv import load_dotenv
@@ -378,26 +398,28 @@ class AStockFinancialFetcher(DataFetcher):
                 from scripts.core.paid_source_notifier import paid_notifier
                 paid_notifier.warn_if_paid(
                     "user-tushare", "try_mcp",
-                    reason=f"Tushare Token 未配置, 调用 {ts_code or '标的'} 将走 fallback",
+                    reason=f"Tushare Token 未配置, 调用 {resolved_code or '标的'} 将走 fallback",
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                _log.debug("paid_notifier unavailable: %s", exc)
             return False, None, "TUSHARE_TOKEN not set"
         # MCP不可在脚本层直接调用，返回False让fallback生效
         return False, None, "MCP requires CallMcpTool in Cursor context"
 
-    def try_akshare(self, stock: str = "", **kwargs) -> tuple[bool, Any, str]:
+    def try_akshare(self, stock: str = "", ts_code: str = "", **kwargs) -> tuple[bool, Any, str]:
         """Layer 2a: akshare"""
-        try:
-            import akshare as ak
-            # 尝试获取财务指标
-            code = stock.replace(".SH", "").replace(".SZ", "").replace(".BJ", "")
-            df = ak.stock_financial_analysis_indicator(symbol=code, start_year="2015", end_year="2025")
-            if df is not None and not df.empty:
-                df["stock_code"] = stock
-                return True, df, ""
-        except Exception as e:  # noqa: S110  # intentional: data fetcher must not crash on optional feature
-            _log.debug("akshare stock_financial_analysis_indicator failed for %s: %s", code, e)
+        resolved = self._resolve_stock_code(stock=stock, ts_code=ts_code)
+        code = resolved.replace(".SH", "").replace(".SZ", "").replace(".BJ", "")
+        if code:
+            try:
+                import akshare as ak
+                # 尝试获取财务指标
+                df = ak.stock_financial_analysis_indicator(symbol=code, start_year="2015", end_year="2025")
+                if df is not None and not df.empty:
+                    df["stock_code"] = resolved
+                    return True, df, ""
+            except Exception as e:
+                _log.debug("akshare stock_financial_analysis_indicator failed for %s: %s", code, e)
 
         # 尝试全市场财务摘要
         try:
@@ -409,12 +431,15 @@ class AStockFinancialFetcher(DataFetcher):
             return False, None, str(e)
         return False, None, "akshare returned empty data"
 
-    def try_baostock(self, stock: str = "", **kwargs) -> tuple[bool, Any, str]:
+    def try_baostock(self, stock: str = "", ts_code: str = "", **kwargs) -> tuple[bool, Any, str]:
         """Layer 2b: baostock"""
+        resolved = self._resolve_stock_code(stock=stock, ts_code=ts_code)
+        if not resolved:
+            return False, None, "no stock/ts_code provided"
         try:
             import baostock as bs
             bs.login()
-            code_bs = stock.replace(".SH", "sh.").replace(".SZ", "sz.").replace(".BJ", "bj.")
+            code_bs = self._to_baostock_code(resolved)
             rs = bs.query_profit_sheet_data(code_bs, start_date="2015-01-01", end_date="2025-12-31")
             rows = []
             while rs.error_code == "0" and rs.next():
@@ -422,17 +447,18 @@ class AStockFinancialFetcher(DataFetcher):
             bs.logout()
             if rows:
                 df = pd.DataFrame(rows, columns=rs.fields)
-                df["stock_code"] = stock
+                df["stock_code"] = resolved
                 return True, df, ""
         except Exception as e:
             return False, None, str(e)
         return False, None, "baostock returned empty data"
 
-    def try_yfinance(self, ticker: str = "", **kwargs) -> tuple[bool, Any, str]:
+    def try_yfinance(self, ticker: str = "", ts_code: str = "", stock: str = "", **kwargs) -> tuple[bool, Any, str]:
         """Layer 2c: yfinance（适用于美股、港股和中概股 ADR）
 
         注：YFINANCE_USE_CURL_CFFI=false 在模块顶部设置（解决 SSL 不兼容问题）。
         """
+        ticker = ticker or self._resolve_stock_code(stock=stock, ts_code=ts_code)
         if not ticker:
             return False, None, "no ticker"
         # 常见 A股→ADR / 美股 / 港股映射
@@ -477,21 +503,33 @@ class AStockFinancialFetcher(DataFetcher):
         except Exception as e:
             return False, None, str(e)
 
-    def try_http(self, stock: str = "", **kwargs) -> tuple[bool, Any, str]:
-        """Layer 3: 直接HTTP请求到东方财富"""
+    def try_http(self, stock: str = "", ts_code: str = "", **kwargs) -> tuple[bool, Any, str]:
+        """Layer 3: 直接HTTP请求到东方财富财务报表接口（禁止返回K线行情代替财务报表）"""
+        resolved = self._resolve_stock_code(stock=stock, ts_code=ts_code)
+        if not resolved:
+            return False, None, "no stock/ts_code provided"
         try:
-            code_num = stock.replace(".SH", "").replace(".SZ", "").replace(".BJ", "")
-            exchange = "sh" if stock.endswith(".SH") else "sz"
-            url = f"https://push2his.eastmoney.com/api/qt/stock/kline/get?secid={1 if exchange=='sh' else 0}.{code_num}&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20150101&end=20251231"
-            # P5-6 audit-2026-07-23: 使用 _SHARED_SESSION 复用 keep-alive 连接
+            code_num = resolved.replace(".SH", "").replace(".SZ", "").replace(".BJ", "")
+            url = (
+                "https://datacenter-web.eastmoney.com/api/data/v1/get"
+                f"?reportName=RPT_LICO_FN_CPD&columns=ALL"
+                f"&filter=(SECURITY_CODE%3D%22{urllib.parse.quote(code_num)}%22)"
+                "&pageNumber=1&pageSize=40"
+            )
             resp = _SHARED_SESSION.get(url, timeout=10)
             if resp.status_code == 200:
-                data = resp.json()
-                if data.get("data") and data["data"].get("klines"):
-                    return True, data, ""
+                payload = resp.json()
+                # Reject K-line price responses masquerading as financial statements
+                if isinstance(payload, dict) and isinstance(payload.get("data"), dict) and "klines" in payload["data"]:
+                    return False, None, "rejected kline price payload as financial statements"
+                rows = (payload.get("result") or {}).get("data") if isinstance(payload, dict) else None
+                if isinstance(rows, list) and rows:
+                    df = pd.DataFrame(rows)
+                    df["stock_code"] = resolved
+                    return True, df, ""
         except Exception as e:
             return False, None, str(e)
-        return False, None, "HTTP fallback failed"
+        return False, None, "HTTP financial statement fallback failed"
 
 
 # ─── 宏观数据获取器 ────────────────────────────────────────────────────────────
@@ -529,12 +567,22 @@ class MacroDataFetcher(DataFetcher):
         import time
 
         indicator_codes = {
-            "gdp": "NY.GDP.MKTP.CD", "gdp_growth": "NY.GDP.MKTP.KD.ZG",
-            "cpi": "FP.CPI.TOTL.ZG", "m2": "FM.LBL.NGMA.GD.ZS",
-            "ppi": "FP.CPI.TOTL.ZG", "unemployment": "SL.UEM.TOTL.ZS",
-            "population": "SP.POP.TOTL", "trade": "NE.EXP.GNFS.ZS",
+            "gdp": "NY.GDP.MKTP.CD",
+            "gdp_growth": "NY.GDP.MKTP.KD.ZG",
+            "cpi": "FP.CPI.TOTL.ZG",
+            "m2": "FM.LBL.NGMA.GD.ZS",
+            "unemployment": "SL.UEM.TOTL.ZS",
+            "population": "SP.POP.TOTL",
+            "trade": "NE.EXP.GNFS.ZS",
         }
-        code = indicator_codes.get(indicator.lower(), "NY.GDP.MKTP.CD")
+        ind_key = (indicator or "").strip().lower()
+        code = indicator_codes.get(ind_key)
+        if not code:
+            return (
+                False,
+                None,
+                f"World Bank API has no direct indicator for '{indicator}' (refusing proxy substitution)",
+            )
 
         # Attempt 1: urllib with HTTPS
         for attempt in range(2):
@@ -625,6 +673,34 @@ class PatentDataFetcher(DataFetcher):
         # akshare没有直接的专利接口，返回失败
         return False, None, "akshare has no patent API"
 
+    @staticmethod
+    def _is_html_login_or_captcha(resp: Any) -> bool:
+        """Detect HTTP 200 HTML login/CAPTCHA/WAF challenge pages."""
+        headers = getattr(resp, "headers", None) or {}
+        ctype = str(headers.get("Content-Type", headers.get("content-type", ""))).lower()
+        text = str(getattr(resp, "text", "") or "")
+        head = text[:4096].lower()
+        if "text/html" in ctype or "<!doctype html" in head or "<html" in head:
+            challenge_markers = (
+                "captcha",
+                "验证码",
+                "login",
+                "登录",
+                "安全验证",
+                "access denied",
+                "cloudflare",
+                "waf",
+                "请先登录",
+                "slider",
+                "verify",
+            )
+            if any(m in head for m in challenge_markers):
+                return True
+            # Even generic HTML without structured patent table/JSON is invalid
+            if "<form" in head or "<input" in head or "window.location" in head:
+                return True
+        return False
+
     def try_http(self, company_name: str = "", **kwargs) -> tuple[bool, Any, str]:
         """Layer 3: CNIPA国家知识产权局公开接口"""
         try:
@@ -633,28 +709,34 @@ class PatentDataFetcher(DataFetcher):
             params = {"searchkey": company_name, "page": 1, "num": 50}
             resp = _SHARED_SESSION.post(search_url, data=params, timeout=15)
             if resp.status_code == 200:
-                return True, {"source": "cnipa", "content": resp.text[:5000]}, ""
-        except Exception:  # noqa: S110
+                if self._is_html_login_or_captcha(resp):
+                    _log.warning("CNIPA returned HTTP 200 HTML login/CAPTCHA challenge page; rejecting")
+                else:
+                    try:
+                        parsed = resp.json()
+                        if parsed and isinstance(parsed, (dict, list)):
+                            return True, {"source": "cnipa", "data": parsed}, ""
+                    except Exception:
+                        _log.debug("CNIPA response was not valid JSON; falling back to USPTO")
+        except Exception:
             _log.debug("CNIPA patent search failed for company=%s, trying USPTO", company_name)
 
         # USPTO公开专利检索
         try:
-            import urllib.request
-            urllib.parse.quote(company_name)
-            # Build URL with concatenation to avoid f-string-escape issues
-            # (PEP 701 forbids backslash-escapes inside f-string expressions
-            # in Python < 3.12)
+            q_json = json.dumps({"_or": [{"assignee_organization": company_name}]}, ensure_ascii=False)
+            o_json = json.dumps({"page": 1, "per_page": 25})
             url = (
                 "https://api.patentsview.org/patents/query?q="
-                + '{"_or":[{"assignee_first_name":"' + company_name + '"}]}'
-                + '&o={"page":1,"per_page":25}'
+                + urllib.parse.quote(q_json)
+                + "&o="
+                + urllib.parse.quote(o_json)
             )
             req = urllib.request.Request(url, headers={"User-Agent": "FinResearch-Agent/1.0"})
             with urllib.request.urlopen(req, timeout=15) as resp:
                 data = json.loads(resp.read())
-            if data.get("patents"):
+            if isinstance(data, dict) and data.get("patents"):
                 return True, data, ""
-        except Exception:  # noqa: S110
+        except Exception:
             _log.debug("USPTO patent search also failed for company=%s", company_name)
         return False, None, "CNIPA and USPTO patent APIs failed"
 
@@ -948,6 +1030,7 @@ def _cli() -> int:
         kwargs: dict[str, Any] = {"start_year": args.start_year, "end_year": args.end_year}
         if args.ts_code:
             kwargs["ts_code"] = args.ts_code
+            kwargs["stock"] = args.ts_code
         if args.ticker:
             kwargs["ticker"] = args.ticker
         if args.indicator:

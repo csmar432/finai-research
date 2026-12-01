@@ -22,6 +22,10 @@ __all__ = [
     "TextSource",
     "TextRecord",
     "SentimentAnalyzer",
+    "EconomicAnnotation",
+    "ECONOMIC_VARIABLE_RUBRICS",
+    "annotate_economic_variable",
+    "batch_annotate_economic_variable",
 ]
 
 import json
@@ -30,7 +34,7 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, Sequence
 if TYPE_CHECKING:
     import requests
 
@@ -148,15 +152,26 @@ class SentimentAnalyzer:
         self.uncertainty_set = set(UNCERTAINTY_WORDS)
         self.financial_set = set(FINANCIAL_MENTIONS)
 
+    @staticmethod
+    def _count_lexicon_matches(clauses: list[str], word_set: set[str]) -> int:
+        """在未分词的中文子句中按最长词优先统计词典命中次数。"""
+        if not clauses or not word_set:
+            return 0
+        ordered_terms = sorted((w for w in word_set if w), key=len, reverse=True)
+        if not ordered_terms:
+            return 0
+        pattern = re.compile("|".join(re.escape(term) for term in ordered_terms))
+        return sum(len(pattern.findall(clause)) for clause in clauses)
+
     def analyze(self, text: str) -> dict:
         """分析文本情感。"""
-        words = [w for w in re.findall(r"[\u4e00-\u9fff]+", text)]
-        total = max(len(words), 1)
+        clauses = re.findall(r"[\u4e00-\u9fff]+", text)
+        total = max(len(clauses), 1)
 
-        pos_count = sum(1 for w in words for _ in self.positive_set if w in _)
-        neg_count = sum(1 for w in words for _ in self.negative_set if w in _)
-        unc_count = sum(1 for w in words for _ in self.uncertainty_set if w in _)
-        fin_count = sum(1 for w in words for _ in self.financial_set if w in _)
+        pos_count = self._count_lexicon_matches(clauses, self.positive_set)
+        neg_count = self._count_lexicon_matches(clauses, self.negative_set)
+        unc_count = self._count_lexicon_matches(clauses, self.uncertainty_set)
+        fin_count = self._count_lexicon_matches(clauses, self.financial_set)
 
         # 提取含关键词的句子
         pos_sentences = self._extract_sentences_with(text, self.positive_set)
@@ -164,8 +179,9 @@ class SentimentAnalyzer:
         unc_sentences = self._extract_sentences_with(text, self.uncertainty_set)
         fin_sentences = self._extract_sentences_with(text, self.financial_set)
 
-        # 综合情感分数 [-1, 1]
-        sentiment = (pos_count - neg_count) / total
+        # 综合情感分数 [-1, 1]（分母取词典命中数与子句数的较大值，保证严格有界）
+        denom = max(pos_count + neg_count, total)
+        sentiment = max(-1.0, min(1.0, (pos_count - neg_count) / denom))
         uncertainty_ratio = unc_count / total
 
         return {
@@ -264,7 +280,7 @@ class TextExtractor:
                 try:
                     metrics[name] = float(m.group(1))
                 except ValueError:
-                    pass
+                    logger.debug("Failed to parse growth metric %s from %r", name, m.group(1))
 
         return metrics
 
@@ -522,3 +538,387 @@ class TextDataPipeline:
                     lines.append(f"- {d}")
 
         return "\n".join(lines)
+
+    def annotate_economic_variable(
+        self,
+        text: str,
+        variable_name: str,
+        rubric: dict[str, Any] | str | None = None,
+        *,
+        llm_client: Any = None,
+        model: str | None = None,
+        scale: Literal["binary", "continuous", "categorical"] = "binary",
+        metadata: dict[str, Any] | None = None,
+    ) -> "EconomicAnnotation":
+        """Annotate a structured economic variable from financial text."""
+        return annotate_economic_variable(
+            text,
+            variable_name,
+            rubric=rubric,
+            llm_client=llm_client,
+            model=model,
+            scale=scale,
+            metadata=metadata,
+        )
+
+
+# ─── Structured LLM Economic-Variable Annotation ────────────────────────────
+
+ECONOMIC_VARIABLE_RUBRICS: dict[str, dict[str, Any]] = {
+    "green_innovation": {
+        "description": "Whether the text discloses substantive green/low-carbon innovation or green patents.",
+        "positive_keywords": [
+            "绿色专利", "低碳技术", "节能减排", "碳中和", "清洁能源", "绿色转型",
+            "环保技术", "绿色研发", "新能源技术", "碳捕集", "绿色创新",
+            "green patent", "low-carbon", "clean energy", "carbon neutral", "green innovation",
+        ],
+        "negative_keywords": [
+            "环保处罚", "超标排放", "污染事故", "高耗能", "碳排放增加",
+            "environmental penalty", "excessive emissions", "pollution violation",
+        ],
+    },
+    "policy_uncertainty": {
+        "description": "Exposure to regulatory or macroeconomic policy uncertainty.",
+        "positive_keywords": [
+            "政策变化", "监管趋严", "不确定性", "贸易摩擦", "外部冲击",
+            "监管风险", "政策调整", "宏观波动", "合规风险",
+            "policy uncertainty", "regulatory tightening", "trade friction",
+        ],
+        "negative_keywords": [
+            "政策稳定", "长期支持", "政策利好", "确定性增强",
+            "policy stability", "regulatory certainty",
+        ],
+    },
+    "financial_constraint": {
+        "description": "Signals of financing constraints, liquidity stress, or credit tightening.",
+        "positive_keywords": [
+            "流动性风险", "债务风险", "融资困难", "资金紧张", "信用风险",
+            "现金流压力", "偿债压力", "再融资受阻", "违约风险",
+            "liquidity stress", "financing constraint", "credit risk", "debt pressure",
+        ],
+        "negative_keywords": [
+            "现金流充裕", "资金充足", "授信额度充足", "财务稳健",
+            "ample liquidity", "strong cash flow",
+        ],
+    },
+    "digital_transformation": {
+        "description": "Adoption of AI, cloud computing, big data, or industrial digitization.",
+        "positive_keywords": [
+            "数字化转型", "人工智能", "大模型", "云计算", "大数据", "智能制造",
+            "工业互联网", "区块链", "自动化升级", "算力",
+            "digital transformation", "artificial intelligence", "cloud computing",
+        ],
+        "negative_keywords": [
+            "数字化滞后", "系统故障", "信息化不足",
+        ],
+    },
+    "esg_disclosure": {
+        "description": "Substantive ESG / sustainability governance disclosure.",
+        "positive_keywords": [
+            "可持续发展", "社会责任", "公司治理", "ESG", "碳足迹", "绿色供应链",
+            "信息披露", "员工权益", "sustainability", "corporate governance",
+        ],
+        "negative_keywords": [
+            "治理缺陷", "内控失效", "违规披露", "环保违规",
+        ],
+    },
+}
+
+
+@dataclass
+class EconomicAnnotation:
+    """Structured economic variable annotation derived from text.
+
+    Always carries ``source_type="llm_annotated"`` so downstream econometric
+    pipelines (``PPIRegressor`` / ``DSLEstimator``) can track LLM/rubric-derived
+    variables and enforce design-based debiasing before causal claims.
+    """
+
+    variable_name: str
+    value: float | int | str | None
+    label: str | None
+    confidence: float
+    rationale: str
+    source_type: str = "llm_annotated"
+    annotator: str = "offline_rubric"
+    evidence_spans: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self.source_type = "llm_annotated"
+        self.metadata.setdefault("source_type", "llm_annotated")
+        self.metadata.setdefault("variable_name", self.variable_name)
+        self.metadata.setdefault("annotator", self.annotator)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize annotation to a JSON-compatible dictionary."""
+        return {
+            "variable_name": self.variable_name,
+            "value": self.value,
+            "label": self.label,
+            "confidence": round(float(self.confidence), 4),
+            "rationale": self.rationale,
+            "source_type": self.source_type,
+            "annotator": self.annotator,
+            "evidence_spans": list(self.evidence_spans),
+            "metadata": dict(self.metadata),
+        }
+
+
+def _match_keywords_with_spans(text: str, keywords: Sequence[str]) -> tuple[int, list[str]]:
+    """Count longest-first non-overlapping keyword hits and return matched spans."""
+    terms = sorted({k.strip() for k in keywords if k and k.strip()}, key=len, reverse=True)
+    if not terms or not text:
+        return 0, []
+    pattern = re.compile("|".join(re.escape(t) for t in terms), flags=re.IGNORECASE)
+    hits = pattern.findall(text)
+    if not hits:
+        return 0, []
+    sentences = re.split(r"[。！？；.!?\n]+", text)
+    spans: list[str] = []
+    for sent in sentences:
+        s = sent.strip()
+        if s and pattern.search(s):
+            spans.append(s[:200])
+            if len(spans) >= 5:
+                break
+    return len(hits), spans
+
+
+def _invoke_llm_annotator(llm_client: Any, prompt: str, model: str | None = None) -> str:
+    """Invoke a duck-typed LLM client and return raw text response."""
+    if callable(llm_client):
+        resp = llm_client(prompt)
+        return resp if isinstance(resp, str) else json.dumps(resp, ensure_ascii=False)
+    if hasattr(llm_client, "complete"):
+        return str(llm_client.complete(prompt))
+    if hasattr(llm_client, "chat") and hasattr(llm_client.chat, "completions"):
+        kwargs: dict[str, Any] = {
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.0,
+        }
+        if model:
+            kwargs["model"] = model
+        completion = llm_client.chat.completions.create(**kwargs)
+        return str(completion.choices[0].message.content or "")
+    if hasattr(llm_client, "chat") and callable(llm_client.chat):
+        return str(llm_client.chat(prompt))
+    raise TypeError("Unsupported llm_client interface; expected callable, .complete(), or OpenAI-compatible client.")
+
+
+def _parse_llm_json(raw: str) -> dict[str, Any]:
+    """Extract a JSON object from an LLM response string."""
+    cleaned = raw.strip()
+    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, flags=re.DOTALL)
+    if fence:
+        cleaned = fence.group(1)
+    else:
+        brace = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+        if brace:
+            cleaned = brace.group(0)
+    parsed = json.loads(cleaned)
+    if not isinstance(parsed, dict):
+        raise ValueError("LLM annotation payload must be a JSON object.")
+    return parsed
+
+
+def annotate_economic_variable(
+    text: str,
+    variable_name: str,
+    rubric: dict[str, Any] | str | None = None,
+    *,
+    llm_client: Any = None,
+    model: str | None = None,
+    scale: Literal["binary", "continuous", "categorical"] = "binary",
+    metadata: dict[str, Any] | None = None,
+) -> EconomicAnnotation:
+    """Extract a structured economic variable from text with offline rubric fallback.
+
+    Args:
+        text: Financial/policy document text (Chinese or English).
+        variable_name: Target economic construct (e.g. ``"green_innovation"``,
+            ``"policy_uncertainty"``, ``"financial_constraint"``, ``"sentiment"``).
+        rubric: Optional coding rubric — either a dict with
+            ``positive_keywords`` / ``negative_keywords`` / ``categories`` /
+            ``description``, or a plain-text rubric description.
+        llm_client: Optional LLM client (callable, ``.complete()``, or OpenAI
+            ``.chat.completions.create()``). When omitted or failing, falls back
+            deterministically to the offline rubric coder.
+        model: Optional LLM model identifier recorded in metadata.
+        scale: Output scale — ``"binary"`` (0/1), ``"continuous"`` (float in
+            ``[-1, 1]`` or ``[0, 1]``), or ``"categorical"`` (label string).
+        metadata: Optional caller metadata merged into the returned annotation.
+
+    Returns:
+        ``EconomicAnnotation`` tagged with ``source_type="llm_annotated"``.
+    """
+    meta: dict[str, Any] = dict(metadata) if metadata else {}
+    meta["source_type"] = "llm_annotated"
+    meta["scale"] = scale
+
+    # Resolve rubric specification
+    rubric_dict: dict[str, Any]
+    if isinstance(rubric, dict):
+        rubric_dict = dict(rubric)
+    elif isinstance(rubric, str):
+        rubric_dict = {"description": rubric}
+    else:
+        rubric_dict = dict(ECONOMIC_VARIABLE_RUBRICS.get(variable_name, {}))
+
+    # 1. Optional live LLM path
+    if llm_client is not None:
+        prompt = (
+            f"You are an economics research assistant coding the variable '{variable_name}'.\n"
+            f"Scale: {scale}.\n"
+            f"Rubric: {json.dumps(rubric_dict, ensure_ascii=False)}\n"
+            "Return ONLY a JSON object with keys: value, label, confidence (0-1), "
+            "rationale, evidence_spans (list of short quotes).\n"
+            f"Text:\n{text[:4000]}"
+        )
+        try:
+            raw_resp = _invoke_llm_annotator(llm_client, prompt, model=model)
+            payload = _parse_llm_json(raw_resp)
+            val = payload.get("value")
+            if scale == "binary" and val is not None:
+                val = int(bool(int(val))) if isinstance(val, (int, float, bool)) else (1 if str(val).lower() in {"1", "true", "yes", "positive"} else 0)
+            elif scale == "continuous" and val is not None:
+                val = float(val)
+            conf = float(payload.get("confidence", 0.75))
+            conf = max(0.0, min(1.0, conf))
+            spans = payload.get("evidence_spans") or []
+            if not isinstance(spans, list):
+                spans = [str(spans)]
+            return EconomicAnnotation(
+                variable_name=variable_name,
+                value=val,
+                label=str(payload.get("label", val)),
+                confidence=conf,
+                rationale=str(payload.get("rationale", "Annotated by LLM client.")),
+                source_type="llm_annotated",
+                annotator=model or "llm_client",
+                evidence_spans=[str(s)[:200] for s in spans[:5]],
+                metadata={**meta, "fallback_used": False},
+            )
+        except Exception as exc:
+            logger.warning(
+                "LLM annotation for %s failed (%s); falling back to offline rubric.",
+                variable_name,
+                exc,
+            )
+            meta["fallback_reason"] = str(exc)
+
+    # 2. Deterministic offline rubric / rule-based fallback
+    meta["fallback_used"] = True
+    categories = rubric_dict.get("categories")
+    if isinstance(categories, dict) and categories:
+        best_cat = "neutral"
+        best_hits = 0
+        best_spans: list[str] = []
+        cat_counts: dict[str, int] = {}
+        for cat_name, kws in categories.items():
+            hits, spans = _match_keywords_with_spans(text, kws)
+            cat_counts[str(cat_name)] = hits
+            if hits > best_hits:
+                best_hits = hits
+                best_cat = str(cat_name)
+                best_spans = spans
+        total_hits = sum(cat_counts.values())
+        conf = round(best_hits / max(total_hits, 1), 4) if best_hits > 0 else 0.5
+        if scale == "binary":
+            value: float | int | str = 1 if best_hits > 0 else 0
+        elif scale == "continuous":
+            value = round(best_hits / max(total_hits, 1), 4) if total_hits > 0 else 0.0
+        else:
+            value = best_cat
+        return EconomicAnnotation(
+            variable_name=variable_name,
+            value=value,
+            label=best_cat,
+            confidence=conf,
+            rationale=f"Offline rubric category match ({cat_counts}).",
+            source_type="llm_annotated",
+            annotator="offline_rubric",
+            evidence_spans=best_spans,
+            metadata={**meta, "category_counts": cat_counts},
+        )
+
+    pos_kws = rubric_dict.get("positive_keywords") or rubric_dict.get("keywords")
+    neg_kws = rubric_dict.get("negative_keywords") or []
+
+    if pos_kws:
+        pos_hits, pos_spans = _match_keywords_with_spans(text, pos_kws)
+        neg_hits, neg_spans = _match_keywords_with_spans(text, neg_kws)
+        total_hits = pos_hits + neg_hits
+        score = (pos_hits - neg_hits) / max(total_hits, 1)
+        spans = (pos_spans + neg_spans)[:5]
+        rationale = (
+            f"Offline rubric matched {pos_hits} positive and {neg_hits} negative "
+            f"indicators for '{variable_name}'."
+        )
+    else:
+        # Generic fallback via SentimentAnalyzer
+        sa_res = SentimentAnalyzer().analyze(text)
+        pos_hits = int(sa_res["positive_count"])
+        neg_hits = int(sa_res["negative_count"])
+        total_hits = pos_hits + neg_hits
+        score = float(sa_res["sentiment_score"])
+        spans = (sa_res["positive_highlights"] + sa_res["negative_highlights"])[:5]
+        rationale = (
+            f"Offline lexicon fallback for '{variable_name}': "
+            f"pos={pos_hits}, neg={neg_hits}, score={score:.4f}."
+        )
+
+    if score > 0.05:
+        label = "positive"
+    elif score < -0.05:
+        label = "negative"
+    else:
+        label = "neutral"
+
+    if scale == "binary":
+        value = 1 if (pos_hits > neg_hits and pos_hits > 0) else 0
+    elif scale == "continuous":
+        value = round(float(score), 4)
+    else:
+        value = label
+
+    confidence = round(min(0.95, 0.5 + 0.1 * total_hits), 4) if total_hits > 0 else 0.5
+    return EconomicAnnotation(
+        variable_name=variable_name,
+        value=value,
+        label=label,
+        confidence=confidence,
+        rationale=rationale,
+        source_type="llm_annotated",
+        annotator="offline_rubric",
+        evidence_spans=spans,
+        metadata={
+            **meta,
+            "positive_hits": pos_hits,
+            "negative_hits": neg_hits,
+            "rubric_score": round(float(score), 4),
+        },
+    )
+
+
+def batch_annotate_economic_variable(
+    texts: Sequence[str],
+    variable_name: str,
+    rubric: dict[str, Any] | str | None = None,
+    *,
+    llm_client: Any = None,
+    model: str | None = None,
+    scale: Literal["binary", "continuous", "categorical"] = "binary",
+) -> list[EconomicAnnotation]:
+    """Batch-annotate a sequence of texts into structured ``EconomicAnnotation`` objects."""
+    return [
+        annotate_economic_variable(
+            t,
+            variable_name,
+            rubric=rubric,
+            llm_client=llm_client,
+            model=model,
+            scale=scale,
+        )
+        for t in texts
+    ]
