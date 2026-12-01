@@ -388,6 +388,8 @@ def render_empirical_explorer_html(
     figures: list[FigureAsset] | None = None,
     gold_tables_md: str = "",
     trace_index: dict[str, Any] | None = None,
+    causal_dag_payload: dict[str, Any] | None = None,
+    rr_workbench_payload: dict[str, Any] | None = None,
     title: str = "FinAI Empirical Lab Studio v2",
 ) -> str:
     """Render a complete, offline-ready single-file HTML Empirical Lab Studio v2."""
@@ -501,6 +503,12 @@ def render_empirical_explorer_html(
             "parsed_tables": parsed_tables,
             "figures": [a.to_dict() for a in figs],
             "trace_index": trace_index or {},
+            "causal_dag": dict(causal_dag_payload)
+            if isinstance(causal_dag_payload, Mapping)
+            else (dict(pkg.get("causal_dag")) if isinstance(pkg.get("causal_dag"), Mapping) else {}),
+            "rr_workbench": dict(rr_workbench_payload)
+            if isinstance(rr_workbench_payload, Mapping)
+            else (dict(pkg.get("rr_workbench")) if isinstance(pkg.get("rr_workbench"), Mapping) else {}),
             "raw_package": pkg,
         }
     )
@@ -648,6 +656,8 @@ def render_empirical_explorer_html(
     <button class="tab-btn" onclick="switchTab('tables', this)">Gold Tables</button>
     <button class="tab-btn" onclick="switchTab('editor', this)">Package Editor</button>
     <button class="tab-btn" onclick="switchTab('trace', this)">Paper Traceability</button>
+    <button class="tab-btn" onclick="switchTab('causal-dag', this)">Causal DAG</button>
+    <button class="tab-btn" onclick="switchTab('rr-workbench', this)">R&amp;R Workbench</button>
   </div>
 
   <!-- Tab 1: Overview -->
@@ -810,6 +820,57 @@ def render_empirical_explorer_html(
       </div>
     </div>
   </section>
+
+  <!-- Tab 9: Interactive Causal DAG Auditor -->
+  <section id="tab-causal-dag" class="panel">
+    <div class="controls-bar" style="justify-content:space-between;">
+      <div>
+        <strong>Causal Identification Graph</strong>
+        <span id="dag-summary-badge" class="badge badge-neutral" style="margin-left:0.5rem;">No DAG loaded</span>
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <span class="badge badge-ok">Valid / Treatment / Outcome</span>
+        <span class="badge badge-miss">Bad Control</span>
+        <span class="badge badge-warn">Collider Threat</span>
+        <button class="btn-sm" onclick="downloadSvg('dag-svg', 'causal_dag.svg')">Download SVG</button>
+      </div>
+    </div>
+    <div class="es-box">
+      <svg id="dag-svg" viewBox="0 0 860 380" width="100%" height="380" role="img" aria-label="Interactive Causal DAG"></svg>
+    </div>
+    <div class="meta-grid" style="margin-top:0.8rem;">
+      <div class="meta-card">
+        <h4>Threat Annotations (Bad Controls &amp; Colliders)</h4>
+        <div id="dag-threats"><p class="empty-msg">No causal DAG payload loaded (pass --causal-dag or causal_dag_payload).</p></div>
+      </div>
+      <div class="meta-card">
+        <h4>Backdoor Adjustment Sets &amp; Thinking Questions</h4>
+        <div id="dag-backdoor"><p class="empty-msg">No adjustment set analysis loaded.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 10: Interactive R&R Workbench -->
+  <section id="tab-rr-workbench" class="panel">
+    <div class="controls-bar" style="justify-content:space-between;">
+      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+        <strong>R&amp;R Workbench</strong>
+        <span id="rr-verdict-badge" class="badge badge-neutral">UNVERIFIED</span>
+        <span id="rr-progress-badge" class="badge badge-neutral">0 / 0 addressed</span>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <select id="rr-filter-status" onchange="renderRRWorkbench()">
+          <option value="ALL">All Statuses</option>
+          <option value="open">Open</option>
+          <option value="partial">Partial</option>
+          <option value="addressed">Addressed</option>
+          <option value="needs_downgrade">Needs Downgrade</option>
+        </select>
+        <button class="btn-sm btn-accent" onclick="exportRRResponseLetter()">Export Response Letter (.md)</button>
+      </div>
+    </div>
+    <div id="rr-comments-list"></div>
+  </section>
 </div>
 
 <script>
@@ -833,6 +894,8 @@ function switchTab(id, btn) {{
   if (id === 'sensitivity') {{ renderHonestDiD(); renderOster(); }}
   if (id === 'spec-curve') renderSpecCurve();
   if (id === 'trace') renderTracePane();
+  if (id === 'causal-dag') renderCausalDag();
+  if (id === 'rr-workbench') renderRRWorkbench();
 }}
 
 function copyText(text, btn) {{
@@ -1459,6 +1522,158 @@ function showTraceDetail(it) {{
   right.innerHTML = `<div style="margin-bottom:0.6rem;"><strong>Evidence Record</strong> ${{status}}</div><table class="mini-tbl"><tbody>${{rows}}</tbody></table>`;
 }}
 
+// ── Interactive Causal DAG SVG Renderer ───────────────────────────────────
+function renderCausalDag() {{
+  const svg = document.getElementById('dag-svg');
+  const threatsEl = document.getElementById('dag-threats');
+  const backdoorEl = document.getElementById('dag-backdoor');
+  const badge = document.getElementById('dag-summary-badge');
+  const dag = EMPIRICAL_DATA.causal_dag || {{}};
+  const nodes = Array.isArray(dag.nodes) ? dag.nodes : [];
+  const edges = Array.isArray(dag.edges) ? dag.edges : [];
+  if (!nodes.length) {{
+    if (svg) svg.innerHTML = '<text x="430" y="190" text-anchor="middle" fill="#64748b" font-size="14">No Causal DAG payload loaded (pass causal_dag_payload or --causal-dag).</text>';
+    return;
+  }}
+  const summary = dag.summary || {{}};
+  if (badge) {{
+    badge.textContent = summary.passed === false
+      ? `Threats: ${{summary.n_errors || 0}} err / ${{summary.n_warnings || 0}} warn`
+      : `DAG Passed (${{nodes.length}} nodes, ${{edges.length}} edges)`;
+    badge.className = 'badge ' + (summary.passed === false ? 'badge-miss' : 'badge-ok');
+  }}
+  const W = 860, H = 380;
+  const layerX = {{ 0: 120, 1: 330, 2: 540, 3: 740 }};
+  const byLayer = {{}};
+  nodes.forEach(n => {{
+    const l = Number.isFinite(n.x_layer) ? n.x_layer : 2;
+    if (!byLayer[l]) byLayer[l] = [];
+    byLayer[l].push(n);
+  }});
+  const pos = {{}};
+  Object.entries(byLayer).forEach(([l, arr]) => {{
+    const step = H / (arr.length + 1);
+    arr.forEach((n, i) => {{
+      pos[n.id] = {{ x: layerX[l] || 430, y: Math.round(step * (i + 1)) }};
+    }});
+  }});
+  const statusColor = s => s === 'bad_control' ? '#dc2626' : (s === 'collider_threat' ? '#d97706' : (s === 'warning' ? '#ca8a04' : '#1b365d'));
+  const statusFill = s => s === 'bad_control' ? '#fee2e2' : (s === 'collider_threat' ? '#fef3c7' : (s === 'warning' ? '#fef9c3' : '#eff6ff'));
+  let markup = `<defs>
+    <marker id="dag-arrow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#475569"/></marker>
+    <marker id="dag-arrow-threat" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#dc2626"/></marker>
+  </defs>`;
+  edges.forEach(e => {{
+    const p1 = pos[e.source], p2 = pos[e.target];
+    if (!p1 || !p2) return;
+    const isThreat = Boolean(e.threat);
+    const stroke = isThreat ? '#dc2626' : (e.kind === 'mechanism' ? '#0f766e' : '#475569');
+    const dash = e.style === 'dashed' ? '6,4' : (e.style === 'dotted' ? '2,3' : '');
+    const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy) || 1;
+    const x1 = p1.x + (dx / len) * 58, y1 = p1.y + (dy / len) * 20;
+    const x2 = p2.x - (dx / len) * 58, y2 = p2.y - (dy / len) * 20;
+    markup += `<line x1="${{x1.toFixed(1)}}" y1="${{y1.toFixed(1)}}" x2="${{x2.toFixed(1)}}" y2="${{y2.toFixed(1)}}" stroke="${{stroke}}" stroke-width="${{isThreat ? 2.4 : 1.7}}" ${{dash ? `stroke-dasharray="${{dash}}"` : ''}} marker-end="url(#${{isThreat ? 'dag-arrow-threat' : 'dag-arrow'}})" />`;
+  }});
+  nodes.forEach(n => {{
+    const p = pos[n.id];
+    if (!p) return;
+    const col = statusColor(n.status);
+    const fill = statusFill(n.status);
+    const dash = n.observed === false ? 'stroke-dasharray="4,3"' : '';
+    const lbl = String(n.label || n.id).slice(0, 18);
+    markup += `<g transform="translate(${{p.x}},${{p.y}})">
+      <rect x="-56" y="-19" width="112" height="38" rx="8" fill="${{fill}}" stroke="${{col}}" stroke-width="2" ${{dash}}/>
+      <text x="0" y="-2" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">${{lbl}}</text>
+      <text x="0" y="12" text-anchor="middle" font-size="9.5" fill="${{col}}">${{n.role || ''}}${{n.status !== 'ok' ? ' · ' + n.status : ''}}</text>
+    </g>`;
+  }});
+  svg.innerHTML = markup;
+  const threats = Array.isArray(dag.threat_annotations) ? dag.threat_annotations : [];
+  threatsEl.innerHTML = threats.length
+    ? threats.map(t => `<div style="padding:0.4rem 0;border-bottom:1px solid var(--border);font-size:0.84rem;"><span class="badge ${{t.severity === 'error' ? 'badge-miss' : 'badge-warn'}}">${{t.code}}</span> <strong>${{(t.nodes || []).join(', ')}}</strong>: ${{t.message || ''}}</div>`).join('')
+    : '<p class="empty-msg">No bad-control or collider threats detected.</p>';
+  const bd = dag.backdoor || {{}};
+  const sets = Array.isArray(bd.minimal_adjustment_sets) ? bd.minimal_adjustment_sets : [];
+  const qs = Array.isArray(dag.thinking_questions) ? dag.thinking_questions : [];
+  backdoorEl.innerHTML = `<div style="font-size:0.84rem;margin-bottom:0.5rem;"><strong>Controls satisfy backdoor:</strong> ${{bd.controls_satisfy_backdoor ? 'Yes' : 'No'}}<br/><strong>Minimal adjustment sets:</strong> ${{sets.length ? sets.map(s => '[' + s.join(', ') + ']').join(' or ') : 'None required'}}</div>`
+    + (qs.length ? '<ul style="margin:0.4rem 0 0 1.1rem;font-size:0.82rem;">' + qs.map(q => `<li>${{q}}</li>`).join('') + '</ul>' : '');
+}}
+
+// ── Interactive R&R Workbench Renderer ────────────────────────────────────
+let RR_STATE = null;
+function initRRState() {{
+  if (RR_STATE !== null) return RR_STATE;
+  const raw = EMPIRICAL_DATA.rr_workbench || {{}};
+  RR_STATE = {{
+    summary: raw.summary || {{}},
+    comments: Array.isArray(raw.comments) ? raw.comments.map(c => ({{ ...c }})) : [],
+  }};
+  return RR_STATE;
+}}
+
+function renderRRWorkbench() {{
+  const state = initRRState();
+  const listEl = document.getElementById('rr-comments-list');
+  const vBadge = document.getElementById('rr-verdict-badge');
+  const pBadge = document.getElementById('rr-progress-badge');
+  const flt = document.getElementById('rr-filter-status')?.value || 'ALL';
+  const total = state.comments.length;
+  const resolved = state.comments.filter(c => c.status === 'addressed').length;
+  const verdict = state.summary.verdict || 'UNVERIFIED';
+  if (vBadge) {{
+    vBadge.textContent = verdict;
+    vBadge.className = 'badge ' + (verdict === 'SURVIVED' ? 'badge-ok' : (verdict === 'BROKEN' ? 'badge-miss' : 'badge-warn'));
+  }}
+  if (pBadge) pBadge.textContent = `${{resolved}} / ${{total}} addressed`;
+  if (!total) {{
+    listEl.innerHTML = '<p class="empty-msg">No R&amp;R Workbench payload loaded (pass rr_workbench_payload or --rr-workbench).</p>';
+    return;
+  }}
+  const visible = flt === 'ALL' ? state.comments : state.comments.filter(c => c.status === flt);
+  listEl.innerHTML = visible.map(c => {{
+    const idx = state.comments.indexOf(c);
+    const sevCls = (c.severity === 'critical' || c.severity === 'major') ? 'badge-miss' : 'badge-neutral';
+    return `<div class="meta-card" style="margin-bottom:0.7rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem;">
+        <div><strong>${{c.id || ('R' + (idx + 1))}}</strong> <span class="badge badge-neutral">${{c.category || 'General'}}</span> <span class="badge ${{sevCls}}">${{c.severity || 'minor'}}</span></div>
+        <select onchange="updateRRStatus(${{idx}}, this.value)">
+          ${{['open', 'partial', 'addressed', 'needs_downgrade'].map(st => `<option value="${{st}}" ${{c.status === st ? 'selected' : ''}}>${{st}}</option>`).join('')}}
+        </select>
+      </div>
+      <div style="font-size:0.86rem;margin-bottom:0.45rem;">${{c.comment_text || c.text || ''}}</div>
+      <textarea rows="2" style="width:100%;font-size:0.83rem;padding:0.4rem;border:1px solid var(--border);border-radius:4px;" oninput="updateRRResponse(${{idx}}, this.value)" placeholder="Draft response to referee...">${{c.response_text || ''}}</textarea>
+    </div>`;
+  }}).join('');
+}}
+
+function updateRRStatus(idx, val) {{
+  const state = initRRState();
+  if (state.comments[idx]) state.comments[idx].status = val;
+  renderRRWorkbench();
+}}
+
+function updateRRResponse(idx, val) {{
+  const state = initRRState();
+  if (state.comments[idx]) state.comments[idx].response_text = val;
+}}
+
+function exportRRResponseLetter() {{
+  const state = initRRState();
+  const lines = ['# Response to Referees', '', `Verdict: ${{state.summary.verdict || 'UNVERIFIED'}}`, ''];
+  state.comments.forEach(c => {{
+    lines.push(`## ${{c.id || 'Comment'}} [${{c.category || 'General'}} · ${{c.severity || 'minor'}} · ${{c.status || 'open'}}]`);
+    lines.push(`> ${{c.comment_text || c.text || ''}}`);
+    lines.push('');
+    lines.push(c.response_text || '_Response pending._');
+    lines.push('');
+  }});
+  const blob = new Blob([lines.join('\n')], {{ type: 'text/markdown;charset=utf-8' }});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'response_to_referees.md';
+  a.click();
+}}
+
 // Init on load
 initSpecFilters();
 initPackageEditor();
@@ -1478,6 +1693,10 @@ def build_empirical_explorer_html(
     gold_tables_md: str | None = None,
     trace_index_path: Path | str | None = None,
     trace_index: dict[str, Any] | None = None,
+    causal_dag_path: Path | str | None = None,
+    causal_dag_payload: dict[str, Any] | None = None,
+    rr_workbench_path: Path | str | None = None,
+    rr_workbench_payload: dict[str, Any] | None = None,
     title: str = "FinAI Empirical Lab Studio v2",
 ) -> Path:
     """Build and write a self-contained HTML Empirical Lab Studio v2 file."""
@@ -1506,12 +1725,40 @@ def build_empirical_explorer_html(
             except (OSError, json.JSONDecodeError):
                 trace_data = None
 
+    dag_data: dict[str, Any] | None = (
+        dict(causal_dag_payload) if isinstance(causal_dag_payload, Mapping) else None
+    )
+    if dag_data is None and causal_dag_path is not None:
+        dp = Path(causal_dag_path)
+        if dp.exists():
+            try:
+                loaded_dag = json.loads(dp.read_text(encoding="utf-8"))
+                if isinstance(loaded_dag, Mapping):
+                    dag_data = dict(loaded_dag)
+            except (OSError, json.JSONDecodeError):
+                dag_data = None
+
+    rr_data: dict[str, Any] | None = (
+        dict(rr_workbench_payload) if isinstance(rr_workbench_payload, Mapping) else None
+    )
+    if rr_data is None and rr_workbench_path is not None:
+        rp = Path(rr_workbench_path)
+        if rp.exists():
+            try:
+                loaded_rr = json.loads(rp.read_text(encoding="utf-8"))
+                if isinstance(loaded_rr, Mapping):
+                    rr_data = dict(loaded_rr)
+            except (OSError, json.JSONDecodeError):
+                rr_data = None
+
     assets = collect_figure_assets(figures_dir)
     html_str = render_empirical_explorer_html(
         pkg,
         figures=assets,
         gold_tables_md=md_text,
         trace_index=trace_data,
+        causal_dag_payload=dag_data,
+        rr_workbench_payload=rr_data,
         title=title,
     )
     out = Path(output_html)
@@ -1528,6 +1775,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--figures", type=str, default=None, help="Directory with SVG/PNG/PDF figures")
     parser.add_argument("--tables", type=str, default=None, help="Path to GOLD_TABLES.md")
     parser.add_argument("--trace-index", type=str, default=None, help="Optional path to trace_index.json")
+    parser.add_argument("--causal-dag", type=str, default=None, help="Optional path to causal_dag.json")
+    parser.add_argument("--rr-workbench", type=str, default=None, help="Optional path to rr_workbench.json")
     parser.add_argument("--out", type=str, default="output/empirical_explorer.html", help="Output HTML path")
     parser.add_argument("--title", type=str, default="FinAI Empirical Lab Studio v2")
     args = parser.parse_args(argv)
@@ -1538,6 +1787,8 @@ def main(argv: list[str] | None = None) -> int:
         output_html=args.out,
         gold_tables_path=args.tables,
         trace_index_path=args.trace_index,
+        causal_dag_path=args.causal_dag,
+        rr_workbench_path=args.rr_workbench,
         title=args.title,
     )
     print(f"Wrote empirical explorer: {out_path}")
