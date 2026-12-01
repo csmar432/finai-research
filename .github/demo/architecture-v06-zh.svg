@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">FinAI 经济金融实证研究工作流 · 双轨治理架构</title>
+  <desc id="arch-desc">从本地面板反代理清洗与六大因果引擎，到 Studio v2.5、\empval{} 零漂移手稿、对抗审稿与 AEA 复制包</desc>
+  <defs>
+    <linearGradient id="hdrGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#162F54"/>
+      <stop offset="100%" stop-color="#0F2922"/>
+    </linearGradient>
+    <pattern id="paperGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E2DFD7" stroke-width="0.8" opacity="0.55"/>
+    </pattern>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="flowArrow" markerWidth="9" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0.5 L8,4 L0,7.5 Z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect x="2" y="2" width="1436" height="856" rx="20" fill="#F8F7F4" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="4" y="128" width="1432" height="728" rx="18" fill="url(#paperGrid)"/>
+  <path d="M 22 2 H 1418 A 20 20 0 0 1 1438 22 V 126 H 2 V 22 A 20 20 0 0 1 22 2 Z" fill="url(#hdrGrad)"/>
+  <g transform="translate(36, 28)"><rect x="0" y="0" width="48" height="58" rx="8" fill="#1E293B" stroke="#F8FAFC" stroke-width="3"/><line x1="12" y1="18" x2="36" y2="18" stroke="#F8FAFC" stroke-width="3.5" stroke-linecap="round"/><line x1="12" y1="30" x2="31" y2="30" stroke="#93C5FD" stroke-width="3.5" stroke-linecap="round"/><line x1="12" y1="42" x2="36" y2="42" stroke="#34D399" stroke-width="3.5" stroke-linecap="round"/></g>
+  <text x="102" y="54" fill="#F8FAFC" font-size="24.5" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">FinAI 经济金融实证研究工作流 · 双轨治理架构</text>
+  <text x="102" y="83" fill="#CBD5E1" font-size="13" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">从本地面板反代理清洗与六大因果引擎，到 Studio v2.5、\empval{} 零漂移手稿、对抗审稿与 AEA 复制包</text>
+  <text x="102" y="108" fill="#34D399" font-size="10.8" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">DUAL-TRACK CONTRACT: EMPIRICAL LAB (empirical_package.json)  ──▶  WRITE-GATE  ──▶  ZERO-DRIFT MANUSCRIPT</text>
+  <rect x="930" y="24" width="154" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="944" y="49" fill="#34D399" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">63</text>
+  <text x="978" y="48" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">计量方法模块</text>
+  <rect x="1094" y="24" width="154" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="1108" y="49" fill="#60A5FA" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">43</text>
+  <text x="1142" y="48" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">MCP 数据源</text>
+  <rect x="1258" y="24" width="154" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="1272" y="49" fill="#FBBF24" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">36</text>
+  <text x="1306" y="48" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">IDE / Harness</text>
+  <rect x="972" y="74" width="192" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="986" y="99" fill="#F472B6" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">30</text>
+  <text x="1020" y="98" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">顶刊模板</text>
+  <rect x="1176" y="74" width="192" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="1190" y="99" fill="#A78BFA" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">18</text>
+  <text x="1224" y="98" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">5 路同步技能</text>
+  <text x="36" y="156" fill="#475569" font-size="11" font-weight="700" letter-spacing="0.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">EIGHT-STAGE GOVERNED PIPELINE · 八阶段全流程门控</text>
+  <rect x="36" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="46" y="177" width="38" height="17" rx="5" fill="#162F54"/>
+  <text x="65" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S0</text>
+  <text x="46" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">环境体检</text>
+  <text x="46" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">finai doctor</text>
+  <line x1="176" y1="199" x2="186" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="189" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="199" y="177" width="38" height="17" rx="5" fill="#162F54"/>
+  <text x="218" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S1</text>
+  <text x="199" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">五轮澄清</text>
+  <text x="199" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">HITL 简报</text>
+  <line x1="329" y1="199" x2="339" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="342" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="352" y="177" width="38" height="17" rx="5" fill="#162F54"/>
+  <text x="371" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S2</text>
+  <text x="352" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">文献核验</text>
+  <text x="352" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">三层反劫持</text>
+  <line x1="482" y1="199" x2="492" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="495" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="505" y="177" width="38" height="17" rx="5" fill="#162F54"/>
+  <text x="524" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S3</text>
+  <text x="505" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">创新定位</text>
+  <text x="505" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">五元组 T,Y,I,S,K</text>
+  <line x1="635" y1="199" x2="645" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="648" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="658" y="177" width="38" height="17" rx="5" fill="#0D6E52"/>
+  <text x="677" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S4</text>
+  <text x="658" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">因果与 DAG</text>
+  <text x="658" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">6 方法路由</text>
+  <line x1="788" y1="199" x2="798" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="801" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="811" y="177" width="38" height="17" rx="5" fill="#0D6E52"/>
+  <text x="830" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S5</text>
+  <text x="811" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">数据治理</text>
+  <text x="811" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">Layer-0 优先</text>
+  <line x1="941" y1="199" x2="951" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="954" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="964" y="177" width="38" height="17" rx="5" fill="#0D6E52"/>
+  <text x="983" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S6</text>
+  <text x="964" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">实证实验室</text>
+  <text x="964" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">19 稳健性 + Studio</text>
+  <line x1="1094" y1="199" x2="1104" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="1107" y="168" width="138" height="62" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="1117" y="177" width="38" height="17" rx="5" fill="#B45309"/>
+  <text x="1136" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S6.5</text>
+  <text x="1117" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">写作门禁</text>
+  <text x="1117" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">Write-Gate 审计</text>
+  <line x1="1247" y1="199" x2="1257" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="1260" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="1270" y="177" width="38" height="17" rx="5" fill="#8C1D40"/>
+  <text x="1289" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S7–8</text>
+  <text x="1270" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">成稿与对抗审稿</text>
+  <text x="1270" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">\empval{} + 红队</text>
+  <rect x="36" y="252" width="324" height="452" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <path d="M 50 252 H 346 A 14 14 0 0 1 360 266 V 334 H 36 V 266 A 14 14 0 0 1 50 252 Z" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <rect x="36" y="252" width="324" height="6" rx="3" fill="#0D6E52"/>
+  <text x="52" y="279" fill="#0D6E52" font-size="10.2" font-weight="800" letter-spacing="0.5" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">PILLAR 01 · DATA GOVERNANCE</text>
+  <text x="52" y="304" fill="#0F172A" font-size="16" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">数据目录与反代理变量清洗</text>
+  <rect x="50" y="318" width="296" height="24" rx="6" fill="#0F172A"/>
+  <text x="58" y="334" fill="#E2E8F0" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">$ Layer-0 Local First · No Silent Mock</text>
+  <rect x="50" y="356" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="50" y="368" width="4" height="48" rx="2" fill="#0D6E52"/>
+  <text x="62" y="384" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">EmpiricalCatalog</text>
+  <text x="62" y="406" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">本地面板优先路由 (FINAI_EMPIRICAL_DATA_ROOT)</text>
+  <rect x="50" y="440" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="50" y="452" width="4" height="48" rx="2" fill="#0D6E52"/>
+  <text x="62" y="468" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">ProxyLaunderingAuditor</text>
+  <text x="62" y="490" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">严禁城市专利/海外营收冒充企业绿专/海关 HS</text>
+  <rect x="50" y="524" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="50" y="536" width="4" height="48" rx="2" fill="#0D6E52"/>
+  <text x="62" y="552" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">PolicyGrounder</text>
+  <text x="62" y="574" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">同期竞争性政策重叠排查与外生性核验</text>
+  <rect x="50" y="608" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="50" y="620" width="4" height="48" rx="2" fill="#0D6E52"/>
+  <text x="62" y="636" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">43 MCP 数据源矩阵</text>
+  <text x="62" y="658" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">28 免 Key + 12 持 Key · 默认关闭静默 Mock</text>
+  <line x1="363" y1="478" x2="380" y2="478" stroke="#475569" stroke-width="2.2" marker-end="url(#flowArrow)"/>
+  <rect x="384" y="252" width="324" height="452" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <path d="M 398 252 H 694 A 14 14 0 0 1 708 266 V 334 H 384 V 266 A 14 14 0 0 1 398 252 Z" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <rect x="384" y="252" width="324" height="6" rx="3" fill="#162F54"/>
+  <text x="400" y="279" fill="#162F54" font-size="10.2" font-weight="800" letter-spacing="0.5" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">PILLAR 02 · CAUSAL ENGINE</text>
+  <text x="400" y="304" fill="#0F172A" font-size="16" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">六大因果推断与 DSL/PPI++ 纠偏</text>
+  <rect x="398" y="318" width="296" height="24" rx="6" fill="#0F172A"/>
+  <text x="406" y="334" fill="#E2E8F0" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">$ finai lab --panel firm.dta --journal AER</text>
+  <rect x="398" y="356" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="398" y="368" width="4" height="48" rx="2" fill="#162F54"/>
+  <text x="410" y="384" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">CausalMethodRouter</text>
+  <text x="410" y="406" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">DID · IV · RDD · SCM/SDID · 事件研究 · 面板</text>
+  <rect x="398" y="440" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="398" y="452" width="4" height="48" rx="2" fill="#162F54"/>
+  <text x="410" y="468" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">交错 DID 现代估计量</text>
+  <text x="410" y="490" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Sun-Abraham · BJS 插补 · CS · Stacked DID</text>
+  <rect x="398" y="524" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="398" y="536" width="4" height="48" rx="2" fill="#162F54"/>
+  <text x="410" y="552" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">CausalDAGAuditor &amp; 边界</text>
+  <text x="410" y="574" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">d-分离坏控制审计 · HonestDiD · Oster δ*</text>
+  <rect x="398" y="608" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="398" y="620" width="4" height="48" rx="2" fill="#162F54"/>
+  <text x="410" y="636" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">统计推断与文本纠偏</text>
+  <text x="410" y="658" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">小簇 Webb Bootstrap · LLM 变量 DSL/PPI++</text>
+  <line x1="711" y1="478" x2="728" y2="478" stroke="#475569" stroke-width="2.2" marker-end="url(#flowArrow)"/>
+  <rect x="732" y="252" width="324" height="452" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <path d="M 746 252 H 1042 A 14 14 0 0 1 1056 266 V 334 H 732 V 266 A 14 14 0 0 1 746 252 Z" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+  <rect x="732" y="252" width="324" height="6" rx="3" fill="#9A5B13"/>
+  <text x="748" y="279" fill="#9A5B13" font-size="10.2" font-weight="800" letter-spacing="0.5" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">PILLAR 03 · STUDIO &amp; WRITE-GATE</text>
+  <text x="748" y="304" fill="#0F172A" font-size="16" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Studio v2.5 与顶刊图表门禁</text>
+  <rect x="746" y="318" width="296" height="24" rx="6" fill="#0F172A"/>
+  <text x="754" y="334" fill="#E2E8F0" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">$ finai audit &amp;&amp; finai studio explorer.html</text>
+  <rect x="746" y="356" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="746" y="368" width="4" height="48" rx="2" fill="#9A5B13"/>
+  <text x="758" y="384" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Empirical Lab Studio v2.5</text>
+  <text x="758" y="406" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">零 CDN 离线交互网页 · 明暗双主题 · KPI 带</text>
+  <rect x="746" y="440" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="746" y="452" width="4" height="48" rx="2" fill="#9A5B13"/>
+  <text x="758" y="468" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">交互敏感性与多宇宙曲线</text>
+  <text x="758" y="490" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">多估计量事件研究 · HonestDiD 滑块 · 19 稳健性</text>
+  <rect x="746" y="524" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="746" y="536" width="4" height="48" rx="2" fill="#9A5B13"/>
+  <text x="758" y="552" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">AER &amp;《经济研究》出版级图</text>
+  <text x="758" y="574" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">≥300 DPI · Type-42 矢量字体 · 灰度安全校验</text>
+  <rect x="746" y="608" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="746" y="620" width="4" height="48" rx="2" fill="#9A5B13"/>
+  <text x="758" y="636" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Stage 6.5 Write-Gate 契约</text>
+  <text x="758" y="658" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">7 张黄金表 + 两族独立 T→M 通过方可成文</text>
+  <line x1="1059" y1="478" x2="1076" y2="478" stroke="#475569" stroke-width="2.2" marker-end="url(#flowArrow)"/>
+  <rect x="1080" y="252" width="324" height="452" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <path d="M 1094 252 H 1390 A 14 14 0 0 1 1404 266 V 334 H 1080 V 266 A 14 14 0 0 1 1094 252 Z" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1"/>
+  <rect x="1080" y="252" width="324" height="6" rx="3" fill="#8C1D40"/>
+  <text x="1096" y="279" fill="#8C1D40" font-size="10.2" font-weight="800" letter-spacing="0.5" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">PILLAR 04 · MANUSCRIPT &amp; REFEREE #2</text>
+  <text x="1096" y="304" fill="#0F172A" font-size="16" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">\empval{} 零漂移成稿与对抗审稿</text>
+  <rect x="1094" y="318" width="296" height="24" rx="6" fill="#0F172A"/>
+  <text x="1102" y="334" fill="#E2E8F0" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">$ finai draft --use-hitl &amp;&amp; finai review</text>
+  <rect x="1094" y="356" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="1094" y="368" width="4" height="48" rx="2" fill="#8C1D40"/>
+  <text x="1106" y="384" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">\empval{} NumericLedger</text>
+  <text x="1106" y="406" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">正文每个 β、SE、p、N 与 JSON 哈希锁死零漂移</text>
+  <rect x="1094" y="440" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="1094" y="452" width="4" height="48" rx="2" fill="#8C1D40"/>
+  <text x="1106" y="468" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">三层引文防劫持审计</text>
+  <text x="1106" y="490" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">OpenAlex · CrossRef · Semantic Scholar 核验</text>
+  <rect x="1094" y="524" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="1094" y="536" width="4" height="48" rx="2" fill="#8C1D40"/>
+  <text x="1106" y="552" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">30 本中外顶刊 LaTeX 模板</text>
+  <text x="1106" y="574" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">AER · JF · JFE · RFS · 经济研究 · 管理世界</text>
+  <rect x="1094" y="608" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="1094" y="620" width="4" height="48" rx="2" fill="#8C1D40"/>
+  <text x="1106" y="636" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">可执行红队审稿人 #2</text>
+  <text x="1106" y="658" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">8 类代码级攻击重跑 · Findings 台账 · R&amp;R</text>
+  <rect x="36" y="724" width="1368" height="110" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <text x="58" y="749" fill="#34D399" font-size="11" font-weight="800" letter-spacing="0.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">DELIVERY &amp; REPRODUCIBILITY CONTRACT · 可复现交付与 AEA 复制包标准</text>
+  <text x="1382" y="749" text-anchor="end" fill="#94A3B8" font-size="11" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">github.com/csmar432/finai-research · MIT</text>
+  <rect x="58" y="760" width="430" height="60" rx="9" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+  <circle cx="76" cy="782" r="4.5" fill="#34D399"/>
+  <text x="88" y="786" fill="#F8FAFC" font-size="12.8" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">AEA 数据编辑部复制包</text>
+  <text x="88" y="806" fill="#CBD5E1" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">replication_package.py 生成主控脚本、SHA-256 指纹与环境锁</text>
+  <rect x="506" y="760" width="430" height="60" rx="9" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+  <circle cx="524" cy="782" r="4.5" fill="#60A5FA"/>
+  <text x="536" y="786" fill="#F8FAFC" font-size="12.8" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">36 款 IDE / Agent 一键接入</text>
+  <text x="536" y="806" fill="#CBD5E1" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Claude Code · Codex · Cursor · Windsurf · Antigravity (.bak)</text>
+  <rect x="954" y="760" width="430" height="60" rx="9" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+  <circle cx="972" cy="782" r="4.5" fill="#FBBF24"/>
+  <text x="984" y="786" fill="#F8FAFC" font-size="12.8" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">人工门控与可核验停机契约</text>
+  <text x="984" y="806" fill="#CBD5E1" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">HITL 逐阶段审批真实产物 · 缺失输出 FINAL.md + SKIPPED_CONFIG</text>
+</svg>
