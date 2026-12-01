@@ -578,23 +578,31 @@ class PaperSubmitter:
 
     def polish(self, text: str, lang: str = "chinese", level: str = "standard") -> str:
         """润色文本。"""
-        return polish(text, lang, level)
+        from scripts.paper_tools_core import polish as _polish
+
+        return _polish(text, lang, level)
 
     def iterate_polish(self, text: str, lang: str = "chinese", rounds: int = 2) -> str:
         """多轮迭代润色。"""
-        return iterate_polish(text, lang, rounds)
+        from scripts.paper_tools_core import iterate_polish as _iterate_polish
+
+        return _iterate_polish(text, lang, rounds)
 
     # ── 查重 ────────────────────────────────────────────────────────────────
 
     def check_plagiarism(self, text: str) -> dict:
         """查重检测（建议使用 iThenticate/Turnitin）。"""
-        return check_plagiarism(text)
+        from scripts.paper_tools_core import check_plagiarism as _check_plagiarism
+
+        return _check_plagiarism(text)
 
     # ── LaTeX 检查 ──────────────────────────────────────────────────────────
 
     def latex_check(self, tex_path: str) -> dict:
         """LaTeX 格式检查（需 pandoc + texlive）。"""
-        return latex_check(tex_path)
+        from scripts.paper_tools_core import latex_check as _latex_check
+
+        return _latex_check(tex_path)
 
     # ── 投稿信 ─────────────────────────────────────────────────────────────
 
@@ -605,7 +613,9 @@ class PaperSubmitter:
         authors: str = "",
     ) -> str:
         """生成 Cover Letter。"""
-        return generate_cover_letter(paper_content, venue, authors)
+        from scripts.paper_tools_core import generate_cover_letter as _gen_cover
+
+        return _gen_cover(paper_content, venue, authors)
 
     def generate_response_letter(
         self,
@@ -614,7 +624,9 @@ class PaperSubmitter:
         authors: str = "",
     ) -> str:
         """生成审稿回复信。"""
-        return generate_response_letter(paper_content, reviews, authors)
+        from scripts.paper_tools_core import generate_response_letter as _gen_resp
+
+        return _gen_resp(paper_content, reviews, authors)
 
     # ── 投稿追踪 ────────────────────────────────────────────────────────────
 

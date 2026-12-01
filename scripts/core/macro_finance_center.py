@@ -39,9 +39,12 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, date
 from enum import Enum
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 import requests
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 logger = logging.getLogger(__name__)
 

@@ -50,11 +50,11 @@ _embedder: Any = None
 _embed_model: Any = None
 
 try:
-    pass
+    import chromadb as _chromadb  # noqa: F401
 
     _chroma_available = True
 except ImportError:
-    logger.warning(
+    logger.debug(
         "[ProvenanceRAG] chromadb not installed. "
         "Run: pip install chromadb sentence-transformers jieba faiss-cpu"
     )
@@ -64,7 +64,7 @@ try:
 
     _embedder = SentenceTransformer
 except ImportError:
-    logger.warning(
+    logger.debug(
         "[ProvenanceRAG] sentence-transformers not installed. "
         "Vector embedding disabled. Run: pip install sentence-transformers"
     )

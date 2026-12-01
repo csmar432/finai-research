@@ -36,6 +36,10 @@ import time
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scripts.core.llm_gateway import LLMGateway
 
 # ─── 配置路径 ────────────────────────────────────────────
 

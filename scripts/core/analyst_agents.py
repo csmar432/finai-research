@@ -1832,6 +1832,7 @@ class EnhancedMarketAnalyst(BaseAnalystAgent):
 
     async def _llm_analyze(self, prompt: str) -> dict:
         """Use LLM for structured analysis."""
+        err_msg = "LLM gateway not configured"
         if self.gateway:
             try:
                 result = self.gateway.generate(prompt, task_hint="financial_analysis")
@@ -1842,8 +1843,9 @@ class EnhancedMarketAnalyst(BaseAnalystAgent):
                     "warnings": [],
                 }
             except Exception as e:
+                err_msg = str(e)
                 logger.warning(f"Market analyst LLM call failed: {e}")
-        return {"analysis": "分析不可用", "key_points": [], "warnings": [str(e)]}
+        return {"analysis": "分析不可用", "key_points": [], "warnings": [err_msg]}
 
 
 class EnhancedCompetitiveAnalyst(BaseAnalystAgent):
@@ -1923,6 +1925,7 @@ class EnhancedCompetitiveAnalyst(BaseAnalystAgent):
         return await super()._analyze_focus(focus_area, data, ticker)
 
     async def _llm_analyze(self, prompt: str) -> dict:
+        err_msg = "LLM gateway not configured"
         if self.gateway:
             try:
                 result = self.gateway.generate(prompt, task_hint="financial_analysis")
@@ -1933,8 +1936,9 @@ class EnhancedCompetitiveAnalyst(BaseAnalystAgent):
                     "warnings": [],
                 }
             except Exception as e:
+                err_msg = str(e)
                 logger.warning(f"Competitive analyst LLM call failed: {e}")
-        return {"analysis": "分析不可用", "key_points": [], "warnings": [str(e)]}
+        return {"analysis": "分析不可用", "key_points": [], "warnings": [err_msg]}
 
 
 class EnhancedRiskAnalyst(BaseAnalystAgent):
@@ -2021,6 +2025,7 @@ class EnhancedRiskAnalyst(BaseAnalystAgent):
         return await super()._analyze_focus(focus_area, data, ticker)
 
     async def _llm_analyze(self, prompt: str) -> dict:
+        err_msg = "LLM gateway not configured"
         if self.gateway:
             try:
                 result = self.gateway.generate(prompt, task_hint="financial_analysis")
@@ -2031,8 +2036,9 @@ class EnhancedRiskAnalyst(BaseAnalystAgent):
                     "warnings": [],
                 }
             except Exception as e:
+                err_msg = str(e)
                 logger.warning(f"Risk analyst LLM call failed: {e}")
-        return {"analysis": "分析不可用", "key_points": [], "warnings": [str(e)]}
+        return {"analysis": "分析不可用", "key_points": [], "warnings": [err_msg]}
 
 
 # ════════════════════════════════════════════════════════════════════════════════

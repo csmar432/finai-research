@@ -30,6 +30,7 @@ __all__ = [
     "DAGFinding",
     "DAGAuditReport",
     "CausalDAG",
+    "CausalDAGAuditor",
     "is_d_separated",
     "satisfies_backdoor",
     "find_backdoor_adjustment_sets",
@@ -974,3 +975,42 @@ def build_causal_dag_payload(
             "n_warnings": n_warnings,
         },
     }
+
+
+class CausalDAGAuditor:
+    """High-level object-oriented facade over FinAI's structural Causal DAG engine."""
+
+    def audit(
+        self,
+        package: Mapping[str, Any],
+        edges: Iterable[tuple[str, str]] | None = None,
+    ) -> DAGAuditReport:
+        """Audit an ``empirical_package`` dict for bad controls, colliders, and backdoor validity."""
+        return audit_package_dag(package, edges=edges)
+
+    def build_payload(
+        self,
+        package: Mapping[str, Any],
+        edges: Iterable[tuple[str, str]] | None = None,
+    ) -> dict[str, Any]:
+        """Build Studio's interactive SVG DAG visualization payload."""
+        return build_causal_dag_payload(package, edges=edges)
+
+    @staticmethod
+    def is_d_separated(
+        dag: CausalDAG,
+        x: str,
+        y: str,
+        z: Iterable[str] = (),
+    ) -> bool:
+        """Check exact Lauritzen et al. (1990) d-separation on ``dag``."""
+        return is_d_separated(dag, x, y, z)
+
+    @staticmethod
+    def find_backdoor_sets(
+        dag: CausalDAG,
+        treatment: str,
+        outcome: str,
+    ) -> list[tuple[str, ...]]:
+        """Enumerate minimal backdoor adjustment sets for ``(treatment, outcome)``."""
+        return find_backdoor_adjustment_sets(dag, treatment, outcome)

@@ -19,10 +19,13 @@ __all__ = [
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from scripts.core.memory import ContextUnit
 from scripts.core.planner import Task, TaskType
+
+if TYPE_CHECKING:
+    from scripts.core.memory import ResearchMemory
 
 # ─── Quality Flags ────────────────────────────────────────────────────────────
 

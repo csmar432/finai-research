@@ -53,7 +53,7 @@ from typing import Any
 
 # ─── Data Classes ────────────────────────────────────────────────────────────
 # Re-export ToolResult so callers don't need an extra import
-from scripts.core.tool_selector import ToolResult
+from scripts.core.tool_selector import ToolResult, ToolSelector
 
 # ─── Hashing ──────────────────────────────────────────────────────────────────
 

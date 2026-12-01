@@ -677,6 +677,8 @@ if __name__ == "__main__":
             r"  \end{threeparttable}\n"
             r"\end{table}\n"
         )
+    table3_tex = _generate_table3_tex()
+    table4_tex = _generate_table4_tex()
     table5_tex = _generate_table5_tex()
 
     (LATEX_TABLES_DIR / "table3_did.tex").write_text(table3_tex, encoding="utf-8")

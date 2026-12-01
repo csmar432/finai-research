@@ -30,6 +30,10 @@ import tempfile
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scripts.core.agents.paper_agents import PlottingAgent
 
 # ─── VLM Provider Interface ────────────────────────────────────────────────────
 
@@ -410,7 +414,7 @@ print(f"Figure saved to {output_path}")
             f"- {s}" for s in critique.suggestions
         )
         weaknesses_text = "\n".join(
-            f"- {w}" for s in critique.weaknesses
+            f"- {w}" for w in critique.weaknesses
         )
 
         refinement_prompt = f"""You are an expert at improving matplotlib figures for academic papers.

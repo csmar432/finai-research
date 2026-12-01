@@ -23,15 +23,22 @@
 
 from __future__ import annotations
 
+import logging
 import sys
 from pathlib import Path
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+CACHE_DB_PATH = PROJECT_ROOT / ".cache" / "research.db"
+
 # 添加项目路径
-sys.path.insert(0, str(Path(__file__).parent.parent))
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 import json
 import sqlite3
 from datetime import datetime
+
+_logger = logging.getLogger(__name__)
 
 # Streamlit（延迟导入）
 try:
@@ -268,11 +275,19 @@ def render_sidebar():
 
         st.divider()
 
-        # 连接状态
-        st.caption("🔗 连接状态")
+        st.info(
+            "🧪 **Empirical Lab Studio v2.5**\n\n"
+            "运行 `finai lab --topic \"...\"` 生成 `output/empirical_explorer.html`，"
+            "或运行 `finai studio` 打开统一交互工作台。"
+        )
+
+        # 连接状态（动态读取本地数据库与 MCP 目录）
+        st.caption("🔗 环境状态")
         col1, col2 = st.columns(2)
         with col1:
-            st.success("🟢 在线")
+            mcp_dir = PROJECT_ROOT / "mcp_servers"
+            n_mcp = len(list(mcp_dir.glob("user_*/server.py"))) if mcp_dir.exists() else 0
+            st.success(f"🟢 {n_mcp} MCP")
         with col2:
             st.caption(f"时间: {datetime.now().strftime('%H:%M')}")
 
@@ -287,6 +302,26 @@ def render_sidebar():
 def render_overview():
     """渲染概览页面"""
     st.markdown('<h1 class="main-header">研究工作流概览</h1>', unsafe_allow_html=True)
+
+    studio_html_path = PROJECT_ROOT / "output" / "empirical_explorer.html"
+    banner_col1, banner_col2 = st.columns([4, 1])
+    with banner_col1:
+        st.info(
+            "🧪 **Empirical Lab Studio v2.5** — 支持 6 类因果识别路由（DID / IV / RDD / SDID / SCM / DML）、"
+            "动态事件研究、结构因果 DAG 审计与 R&R 审稿回复工作台。命令行运行 `finai lab` 或 `finai studio` 启动。"
+        )
+    with banner_col2:
+        if studio_html_path.exists():
+            st.download_button(
+                "🚀 打开 Studio HTML",
+                data=studio_html_path.read_bytes(),
+                file_name="empirical_explorer.html",
+                mime="text/html",
+                use_container_width=True,
+            )
+        else:
+            if st.button("🚀 Studio v2.5 指南", use_container_width=True):
+                st.code("finai lab --topic '碳排放权交易与企业绿色创新'\nfinai studio --port 8502", language="bash")
 
     # 统计卡片
     col1, col2, col3, col4 = st.columns(4)
@@ -384,32 +419,38 @@ def render_overview():
 
     st.divider()
 
-    # 快捷操作
+    # 快捷操作（关联真实 CLI 入口与工作区状态）
     st.markdown("#### 快捷操作")
     col1, col2, col3, col4 = st.columns(4)
 
     actions = [
-        (col1, "新建会话", "📝", "在侧边栏选择功能开始新会话"),
-        (col2, "写论文", "📄", "使用 paper_write.py 开始论文写作"),
-        (col3, "文献检索", "🔍", "使用 literature_search.py 检索文献"),
-        (col4, "数据分析", "📊", "使用 data_pipeline.py 获取数据"),
+        (col1, "议题澄清", "📝", "python scripts/start_research.py --topic '研究主题'"),
+        (col2, "论文写作", "📄", "finai draft --topic '研究主题' --venue 经济研究 --use-hitl"),
+        (col3, "文献综述", "🔍", "finai lit-review --topic '研究主题' --limit 20"),
+        (col4, "实证实验室 (Studio v2.5)", "🧪", "finai lab --topic '研究主题'"),
     ]
 
-    for col, label, icon, msg in actions:
+    for col, label, icon, cmd_hint in actions:
         with col:
             if st.button(f"{icon} {label}", use_container_width=True):
-                st.info(msg)
+                st.code(cmd_hint, language="bash")
 
-    # 进度指示器
-    st.markdown("#### 工作流进度")
+    # 进度指示器（基于真实产物目录动态计算）
+    st.markdown("#### 工作流产物进度")
     col1, col2, col3, col4, col5 = st.columns(5)
+    out_dir = PROJECT_ROOT / "output"
+    has_outline = bool(list((PROJECT_ROOT / "knowledge" / "outlines").glob("*.md"))) or (out_dir / "PAPER_OUTLINE.md").exists()
+    has_lit = (out_dir / "LITERATURE_REVIEW.md").exists() or bool(list(out_dir.glob("*lit*.md")))
+    has_emp = (out_dir / "empirical_package.json").exists() or (out_dir / "GOLD_TABLES.md").exists()
+    has_draft = bool(list(out_dir.glob("*.tex"))) or (out_dir / "FINAL.md").exists()
+    has_review = (out_dir / "REFEREE_RESPONSE.md").exists() or bool(list(out_dir.glob("*review*.json")))
 
     progress_steps = [
-        (col1, "outline", "大纲", 100),
-        (col2, "literature", "文献", 75),
-        (col3, "writing", "写作", 50),
-        (col4, "review", "审核", 25),
-        (col5, "submit", "提交", 0),
+        (col1, "outline", "大纲", 100 if has_outline else 0),
+        (col2, "literature", "文献", 100 if has_lit else 0),
+        (col3, "empirics", "实证包", 100 if has_emp else 0),
+        (col4, "writing", "正文草稿", 100 if has_draft else 0),
+        (col5, "review", "审稿检验", 100 if has_review else 0),
     ]
 
     for col, step_id, step_name, progress in progress_steps:
@@ -499,8 +540,9 @@ def render_sessions():
                     st.caption(f"更新: {updated.strftime('%Y-%m-%d %H:%M')}")
 
             with col3:
-                if st.button("恢复会话", key=f"resume_{session.get('session_id')}"):
-                    st.info(f"恢复会话: {session.get('session_id')}")
+                if st.button("恢复命令", key=f"resume_{session.get('session_id')}"):
+                    sid = session.get("session_id", "")
+                    st.code(f"python scripts/start_research.py --resume --session-id {sid}", language="bash")
 
             summary = session.get("summary", "")
             if summary:
@@ -520,7 +562,7 @@ def render_tasks():
     status_counts = _get_task_status_counts()
 
     # 状态卡片
-    col1, col2, col3, col4 = st.columns(4)
+    cols = st.columns(4)
 
     statuses = [
         ("pending", "⏳ 待处理", "#eab308"),
@@ -531,7 +573,7 @@ def render_tasks():
 
     for i, (status, label, color) in enumerate(statuses):
         count = status_counts.get(status, 0)
-        with {"col1": col1, "col2": col2, "col3": col3, "col4": col4, "col5": col5, "col6": col6, "col7": col7, "col8": col8, "col9": col9, "col10": col10, "col11": col11, "col12": col12}[f"col{i+1}"]:
+        with cols[i % 4]:
             st.markdown(f"""
             <div class="metric-card">
                 <div style="font-size: 2rem; font-weight: 700; color: {color}; margin-bottom: 4px;">{count}</div>
@@ -698,20 +740,20 @@ def render_papers():
 
     st.divider()
 
-    # 操作按钮
+    # 操作按钮（真实 CLI 与实证审计命令）
     col1, col2, col3, col4 = st.columns(4)
 
     actions = [
-        (col1, "📝 新建论文", "使用 paper_write.py 创建新论文"),
-        (col2, "📊 质量评分", "使用 paper_quality_scorer.py 评分"),
-        (col3, "📦 版本历史", "使用 paper_versioning.py 查看历史"),
-        (col4, "🔄 整合论文", "整合各章节为完整论文"),
+        (col1, "📝 生成草稿", "finai draft --topic '研究主题' --venue 经济研究 --use-hitl"),
+        (col2, "📊 审稿评分", "finai review output/FINAL.md --venue 经济研究"),
+        (col3, "🔎 实证包门禁", "finai audit output/empirical_package.json"),
+        (col4, "🧪 Studio v2.5", "finai studio --output-dir ./output"),
     ]
 
-    for col, label, msg in actions:
+    for col, label, cmd_hint in actions:
         with col:
             if st.button(label, use_container_width=True):
-                st.info(msg)
+                st.code(cmd_hint, language="bash")
 
     st.divider()
 
@@ -719,13 +761,14 @@ def render_papers():
     st.markdown("#### 论文列表")
 
     if not papers:
-        st.info("暂无论文数据")
+        st.info("暂无论文数据（运行 `finai draft` 或在 `knowledge/outlines/`、`output/` 下生成文稿后自动展示）")
         return
 
     for paper in papers[:10]:
         title = paper.get("title", "无标题")
         stage = paper.get("stage", "unknown")
         path = paper.get("path", "")
+        paper_file = Path(path) if path else None
 
         with st.expander(f"📄 {title}", expanded=False):
             col1, col2 = st.columns(2)
@@ -739,20 +782,38 @@ def render_papers():
 
             with col2:
                 if path:
-                    st.caption(f"路径: {path[:40]}...")
+                    st.caption(f"路径: {path}")
 
             col1, col2, col3 = st.columns(3)
             with col1:
-                if st.button("预览", key=f"view_{paper.get('id')}"):
-                    st.info("预览功能开发中")
+                if st.button("预览内容", key=f"view_{paper.get('id')}"):
+                    if paper_file and paper_file.is_file():
+                        preview_text = paper_file.read_text(encoding="utf-8", errors="replace")[:4000]
+                        st.code(preview_text, language="latex" if paper_file.suffix == ".tex" else "markdown")
+                    else:
+                        st.warning("文件不存在或无法读取")
 
             with col2:
-                if st.button("评分", key=f"score_{paper.get('id')}"):
-                    st.info("开始评分...")
+                if st.button("结构指标", key=f"score_{paper.get('id')}"):
+                    if paper_file and paper_file.is_file():
+                        raw_text = paper_file.read_text(encoding="utf-8", errors="replace")
+                        n_chars = len(raw_text)
+                        n_sections = raw_text.count("\\section") + raw_text.count("\n## ")
+                        n_tables = raw_text.count("\\begin{table}") + raw_text.count("\n|---")
+                        st.success(f"字数/字符: {n_chars:,} | 章节数: {n_sections} | 表格数: {n_tables}")
+                    else:
+                        st.warning("文件不存在或无法读取")
 
             with col3:
-                if st.button("导出", key=f"export_{paper.get('id')}"):
-                    st.info("导出功能开发中")
+                if paper_file and paper_file.is_file():
+                    st.download_button(
+                        "📥 导出文件",
+                        data=paper_file.read_bytes(),
+                        file_name=paper_file.name,
+                        mime="text/plain",
+                        key=f"export_{paper.get('id')}",
+                        use_container_width=True,
+                    )
 
 
 # ═════════════════════════════════════════════════════════════════════════════════
@@ -972,7 +1033,7 @@ def render_settings():
     mcp_tools = _get_mcp_tools()
     if mcp_tools:
         for tool in mcp_tools:
-            status_color = "#22c55e" if tool["status"] == "在线" else "#ef4444"
+            status_color = "#22c55e" if tool["status"] in ("在线", "已就绪") else "#ef4444"
             st.markdown(f"""
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(255,255,255,0.03); border-radius: 10px; margin: 8px 0;">
                 <div style="display: flex; align-items: center; gap: 12px;">
@@ -985,7 +1046,7 @@ def render_settings():
                     <span style="background: rgba(34, 197, 94, 0.15); color: {status_color}; padding: 4px 10px; border-radius: 6px; font-size: 12px;">
                         {tool['status']}
                     </span>
-                    <span style="color: #8b98a5; font-size: 12px;">{tool['calls']} 次调用</span>
+                    <span style="color: #8b98a5; font-size: 12px;">{tool['calls']} 个工具</span>
                 </div>
             </div>
             """, unsafe_allow_html=True)
@@ -1000,12 +1061,29 @@ def render_settings():
     col1, col2 = st.columns(2)
 
     with col1:
-        if st.button("🗑️ 清理缓存", use_container_width=True):
-            st.info("清理功能开发中")
+        if st.button("🗑️ 清理过期缓存", use_container_width=True):
+            removed = 0
+            cache_dir = PROJECT_ROOT / ".cache"
+            if cache_dir.exists():
+                for tmp_file in cache_dir.rglob("*.tmp"):
+                    try:
+                        tmp_file.unlink()
+                        removed += 1
+                    except OSError as exc:
+                        _logger.debug("Failed to unlink cache temp file %s: %s", tmp_file, exc)
+            try:
+                from scripts.core.data_cache import DataCache
+
+                dc = DataCache()
+                removed += int(dc.prune_expired() or 0)
+            except Exception as exc:
+                _logger.debug("DataCache prune skipped: %s", exc)
+            st.success(f"缓存清理完成（移除 {removed} 条过期/临时记录）")
 
     with col2:
         if st.button("📊 缓存统计", use_container_width=True):
-            st.info("统计功能开发中")
+            stats = _compute_cache_stats()
+            st.json(stats)
 
 
 # ═════════════════════════════════════════════════════════════════════════════════
@@ -1013,11 +1091,28 @@ def render_settings():
 # ═════════════════════════════════════════════════════════════════════════════════
 
 
+def _compute_cache_stats() -> dict:
+    """计算真实本地 .cache 目录统计。"""
+    cache_dir = PROJECT_ROOT / ".cache"
+    if not cache_dir.exists():
+        return {"cache_dir": str(cache_dir), "exists": False, "file_count": 0, "total_kb": 0.0}
+    files = [p for p in cache_dir.rglob("*") if p.is_file()]
+    total_bytes = sum(p.stat().st_size for p in files)
+    return {
+        "cache_dir": str(cache_dir),
+        "exists": True,
+        "file_count": len(files),
+        "total_kb": round(total_bytes / 1024.0, 2),
+        "research_db_exists": CACHE_DB_PATH.exists(),
+    }
+
+
 def _get_sessions() -> list:
     """获取会话列表"""
+    if not CACHE_DB_PATH.exists():
+        return []
     try:
-        import sqlite3
-        conn = sqlite3.connect(".cache/research.db")
+        conn = sqlite3.connect(str(CACHE_DB_PATH))
         cursor = conn.cursor()
 
         cursor.execute("""
@@ -1039,60 +1134,80 @@ def _get_sessions() -> list:
             }
             for row in rows
         ]
-    except Exception:
+    except Exception as exc:
+        _logger.debug("Failed to load sessions: %s", exc)
         return []
 
 
 def _get_tasks_count() -> int:
     """获取任务总数"""
+    if not CACHE_DB_PATH.exists():
+        return 0
     try:
-        conn = sqlite3.connect(".cache/research.db")
+        conn = sqlite3.connect(str(CACHE_DB_PATH))
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM contexts")
         count = cursor.fetchone()[0]
         conn.close()
-        return count
-    except Exception:
+        return int(count)
+    except Exception as exc:
+        _logger.debug("Failed to count tasks: %s", exc)
         return 0
 
 
 def _get_papers() -> list:
-    """获取论文列表"""
+    """获取论文与大纲列表（使用 PROJECT_ROOT 扫描真实目录）。"""
     papers = []
-
-    # 从 knowledge/outlines 目录
-    outline_dir = Path("knowledge/outlines")
-    if outline_dir.exists():
-        for f in sorted(outline_dir.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)[:10]:
+    scan_targets = [
+        (PROJECT_ROOT / "knowledge" / "outlines", "*.md", "大纲"),
+        (PROJECT_ROOT / "output", "*.tex", "LaTeX 手稿"),
+        (PROJECT_ROOT / "output", "FINAL.md", "终稿摘要"),
+    ]
+    for folder, pattern, stage_label in scan_targets:
+        if not folder.exists():
+            continue
+        for f in sorted(folder.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True)[:10]:
             try:
-                f.read_text(encoding="utf-8")[:200]
                 papers.append({
-                    "id": f.stem,
-                    "title": f.stem[:50],
-                    "stage": "大纲",
+                    "id": f"{stage_label}_{f.stem}",
+                    "title": f.name[:60],
+                    "stage": stage_label,
                     "path": str(f),
                     "created_at": datetime.fromtimestamp(f.stat().st_mtime).isoformat(),
                 })
-            except Exception:
-                pass
+            except OSError as exc:
+                _logger.debug("Skipping unreadable paper artifact %s: %s", f, exc)
 
     return papers
 
 
 def _get_task_status_counts() -> dict:
-    """获取任务状态统计"""
-    return {
-        "pending": 5,
-        "running": 2,
-        "done": 15,
-        "failed": 1,
-    }
+    """从真实任务与 HITL 状态统计，而非硬编码假数字。"""
+    counts = {"pending": 0, "running": 0, "done": 0, "failed": 0}
+    for task in _get_recent_tasks():
+        st_key = str(task.get("status", "pending"))
+        if st_key in counts:
+            counts[st_key] += 1
+    try:
+        from scripts.core.agent_state import agent_state_manager
+
+        for agent in agent_state_manager.get_all_agents():
+            val = getattr(agent.status, "value", "")
+            if val == "running":
+                counts["running"] += 1
+            elif val == "waiting":
+                counts["pending"] += 1
+    except Exception as exc:
+        _logger.debug("Agent state count fallback: %s", exc)
+    return counts
 
 
 def _get_recent_tasks() -> list:
     """获取最近任务"""
+    if not CACHE_DB_PATH.exists():
+        return []
     try:
-        conn = sqlite3.connect(".cache/research.db")
+        conn = sqlite3.connect(str(CACHE_DB_PATH))
         cursor = conn.cursor()
 
         cursor.execute("""
@@ -1116,18 +1231,21 @@ def _get_recent_tasks() -> list:
                     "task_type": "analysis",
                     "created_at": row[2],
                 })
-            except Exception:
-                pass
+            except Exception as exc:
+                _logger.debug("Skipping malformed task context row: %s", exc)
 
         return tasks
-    except Exception:
+    except Exception as exc:
+        _logger.debug("Failed to query recent tasks: %s", exc)
         return []
 
 
 def _search_memory(query: str, tags: list, limit: int) -> list:
     """搜索记忆"""
+    if not CACHE_DB_PATH.exists():
+        return []
     try:
-        conn = sqlite3.connect(".cache/research.db")
+        conn = sqlite3.connect(str(CACHE_DB_PATH))
         cursor = conn.cursor()
 
         sql = """
@@ -1142,7 +1260,7 @@ def _search_memory(query: str, tags: list, limit: int) -> list:
                 sql += " AND tags LIKE ?"
                 params.append(f"%\"{tag}\"%")
 
-        sql += f" LIMIT {limit}"
+        sql += f" LIMIT {int(limit)}"
 
         cursor.execute(sql, params)
         rows = cursor.fetchall()
@@ -1156,7 +1274,8 @@ def _search_memory(query: str, tags: list, limit: int) -> list:
             }
             for row in rows
         ]
-    except Exception:
+    except Exception as exc:
+        _logger.debug("Memory search failed: %s", exc)
         return []
 
 
@@ -1174,15 +1293,32 @@ def _rag_query(query: str, top_k: int, model: str) -> tuple[str, list]:
 
 
 def _get_mcp_tools() -> list:
-    """获取 MCP 工具状态"""
-    return [
-        {"name": "arxiv", "status": "在线", "calls": 15},
-        {"name": "financial", "status": "在线", "calls": 32},
-        {"name": "finviz_sec", "status": "在线", "calls": 8},
-        {"name": "brave_search", "status": "在线", "calls": 24},
-        {"name": "fetch", "status": "在线", "calls": 45},
-        {"name": "context7", "status": "离线", "calls": 0},
-    ]
+    """从 PROJECT_ROOT/mcp_servers 读取真实已安装 MCP 服务器状态。"""
+    mcp_dir = PROJECT_ROOT / "mcp_servers"
+    if not mcp_dir.exists():
+        return []
+    meta_map: dict[str, dict] = {}
+    meta_file = mcp_dir / "SERVER_METADATA.json"
+    if meta_file.exists():
+        try:
+            raw_meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            if isinstance(raw_meta, dict):
+                meta_map = raw_meta.get("servers", raw_meta)
+        except Exception as exc:
+            _logger.debug("Failed to parse SERVER_METADATA.json: %s", exc)
+
+    tools = []
+    for srv_py in sorted(mcp_dir.glob("user_*/server.py")):
+        srv_name = srv_py.parent.name
+        short_name = srv_name.removeprefix("user_")
+        info = meta_map.get(srv_name) or meta_map.get(srv_name.replace("_", "-")) or {}
+        n_tools = len(info.get("tools", [])) if isinstance(info, dict) else 0
+        tools.append({
+            "name": short_name,
+            "status": "已就绪",
+            "calls": n_tools,
+        })
+    return tools
 
 
 # ═════════════════════════════════════════════════════════════════════════════════

@@ -46,6 +46,18 @@ updates:
       day: "tuesday"
       time: "04:00"
     open-pull-requests-limit: 5
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"
+      actions-minor-and-patch:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "github/codeql-action/*"
+        update-types:
+          - "minor"
+          - "patch"
     rebase-strategy: "auto"
     labels:
       - "dependencies"
