@@ -353,26 +353,28 @@ class TestVerifyDoi:
         assert result.title is None
 
     def test_invalid_json_response(self, v):
-        """Non-JSON bytes produce a parse-error result (valid but unverified)."""
+        """Non-JSON bytes fail closed (valid=False, verified=False, status=unverified)."""
         with patch("urllib.request.urlopen", _fake_urlopen(b"not-json-at-all{{{")):
             result = v._verify_doi("10.1234/bad-json")
-        assert result.valid is True
+        assert result.valid is False
         assert result.verified is False
+        assert result.status == "unverified"
         assert result.source == "crossref"
-        assert result.score == 0.7
+        assert result.score == 0.0
         assert "parse error" in result.message.lower()
 
     def test_network_failure(self, v):
-        """Network error → valid=True, verified=False, score=0.8."""
+        """Network error fails closed → valid=False, verified=False, score=0.0."""
         with patch(
             "urllib.request.urlopen",
             _fake_urlopen(b"", raises=OSError("DNS down")),
         ):
             result = v._verify_doi("10.1234/network-error")
-        assert result.valid is True
+        assert result.valid is False
         assert result.verified is False
-        assert result.score == 0.8
-        assert "DOI format valid" in result.message
+        assert result.status == "unverified"
+        assert result.score == 0.0
+        assert "unverified" in result.message.lower()
 
     def test_url_constructed_correctly(self, v):
         """The CrossRef URL must embed the DOI."""
@@ -448,24 +450,26 @@ class TestVerifyArxiv:
         assert "et al." in result.authors
 
     def test_invalid_json(self, v):
-        """Bad JSON produces parse-error (valid but unverified)."""
+        """Bad JSON fails closed (valid=False, verified=False, status=unverified)."""
         with patch("urllib.request.urlopen", _fake_urlopen(b"<<notjson>>")):
             result = v._verify_arxiv("2301.00002")
-        assert result.valid is True
+        assert result.valid is False
         assert result.verified is False
+        assert result.status == "unverified"
         assert "parse error" in result.message.lower()
 
     def test_network_error(self, v):
-        """Network failure → valid=True, verified=False."""
+        """Network failure fails closed → valid=False, verified=False."""
         with patch(
             "urllib.request.urlopen",
             _fake_urlopen(b"", raises=RuntimeError("connection reset")),
         ):
             result = v._verify_arxiv("2301.00003")
-        assert result.valid is True
+        assert result.valid is False
         assert result.verified is False
+        assert result.status == "unverified"
         assert result.source == "semantic_scholar"
-        assert "ArXiv ID valid" in result.message
+        assert "failed" in result.message.lower()
 
     def test_url_includes_arxiv_prefix(self, v):
         """Semantic Scholar URL must be ``/paper/arXiv:<id>``."""
@@ -490,44 +494,50 @@ class TestVerifyArxiv:
 
 
 class TestVerifyText:
-    """Tests for free-text citation verification (structural heuristics)."""
+    """Tests for free-text citation verification (fail-closed offline / resolver required)."""
 
     @pytest.fixture
     def v(self):
         return CitationVerifier()
 
-    def test_full_structural_match(self, v):
-        """Citation with year, bracket ref, and quoted title → score=0.8 (valid)."""
+    def test_full_structural_match_offline_fails_closed(self, v):
+        """Well-formatted English text without registry confirmation fails closed."""
         text = '[1] Smith et al. (2020). "A Great Empirical Study". Journal of Finance.'
-        result = v._verify_text(text)
-        # year (0.3) + bracket_ref (0.3) + title_like (0.2) = 0.8
-        assert result.valid is True
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            result = v._verify_text(text)
+        assert result.valid is False
         assert result.verified is False
-        assert result.score == pytest.approx(0.8)
-        assert result.source == "structural"
+        assert result.status == "unverified"
+        assert result.score == 0.0
         assert result.year == 2020
 
     def test_year_only(self, v):
-        """Citation with only year reaches score=0.3 → invalid (< 0.4)."""
+        """Citation with only year and no searchable title → invalid/unverified."""
         text = "Some random text 2019 nothing else here"
-        result = v._verify_text(text)
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            result = v._verify_text(text)
         assert result.year == 2019
         assert result.valid is False
-        assert result.score == pytest.approx(0.3)
+        assert result.verified is False
+        assert result.status == "unverified"
 
     def test_year_with_bracket_only(self, v):
-        """Year + bracket ref reaches score=0.6 → valid."""
+        """Year + bracket without registry match fails closed."""
         text = "[3] A study published in 2021 about nothing"
-        result = v._verify_text(text)
-        assert result.valid is True
-        assert result.score == pytest.approx(0.6)
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            result = v._verify_text(text)
+        assert result.valid is False
+        assert result.verified is False
+        assert result.status == "unverified"
 
-    def test_year_with_quoted_title(self, v):
-        """Year + quoted ≥10 chars reaches score=0.5 → valid."""
+    def test_year_with_quoted_title_offline(self, v):
+        """Quoted title offline fails closed (never valid=True via regex alone)."""
         text = 'Smith et al. 2020 said "this is a long quoted title text"'
-        result = v._verify_text(text)
-        assert result.valid is True
-        assert result.score == pytest.approx(0.5)
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            result = v._verify_text(text)
+        assert result.valid is False
+        assert result.verified is False
+        assert result.status == "unverified"
 
     def test_no_year_invalid(self, v):
         """No year + nothing else → score=0.0, invalid."""
@@ -537,30 +547,35 @@ class TestVerifyText:
         assert result.year is None
         assert result.score == pytest.approx(0.0)
 
-    def test_parenthetical_author_form(self, v):
-        """``(Smith et al., 2020)`` parenthetical form is detected as bracket ref."""
+    def test_parenthetical_author_form_offline(self, v):
+        """Parenthetical citation offline extracts year and fails closed."""
         text = "Reference: (Smith et al., 2020) for the relevant work."
-        result = v._verify_text(text)
-        # has_bracket_ref should match the parenthetical form
-        assert result.score >= 0.6  # year + bracket ref
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            result = v._verify_text(text)
+        assert result.valid is False
+        assert result.verified is False
         assert result.year == 2020
 
-    def test_score_capped_at_0_9(self, v):
-        """Even with all four indicators, the score is capped at 0.9."""
+    def test_score_zero_when_unverified_offline(self, v):
+        """Offline unverified free-text never gets inflated regex score."""
         text = '[1] Alice et al. (2019). "A Very Long Quoted Title Indeed"'
-        result = v._verify_text(text)
-        assert result.score <= 0.9
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            result = v._verify_text(text)
+        assert result.valid is False
+        assert result.score == 0.0
 
-    def test_message_valid(self, v):
-        """Valid citation gets the 'Structurally valid' message."""
+    def test_message_unverified_offline(self, v):
+        """Offline citation explains it is unverified."""
         text = '[1] Foo (2020). "Some Really Long Title Text Here"'
-        result = v._verify_text(text)
-        assert "Structurally valid" in result.message
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            result = v._verify_text(text)
+        assert "unverified" in result.message.lower()
 
     def test_message_invalid(self, v):
-        """Invalid citation gets the verify-manually warning."""
+        """Garbage input gets an unverified message."""
         result = v._verify_text("garbage")
-        assert "verify manually" in result.message
+        assert result.valid is False
+        assert "unverified" in result.message.lower()
 
 
 # ════════════════════════════════════════════════════════════════════

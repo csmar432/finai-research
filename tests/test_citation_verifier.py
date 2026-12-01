@@ -26,10 +26,14 @@ class TestCitationVerifier:
         arxiv = self.verifier._extract_arxiv("arXiv:2301.09876v3")
         assert "2301.09876" in arxiv
 
-    def test_verify_text_structural(self):
-        result = self.verifier.verify("Smith (2020). Title. Journal. [1]")
-        assert result.valid is True
-        assert result.source == "structural"
+    def test_verify_text_fail_closed_offline(self):
+        from unittest.mock import patch
+
+        with patch("urllib.request.urlopen", side_effect=OSError("offline")):
+            result = self.verifier.verify("Smith (2020). Title. Journal. [1]")
+        assert result.valid is False
+        assert result.verified is False
+        assert result.status == "unverified"
 
     def test_verify_batch(self):
         citations = [
