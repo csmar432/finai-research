@@ -359,6 +359,12 @@ def _llm_chat_completion(url: str, api_key: str, model: str,
         return False, str(e)[:80]
 
 
+def _normalize_openai_v1_base(url: str) -> str:
+    """Normalize base URL so both ``https://host`` and ``https://host/v1`` map cleanly to ``.../v1``."""
+    cleaned = (url or "").strip().rstrip("/")
+    return cleaned if cleaned.endswith("/v1") else f"{cleaned}/v1"
+
+
 def _check_llm(verify: bool = False) -> tuple[bool, str, list[ProblemItem]]:
     """检查 LLM 是否可用且真正有效。verify=True 时实际调用模型 API。"""
     root = _project_root()
@@ -370,13 +376,15 @@ def _check_llm(verify: bool = False) -> tuple[bool, str, list[ProblemItem]]:
     relay_key = all_env.get("RELAY_API_KEY", "").strip()
     ds_url = all_env.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip()
     relay_url = all_env.get("RELAY_BASE_URL", "https://api.b.ai").strip()
+    ds_v1 = _normalize_openai_v1_base(ds_url)
+    relay_v1 = _normalize_openai_v1_base(relay_url)
 
     available: list[str] = []
     problems: list[ProblemItem] = []
 
     # ── DeepSeek ───────────────────────────────────────────────────────────
     if ds_key:
-        ok, msg = _probe_url(ds_url.rstrip("/") + "/v1/models", timeout=6)
+        ok, msg = _probe_url(f"{ds_v1}/models", timeout=6)
         if not ok:
             problems.append(ProblemItem(
                 category=ProblemCategory.NETWORK,
@@ -397,7 +405,7 @@ def _check_llm(verify: bool = False) -> tuple[bool, str, list[ProblemItem]]:
                 last_msg = ""
                 for model in deepseek_models:
                     ok2, msg2 = _llm_chat_completion(
-                        ds_url.rstrip("/") + "/v1/chat/completions",
+                        f"{ds_v1}/chat/completions",
                         ds_key, model, timeout=15,
                     )
                     last_msg = msg2
@@ -450,7 +458,7 @@ def _check_llm(verify: bool = False) -> tuple[bool, str, list[ProblemItem]]:
             last_msg = ""
             for model in relay_models:
                 ok, msg = _llm_chat_completion(
-                    relay_url.rstrip("/") + "/v1/chat/completions",
+                    f"{relay_v1}/chat/completions",
                     relay_key, model, timeout=15,
                 )
                 last_msg = msg

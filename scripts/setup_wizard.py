@@ -570,15 +570,33 @@ def get_current_status() -> dict[str, ConfigStatus]:
 
 
 def detect_mcp_status() -> dict[str, MCPStatus]:
-    """检测当前 MCP 服务器状态"""
+    """检测当前 MCP 服务器安装与启用状态。"""
     mcp_servers_dir = get_project_root() / "mcp_servers"
+    registered_servers: dict = {}
+    try:
+        from scripts.core.platform import get_mcp_config
+
+        cfg = get_mcp_config()
+        if isinstance(cfg, dict) and isinstance(cfg.get("mcpServers"), dict):
+            registered_servers = cfg["mcpServers"]
+    except Exception:
+        registered_servers = {}
 
     for server_id, status in MCP_SERVERS.items():
-        server_dir = mcp_servers_dir / server_id
-        # 目录存在即视为已安装
+        dir_underscore = mcp_servers_dir / server_id.replace("-", "_")
+        dir_hyphen = mcp_servers_dir / server_id
+        server_dir = dir_underscore if dir_underscore.exists() else dir_hyphen
         status.installed = server_dir.exists() and (server_dir / "server.py").exists()
-        # 假设未启用（需在 Cursor 设置中手动开启）
-        status.enabled = False
+
+        short_key = server_id[len("user-"):] if server_id.startswith("user-") else server_id
+        candidate_keys = (server_id, short_key, server_id.replace("-", "_"))
+        enabled = False
+        for k in candidate_keys:
+            if k in registered_servers:
+                entry = registered_servers[k]
+                enabled = not (isinstance(entry, dict) and bool(entry.get("disabled", False)))
+                break
+        status.enabled = enabled
 
     return MCP_SERVERS
 

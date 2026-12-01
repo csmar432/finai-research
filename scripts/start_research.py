@@ -244,10 +244,15 @@ def cmd_skip_clarify(args) -> int:
     print("\033[1;33m   - 识别策略默认为 multi（DID + IV + RDD）\033[0m")
     print("\033[1;33m   - 样本窗口默认 2010-2022\033[0m")
     print()
-    confirm = input("确认跳过？[y/N]: ")
-    if confirm.lower() != "y":
-        print("已取消")
-        return 0
+    if not getattr(args, "yes", False) and sys.stdin is not None and sys.stdin.isatty():
+        try:
+            confirm = input("确认跳过？[y/N]: ")
+        except (EOFError, KeyboardInterrupt):
+            print("\n已取消")
+            return 0
+        if confirm.lower() != "y":
+            print("已取消")
+            return 0
 
     topic = args.topic.strip()
     output_dir = Path(args.output_dir) if args.output_dir else PROJECT_ROOT / "output" / ".clarify_session"
@@ -274,19 +279,21 @@ def cmd_skip_clarify(args) -> int:
     }, ensure_ascii=False, indent=2))
 
     print(f"\n  ✅ 默认画像已写入: {profile_path}")
+    if getattr(args, "continue_pipeline", False):
+        return _continue_to_agent_pipeline(profile, args)
     return 0
 
 
-def main():
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="研究入口（5 轮逐步澄清 → 研究画像 → 手动进入下一步）"
     )
-    parser.add_subparsers(dest="command", required=False)
 
     # 默认行为：新建研究
     parser.add_argument("--topic", "-t", type=str, help="研究主题")
     parser.add_argument("--output-dir", "-o", type=str, help="会话产物目录")
     parser.add_argument("--skip-clarify", action="store_true", help="跳过 5 轮澄清（仅批处理）")
+    parser.add_argument("--yes", "-y", action="store_true", help="非交互确认（配合 --skip-clarify 免询问）")
     parser.add_argument(
         "--continue",
         dest="continue_pipeline",
@@ -308,9 +315,9 @@ def main():
 
     # 恢复
     parser.add_argument("--resume", action="store_true", help="恢复上次会话")
-    parser.add_argument("--session-dir", type=str, help="会话目录路径")
+    parser.add_argument("--session-dir", type=str, help="会话目录路径（默认 output/.clarify_session）")
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     logging.basicConfig(
         level=logging.INFO,
@@ -319,8 +326,7 @@ def main():
 
     if args.resume:
         if not args.session_dir:
-            print("❌ --resume 必须配合 --session-dir")
-            return 1
+            args.session_dir = args.output_dir or str(PROJECT_ROOT / "output" / ".clarify_session")
         return cmd_resume(args)
 
     if args.skip_clarify:

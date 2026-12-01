@@ -33,6 +33,10 @@ import statsmodels.api as sm
 
 # Bootstrap sys.path so `python scripts/research_framework/pipeline.py` works
 # without requiring `pip install -e .` first.
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
 from scripts.core import _bootstrap  # noqa: F401
 _bootstrap.bootstrap()
 

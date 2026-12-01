@@ -25,8 +25,14 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 
 import pandas as pd
 
@@ -728,8 +734,9 @@ class ReportGenerator:
 
     def _add_docx_table(self, doc, tbl: dict):
         """Add a REAL python-docx Table (not image) to the document."""
+        from docx.enum.table import WD_TABLE_ALIGNMENT
         from docx.enum.text import WD_ALIGN_PARAGRAPH
-        from docx.shared import Pt
+        from docx.shared import Pt, RGBColor
 
         cap = (tbl["caption_zh"] if self.language == "zh" else tbl["caption_en"])
 
@@ -1144,18 +1151,37 @@ if __name__ == "__main__":
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 读取大纲
-    outline = {}
+    # 读取大纲（兼容 .json / .yaml / .yml / .md）
+    outline: dict = {}
     if args.outline:
         p = Path(args.outline)
         if p.exists():
             raw = p.read_text(encoding="utf-8")
-            if p.suffix in (".json",):
-                import json
-                outline = json.loads(raw)
+            suffix = p.suffix.lower()
+            if suffix == ".json":
+                parsed = json.loads(raw)
+                outline = parsed if isinstance(parsed, dict) else {"sections": parsed}
+            elif suffix in (".md", ".markdown", ".txt"):
+                sections: dict[str, str] = {}
+                current_heading = "Overview"
+                buf: list[str] = []
+                for line in raw.splitlines():
+                    m = re.match(r"^(#{1,3})\s+(.+?)\s*$", line)
+                    if m:
+                        if buf:
+                            sections[current_heading] = "\n".join(buf).strip()
+                            buf = []
+                        current_heading = m.group(2).strip()
+                    else:
+                        buf.append(line)
+                if buf or not sections:
+                    sections[current_heading] = "\n".join(buf).strip()
+                outline = {k: v for k, v in sections.items() if k}
             else:
                 import yaml
-                outline = yaml.safe_load(raw) or {}
+
+                parsed = yaml.safe_load(raw)
+                outline = parsed if isinstance(parsed, dict) else ({"content": str(parsed)} if parsed else {})
             print(f"大纲已加载: {p.name} ({len(outline)} 个章节)")
         else:
             print(f"警告: 大纲文件不存在: {args.outline}，使用空大纲", file=sys.stderr)
@@ -1176,7 +1202,7 @@ if __name__ == "__main__":
         )
         print(f"\nLaTeX 已生成: {tex_path}")
         if not args.no_compile:
-            print("PDF 编译（如需）：xelatex/pdflatex {tex_path}")
+            print(f"PDF 编译（如需）：xelatex/pdflatex {tex_path}")
     except Exception as e:
         print(f"生成失败: {e}", file=sys.stderr)
         sys.exit(1)
