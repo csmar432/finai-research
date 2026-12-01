@@ -1,175 +1,206 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
-  <title id="title">System architecture</title>
-  <desc id="desc">One research brief, two governed tracks, one auditable delivery contract</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">FinAI Research Workflow · Dual-Track Governed Architecture</title>
+  <desc id="arch-desc">From Layer-0 Governed Panels &amp; 6-Method Causal Lab to Studio v2.5, \empval{} Zero-Drift LaTeX &amp; AEA Package</desc>
   <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#f7f5ef"/>
-      <stop offset="100%" stop-color="#efede5"/>
+    <linearGradient id="hdrGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#162F54"/>
+      <stop offset="100%" stop-color="#0F2922"/>
     </linearGradient>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#d8d6cd" stroke-width="1" opacity="0.30"/>
+    <pattern id="paperGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#E2DFD7" stroke-width="0.8" opacity="0.55"/>
     </pattern>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <marker id="flowArrow" markerWidth="9" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0.5 L8,4 L0,7.5 Z" fill="#475569"/>
+    </marker>
   </defs>
-  <rect width="100%" height="100%" fill="url(#bgGrad)"/>
-  <rect width="100%" height="100%" fill="url(#grid)"/>
-  <path d="M56 48h28v28H56z M63 55v14h14V55z" fill="#0b7a53" fill-rule="evenodd"/>
-  <text x="104" y="68" fill="#10231c" font-size="31" font-weight="720" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">System architecture</text>
-  <text x="104" y="98" fill="#4f6259" font-size="15" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">One research brief, two governed tracks, one auditable delivery contract</text>
-  <text x="1544" y="65" fill="#4f6259" font-size="13" text-anchor="end" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">FinAI Research Workflow · v0.2.0a1</text>
-  <text x="1544" y="91" fill="#607168" font-size="11" text-anchor="end" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">evidence first · fail closed · human review</text>
-  <line x1="56" y1="126" x2="1544" y2="126" stroke="#d8d6cd"/>
-  <g>
-    <rect x="56" y="176" width="244" height="584" rx="18" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="72" y="163" width="120" height="26" rx="13" fill="#f7f5ef" stroke="#a63f3f"/>
-    <text x="132.0" y="181" fill="#a63f3f" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">INPUTS</text>
-  </g>
-  <g>
-    <rect x="80" y="214" width="196" height="86" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="80" y="214" width="5" height="86" rx="2.5" fill="#a63f3f"/>
-    <text x="102" y="248.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Research brief</text>
-    <text x="102" y="277.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">topic · venue · claims</text>
-  </g>
-  <g>
-    <rect x="80" y="326" width="196" height="86" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="80" y="326" width="5" height="86" rx="2.5" fill="#3659a2"/>
-    <text x="102" y="360.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Host agent</text>
-    <text x="102" y="389.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Codex · Claude Code · Cursor</text>
-  </g>
-  <g>
-    <rect x="80" y="438" width="196" height="86" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="80" y="438" width="5" height="86" rx="2.5" fill="#0b7a53"/>
-    <text x="102" y="472.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Local data root</text>
-    <text x="102" y="501.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Layer 0 · panels first</text>
-  </g>
-  <g>
-    <rect x="80" y="550" width="196" height="86" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="80" y="550" width="5" height="86" rx="2.5" fill="#0b7a53"/>
-    <text x="102" y="584.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">43 data sources</text>
-    <text x="102" y="613.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">provenance recorded</text>
-  </g>
-  <g>
-    <rect x="80" y="662" width="196" height="64" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="80" y="662" width="5" height="64" rx="2.5" fill="#71558b"/>
-    <text x="102" y="685.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Human decisions</text>
-    <text x="102" y="714.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">HITL checkpoints</text>
-  </g>
-  <g>
-    <rect x="348" y="176" width="834" height="260" rx="18" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="364" y="163" width="154" height="26" rx="13" fill="#f7f5ef" stroke="#3659a2"/>
-    <text x="441.0" y="181" fill="#3659a2" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">WRITING TRACK</text>
-  </g>
-  <g>
-    <rect x="380" y="244" width="216" height="112" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="380" y="244" width="5" height="112" rx="2.5" fill="#3659a2"/>
-    <text x="402" y="291.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Clarify</text>
-    <text x="402" y="320.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">brief + hard gaps</text>
-  </g>
-  <g>
-    <rect x="634" y="244" width="216" height="112" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="634" y="244" width="5" height="112" rx="2.5" fill="#3659a2"/>
-    <text x="656" y="291.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Evidence</text>
-    <text x="656" y="320.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">literature + novelty</text>
-  </g>
-  <g>
-    <rect x="888" y="244" width="216" height="112" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="888" y="244" width="5" height="112" rx="2.5" fill="#3659a2"/>
-    <text x="910" y="291.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Draft</text>
-    <text x="910" y="320.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">outline + manuscript + review</text>
-  </g>
-  <g>
-    <defs><marker id="arrowm596-300-626-300" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
-    <line x1="596" y1="300" x2="626" y2="300" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm596-300-626-300)"/>
-
-  </g>
-  <g>
-    <defs><marker id="arrowm850-300-880-300" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
-    <line x1="850" y1="300" x2="880" y2="300" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm850-300-880-300)"/>
-
-  </g>
-  <g>
-    <rect x="348" y="500" width="834" height="260" rx="18" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="364" y="487" width="174" height="26" rx="13" fill="#f7f5ef" stroke="#0b7a53"/>
-    <text x="451.0" y="505" fill="#0b7a53" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">EMPIRICAL TRACK</text>
-  </g>
-  <g>
-    <rect x="380" y="568" width="216" height="112" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="380" y="568" width="5" height="112" rx="2.5" fill="#0b7a53"/>
-    <text x="402" y="615.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Identification</text>
-    <text x="402" y="644.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">DID · IV · RD · GMM</text>
-  </g>
-  <g>
-    <rect x="634" y="568" width="216" height="112" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="634" y="568" width="5" height="112" rx="2.5" fill="#0b7a53"/>
-    <text x="656" y="615.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Data acquisition</text>
-    <text x="656" y="644.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">validated variables + lineage</text>
-  </g>
-  <g>
-    <rect x="888" y="568" width="216" height="112" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="888" y="568" width="5" height="112" rx="2.5" fill="#0b7a53"/>
-    <text x="910" y="615.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Estimation</text>
-    <text x="910" y="644.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">robustness + diagnostics</text>
-  </g>
-  <g>
-    <defs><marker id="arrowm596-624-626-624" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
-    <line x1="596" y1="624" x2="626" y2="624" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm596-624-626-624)"/>
-
-  </g>
-  <g>
-    <defs><marker id="arrowm850-624-880-624" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
-    <line x1="850" y1="624" x2="880" y2="624" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm850-624-880-624)"/>
-
-  </g>
-  <g>
-    <rect x="1230" y="176" width="314" height="584" rx="18" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="1246" y="163" width="120" height="26" rx="13" fill="#f7f5ef" stroke="#a35b20"/>
-    <text x="1306.0" y="181" fill="#a35b20" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">DELIVERY</text>
-  </g>
-  <g>
-    <rect x="1258" y="228" width="258" height="88" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="1258" y="228" width="5" height="88" rx="2.5" fill="#a35b20"/>
-    <text x="1280" y="263.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Research package</text>
-    <text x="1280" y="292.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">LaTeX · PDF · figures</text>
-  </g>
-  <g>
-    <rect x="1258" y="344" width="258" height="88" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="1258" y="344" width="5" height="88" rx="2.5" fill="#a35b20"/>
-    <text x="1280" y="379.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">FINAL.md</text>
-    <text x="1280" y="408.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">user-facing completion</text>
-  </g>
-  <g>
-    <rect x="1258" y="460" width="258" height="88" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="1258" y="460" width="5" height="88" rx="2.5" fill="#71558b"/>
-    <text x="1280" y="495.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">SKIPPED_CONFIG.md</text>
-    <text x="1280" y="524.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">hard gaps, never hidden</text>
-  </g>
-  <g>
-    <rect x="1258" y="576" width="258" height="88" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="1258" y="576" width="5" height="88" rx="2.5" fill="#0b7a53"/>
-    <text x="1280" y="611.0" fill="#10231c" font-size="16" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Provenance ledger</text>
-    <text x="1280" y="640.0" fill="#4f6259" font-size="12.5" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">source · timestamp · transform</text>
-  </g>
-  <g>
-    <rect x="1258" y="692" width="258" height="42" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
-    <rect x="1258" y="692" width="5" height="42" rx="2.5" fill="#71558b"/>
-    <text x="1280" y="718.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">No silent Mock</text>
-
-  </g>
-  <g>
-    <defs><marker id="arrowm1104-300-1250-278" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
-    <line x1="1104" y1="300" x2="1250" y2="278" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm1104-300-1250-278)"/>
-    <text x="1177.0" y="280.0" fill="#607168" font-size="11" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">writing</text>
-  </g>
-  <g>
-    <defs><marker id="arrowm1104-624-1250-620" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
-    <line x1="1104" y1="624" x2="1250" y2="620" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm1104-624-1250-620)"/>
-    <text x="1177.0" y="613.0" fill="#607168" font-size="11" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">empirics</text>
-  </g>
-  <g>
-    <defs><marker id="arrowm300-470-340-470" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
-    <line x1="300" y1="470" x2="340" y2="470" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm300-470-340-470)"/>
-    <text x="320.0" y="461.0" fill="#607168" font-size="11" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">route</text>
-  </g>
-  <line x1="56" y1="850" x2="1544" y2="850" stroke="#d8d6cd"/>
-  <text x="56" y="878" fill="#607168" font-size="12" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">FIGURE 01 / 09 · github.com/csmar432/finai-research</text>
-  <text x="1544" y="878" fill="#607168" font-size="12" text-anchor="end" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">MIT · 2026</text>
+  <rect x="2" y="2" width="1436" height="856" rx="20" fill="#F8F7F4" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="4" y="128" width="1432" height="728" rx="18" fill="url(#paperGrid)"/>
+  <path d="M 22 2 H 1418 A 20 20 0 0 1 1438 22 V 126 H 2 V 22 A 20 20 0 0 1 22 2 Z" fill="url(#hdrGrad)"/>
+  <g transform="translate(36, 28)"><rect x="0" y="0" width="48" height="58" rx="8" fill="#1E293B" stroke="#F8FAFC" stroke-width="3"/><line x1="12" y1="18" x2="36" y2="18" stroke="#F8FAFC" stroke-width="3.5" stroke-linecap="round"/><line x1="12" y1="30" x2="31" y2="30" stroke="#93C5FD" stroke-width="3.5" stroke-linecap="round"/><line x1="12" y1="42" x2="36" y2="42" stroke="#34D399" stroke-width="3.5" stroke-linecap="round"/></g>
+  <text x="102" y="54" fill="#F8FAFC" font-size="24.5" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">FinAI Research Workflow · Dual-Track Governed Architecture</text>
+  <text x="102" y="83" fill="#CBD5E1" font-size="13" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">From Layer-0 Governed Panels &amp; 6-Method Causal Lab to Studio v2.5, \empval{} Zero-Drift LaTeX &amp; AEA Package</text>
+  <text x="102" y="108" fill="#34D399" font-size="10.8" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">DUAL-TRACK CONTRACT: EMPIRICAL LAB (empirical_package.json)  ──▶  WRITE-GATE  ──▶  ZERO-DRIFT MANUSCRIPT</text>
+  <rect x="930" y="24" width="154" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="944" y="49" fill="#34D399" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">63</text>
+  <text x="978" y="48" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Method Modules</text>
+  <rect x="1094" y="24" width="154" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="1108" y="49" fill="#60A5FA" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">43</text>
+  <text x="1142" y="48" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">MCP Servers</text>
+  <rect x="1258" y="24" width="154" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="1272" y="49" fill="#FBBF24" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">36</text>
+  <text x="1306" y="48" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">IDEs &amp; Harnesses</text>
+  <rect x="972" y="74" width="192" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="986" y="99" fill="#F472B6" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">30</text>
+  <text x="1020" y="98" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Journal Templates</text>
+  <rect x="1176" y="74" width="192" height="38" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+  <text x="1190" y="99" fill="#A78BFA" font-size="17" font-weight="800" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">18</text>
+  <text x="1224" y="98" fill="#E2E8F0" font-size="11.5" font-weight="600" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">5-Way AI Skills</text>
+  <text x="36" y="156" fill="#475569" font-size="11" font-weight="700" letter-spacing="0.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">EIGHT-STAGE GOVERNED PIPELINE · HITL &amp; PROVENANCE AT EVERY TRANSITION</text>
+  <rect x="36" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="46" y="177" width="38" height="17" rx="5" fill="#162F54"/>
+  <text x="65" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S0</text>
+  <text x="46" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Health Check</text>
+  <text x="46" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">finai doctor</text>
+  <line x1="176" y1="199" x2="186" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="189" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="199" y="177" width="38" height="17" rx="5" fill="#162F54"/>
+  <text x="218" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S1</text>
+  <text x="199" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Brief Clarify</text>
+  <text x="199" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">5-Round HITL</text>
+  <line x1="329" y1="199" x2="339" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="342" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="352" y="177" width="38" height="17" rx="5" fill="#162F54"/>
+  <text x="371" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S2</text>
+  <text x="352" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Lit Verification</text>
+  <text x="352" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">3-Layer DOI</text>
+  <line x1="482" y1="199" x2="492" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="495" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="505" y="177" width="38" height="17" rx="5" fill="#162F54"/>
+  <text x="524" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S3</text>
+  <text x="505" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Novelty Matrix</text>
+  <text x="505" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">5-Tuple T,Y,I,S,K</text>
+  <line x1="635" y1="199" x2="645" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="648" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="658" y="177" width="38" height="17" rx="5" fill="#0D6E52"/>
+  <text x="677" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S4</text>
+  <text x="658" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Causal &amp; DAG</text>
+  <text x="658" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">6-Method Router</text>
+  <line x1="788" y1="199" x2="798" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="801" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="811" y="177" width="38" height="17" rx="5" fill="#0D6E52"/>
+  <text x="830" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S5</text>
+  <text x="811" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Fail-Closed Data</text>
+  <text x="811" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">Layer-0 First</text>
+  <line x1="941" y1="199" x2="951" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="954" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="964" y="177" width="38" height="17" rx="5" fill="#0D6E52"/>
+  <text x="983" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S6</text>
+  <text x="964" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Empirical Lab</text>
+  <text x="964" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">19 Checks + Studio</text>
+  <line x1="1094" y1="199" x2="1104" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="1107" y="168" width="138" height="62" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="1117" y="177" width="38" height="17" rx="5" fill="#B45309"/>
+  <text x="1136" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S6.5</text>
+  <text x="1117" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Write-Gate</text>
+  <text x="1117" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">Contract Audit</text>
+  <line x1="1247" y1="199" x2="1257" y2="199" stroke="#64748B" stroke-width="1.6" marker-end="url(#flowArrow)"/>
+  <rect x="1260" y="168" width="138" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" filter="url(#cardShadow)"/>
+  <rect x="1270" y="177" width="38" height="17" rx="5" fill="#8C1D40"/>
+  <text x="1289" y="189" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">S7–8</text>
+  <text x="1270" y="209" fill="#0F172A" font-size="12" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Draft &amp; Referee</text>
+  <text x="1270" y="223" fill="#64748B" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">\empval{} + Red-Team</text>
+  <rect x="36" y="252" width="324" height="452" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <path d="M 50 252 H 346 A 14 14 0 0 1 360 266 V 334 H 36 V 266 A 14 14 0 0 1 50 252 Z" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <rect x="36" y="252" width="324" height="6" rx="3" fill="#0D6E52"/>
+  <text x="52" y="279" fill="#0D6E52" font-size="10.2" font-weight="800" letter-spacing="0.5" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">PILLAR 01 · DATA GOVERNANCE</text>
+  <text x="52" y="304" fill="#0F172A" font-size="16" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Data Catalog &amp; Anti-Proxy Guard</text>
+  <rect x="50" y="318" width="296" height="24" rx="6" fill="#0F172A"/>
+  <text x="58" y="334" fill="#E2E8F0" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">$ Layer-0 Local First · No Silent Mock</text>
+  <rect x="50" y="356" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="50" y="368" width="4" height="48" rx="2" fill="#0D6E52"/>
+  <text x="62" y="384" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">EmpiricalCatalog</text>
+  <text x="62" y="406" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Layer-0 local panels (FINAI_EMPIRICAL_DATA_ROOT)</text>
+  <rect x="50" y="440" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="50" y="452" width="4" height="48" rx="2" fill="#0D6E52"/>
+  <text x="62" y="468" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">ProxyLaunderingAuditor</text>
+  <text x="62" y="490" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Blocks city/macro proxies for firm constructs</text>
+  <rect x="50" y="524" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="50" y="536" width="4" height="48" rx="2" fill="#0D6E52"/>
+  <text x="62" y="552" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">PolicyGrounder</text>
+  <text x="62" y="574" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Audits concurrent policy shocks &amp; timing overlap</text>
+  <rect x="50" y="608" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="50" y="620" width="4" height="48" rx="2" fill="#0D6E52"/>
+  <text x="62" y="636" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">43 Governed MCP Servers</text>
+  <text x="62" y="658" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">28 free + 12 keyed · fail-closed (no silent Mock)</text>
+  <line x1="363" y1="478" x2="380" y2="478" stroke="#475569" stroke-width="2.2" marker-end="url(#flowArrow)"/>
+  <rect x="384" y="252" width="324" height="452" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <path d="M 398 252 H 694 A 14 14 0 0 1 708 266 V 334 H 384 V 266 A 14 14 0 0 1 398 252 Z" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <rect x="384" y="252" width="324" height="6" rx="3" fill="#162F54"/>
+  <text x="400" y="279" fill="#162F54" font-size="10.2" font-weight="800" letter-spacing="0.5" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">PILLAR 02 · CAUSAL ENGINE</text>
+  <text x="400" y="304" fill="#0F172A" font-size="16" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">6-Method Causal Lab &amp; DSL/PPI++</text>
+  <rect x="398" y="318" width="296" height="24" rx="6" fill="#0F172A"/>
+  <text x="406" y="334" fill="#E2E8F0" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">$ finai lab --panel firm.dta --journal AER</text>
+  <rect x="398" y="356" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="398" y="368" width="4" height="48" rx="2" fill="#162F54"/>
+  <text x="410" y="384" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">CausalMethodRouter</text>
+  <text x="410" y="406" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">DID · IV · RDD · SCM/SDID · Event Study · GMM</text>
+  <rect x="398" y="440" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="398" y="452" width="4" height="48" rx="2" fill="#162F54"/>
+  <text x="410" y="468" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Modern Staggered DID</text>
+  <text x="410" y="490" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Sun-Abraham · BJS Imputation · Callaway-Sant&#x27;Anna</text>
+  <rect x="398" y="524" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="398" y="536" width="4" height="48" rx="2" fill="#162F54"/>
+  <text x="410" y="552" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">CausalDAGAuditor &amp; Bounds</text>
+  <text x="410" y="574" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">d-separation · HonestDiD (M-bar) · Oster (δ*)</text>
+  <rect x="398" y="608" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="398" y="620" width="4" height="48" rx="2" fill="#162F54"/>
+  <text x="410" y="636" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Inference &amp; Debiasing</text>
+  <text x="410" y="658" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Webb Wild Bootstrap (&lt;50) · DSL / PPI++ labels</text>
+  <line x1="711" y1="478" x2="728" y2="478" stroke="#475569" stroke-width="2.2" marker-end="url(#flowArrow)"/>
+  <rect x="732" y="252" width="324" height="452" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <path d="M 746 252 H 1042 A 14 14 0 0 1 1056 266 V 334 H 732 V 266 A 14 14 0 0 1 746 252 Z" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+  <rect x="732" y="252" width="324" height="6" rx="3" fill="#9A5B13"/>
+  <text x="748" y="279" fill="#9A5B13" font-size="10.2" font-weight="800" letter-spacing="0.5" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">PILLAR 03 · STUDIO &amp; WRITE-GATE</text>
+  <text x="748" y="304" fill="#0F172A" font-size="16" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Studio v2.5 &amp; Top-Journal Viz</text>
+  <rect x="746" y="318" width="296" height="24" rx="6" fill="#0F172A"/>
+  <text x="754" y="334" fill="#E2E8F0" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">$ finai audit &amp;&amp; finai studio explorer.html</text>
+  <rect x="746" y="356" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="746" y="368" width="4" height="48" rx="2" fill="#9A5B13"/>
+  <text x="758" y="384" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Empirical Lab Studio v2.5</text>
+  <text x="758" y="406" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Zero-CDN offline HTML · Light/Dark · KPI ribbon</text>
+  <rect x="746" y="440" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="746" y="452" width="4" height="48" rx="2" fill="#9A5B13"/>
+  <text x="758" y="468" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Interactive Diagnostics</text>
+  <text x="758" y="490" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Multi-estimator event study · M-bar · 19 specs</text>
+  <rect x="746" y="524" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="746" y="536" width="4" height="48" rx="2" fill="#9A5B13"/>
+  <text x="758" y="552" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">AER &amp; 《经济研究》 Figures</text>
+  <text x="758" y="574" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">≥300 DPI · Type-42 vector · grayscale-safe</text>
+  <rect x="746" y="608" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="746" y="620" width="4" height="48" rx="2" fill="#9A5B13"/>
+  <text x="758" y="636" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Stage 6.5 Write-Gate</text>
+  <text x="758" y="658" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">7 Gold Tables + 2-family T→M before drafting</text>
+  <line x1="1059" y1="478" x2="1076" y2="478" stroke="#475569" stroke-width="2.2" marker-end="url(#flowArrow)"/>
+  <rect x="1080" y="252" width="324" height="452" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <path d="M 1094 252 H 1390 A 14 14 0 0 1 1404 266 V 334 H 1080 V 266 A 14 14 0 0 1 1094 252 Z" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1"/>
+  <rect x="1080" y="252" width="324" height="6" rx="3" fill="#8C1D40"/>
+  <text x="1096" y="279" fill="#8C1D40" font-size="10.2" font-weight="800" letter-spacing="0.5" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">PILLAR 04 · MANUSCRIPT &amp; REFEREE #2</text>
+  <text x="1096" y="304" fill="#0F172A" font-size="16" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">\empval{} Draft &amp; Red-Team Review</text>
+  <rect x="1094" y="318" width="296" height="24" rx="6" fill="#0F172A"/>
+  <text x="1102" y="334" fill="#E2E8F0" font-size="9.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">$ finai draft --use-hitl &amp;&amp; finai review</text>
+  <rect x="1094" y="356" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="1094" y="368" width="4" height="48" rx="2" fill="#8C1D40"/>
+  <text x="1106" y="384" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">\empval{} NumericLedger</text>
+  <text x="1106" y="406" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Every manuscript β, SE, p, N hash-locked to JSON</text>
+  <rect x="1094" y="440" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="1094" y="452" width="4" height="48" rx="2" fill="#8C1D40"/>
+  <text x="1106" y="468" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">3-Layer Citation Auditor</text>
+  <text x="1106" y="490" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">OpenAlex · CrossRef · Semantic Scholar check</text>
+  <rect x="1094" y="524" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="1094" y="536" width="4" height="48" rx="2" fill="#8C1D40"/>
+  <text x="1106" y="552" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">30 Journal LaTeX Templates</text>
+  <text x="1106" y="574" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">AER · JF · JFE · RFS · 经济研究 · 管理世界</text>
+  <rect x="1094" y="608" width="296" height="72" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.1"/>
+  <rect x="1094" y="620" width="4" height="48" rx="2" fill="#8C1D40"/>
+  <text x="1106" y="636" fill="#0F172A" font-size="13" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Adversarial Referee #2</text>
+  <text x="1106" y="658" fill="#475569" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">8 executable attacks · Findings Ledger · R&amp;R</text>
+  <rect x="36" y="724" width="1368" height="110" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <text x="58" y="749" fill="#34D399" font-size="11" font-weight="800" letter-spacing="0.8" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">DELIVERY &amp; REPRODUCIBILITY CONTRACT · VERIFIABLE ARTIFACTS &amp; AEA REPLICATION STANDARD</text>
+  <text x="1382" y="749" text-anchor="end" fill="#94A3B8" font-size="11" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">github.com/csmar432/finai-research · MIT</text>
+  <rect x="58" y="760" width="430" height="60" rx="9" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+  <circle cx="76" cy="782" r="4.5" fill="#34D399"/>
+  <text x="88" y="786" fill="#F8FAFC" font-size="12.8" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">AEA Data Editor Replication Package</text>
+  <text x="88" y="806" fill="#CBD5E1" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">replication_package.py manifest, runner, SHA-256 &amp; env lock</text>
+  <rect x="506" y="760" width="430" height="60" rx="9" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+  <circle cx="524" cy="782" r="4.5" fill="#60A5FA"/>
+  <text x="536" y="786" fill="#F8FAFC" font-size="12.8" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">36 IDEs &amp; Agent Harnesses Ready</text>
+  <text x="536" y="806" fill="#CBD5E1" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Claude Code · Codex · Cursor · Windsurf · Antigravity (.bak)</text>
+  <rect x="954" y="760" width="430" height="60" rx="9" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+  <circle cx="972" cy="782" r="4.5" fill="#FBBF24"/>
+  <text x="984" y="786" fill="#F8FAFC" font-size="12.8" font-weight="700" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">HITL Checkpoints &amp; Visible Stop</text>
+  <text x="984" y="806" fill="#CBD5E1" font-size="10.8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Approve/reject real outputs · FINAL.md + SKIPPED_CONFIG.md</text>
 </svg>
