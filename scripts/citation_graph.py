@@ -198,6 +198,41 @@ def _ss_get(path: str, params: dict | None = None) -> dict | None:
         return None
 
 
+def _is_openalex_id(paper_id: str) -> bool:
+    """Return True if ``paper_id`` is an OpenAlex work ID (e.g. ``W2741809807``)."""
+    pid = (paper_id or "").strip()
+    if pid.startswith("https://openalex.org/"):
+        pid = pid.rsplit("/", 1)[-1]
+    return len(pid) >= 2 and pid[0] == "W" and pid[1:].isdigit()
+
+
+def _oa_work_to_ss_shape(w: dict) -> dict:
+    """Normalize an OpenAlex work dict into Semantic-Scholar-compatible shape."""
+    from scripts.core.novelty_engine import reconstruct_openalex_abstract
+
+    authors = [
+        (a.get("author") or {}).get("display_name", "")
+        for a in (w.get("authorships") or [])[:5]
+        if isinstance(a, dict) and (a.get("author") or {}).get("display_name")
+    ]
+    primary_loc = w.get("primary_location") or {}
+    source_obj = primary_loc.get("source") if isinstance(primary_loc, dict) else {}
+    venue = source_obj.get("display_name", "") if isinstance(source_obj, dict) else ""
+    raw_doi = w.get("doi") or ""
+    doi = raw_doi.replace("https://doi.org/", "") if isinstance(raw_doi, str) else ""
+    return {
+        "paperId": str(w.get("id") or "").split("/")[-1],
+        "title": w.get("title") or "",
+        "year": w.get("publication_year"),
+        "venue": venue or "",
+        "citationCount": w.get("cited_by_count", 0) or 0,
+        "influentialCitationCount": 0,
+        "authors": [{"name": a} for a in authors],
+        "externalIds": {"DOI": doi},
+        "abstract": reconstruct_openalex_abstract(w.get("abstract_inverted_index")),
+    }
+
+
 def _oa_search(query: str, limit: int = 10) -> list[dict]:
     """用 OpenAlex 搜索论文（SS 限流时的备选）。"""
     if not _REQUESTS_AVAILABLE:
@@ -217,22 +252,109 @@ def _oa_search(query: str, limit: int = 10) -> list[dict]:
         if resp.status_code != 200:
             return []
         data = resp.json()
-        results = []
-        for w in data.get("results", []):
-            authors = [a["author"]["display_name"] for a in w.get("authorships", [])[:5]]
-            results.append({
-                "paperId": w["id"].split("/")[-1],
-                "title": w.get("title", ""),
-                "year": w.get("publication_year"),
-                "venue": w.get("primary_location", {}).get("source", {}).get("display_name", ""),
-                "citationCount": w.get("cited_by_count", 0),
-                "influentialCitationCount": 0,
-                "authors": [{"name": a} for a in authors],
-                "externalIds": {"DOI": w.get("doi", "").replace("https://doi.org/", "")},
-            })
-        return results
+        return [_oa_work_to_ss_shape(w) for w in data.get("results", []) if isinstance(w, dict)]
     except Exception:
         return []
+
+
+def _oa_get_work(paper_id: str) -> dict | None:
+    """Fetch a single OpenAlex work by OpenAlex ID (``W...``) or DOI."""
+    if not _REQUESTS_AVAILABLE:
+        return None
+    pid = (paper_id or "").strip()
+    if not pid:
+        return None
+    if pid.startswith("https://openalex.org/"):
+        work_key = pid.rsplit("/", 1)[-1]
+    elif pid.startswith("https://doi.org/"):
+        work_key = pid
+    elif pid.startswith("10."):
+        work_key = f"https://doi.org/{pid}"
+    elif _is_openalex_id(pid):
+        work_key = pid
+    else:
+        return None
+
+    try:
+        resp = _SESSION.get(
+            f"{OPENALEX_BASE}/works/{work_key}",
+            headers=OA_HEADERS,
+            timeout=30,
+        )
+        if resp.status_code != 200:
+            return None
+        return resp.json()
+    except Exception:
+        return None
+
+
+def _oa_get_paper_with_citations(
+    paper_id: str,
+    depth: int = 1,
+    limit: int = 20,
+) -> dict | None:
+    """OpenAlex BFS fallback for ``get_paper_with_citations``."""
+    work = _oa_get_work(paper_id)
+    if not work or not isinstance(work, dict):
+        return None
+
+    data = _oa_work_to_ss_shape(work)
+    oa_id = data.get("paperId") or ""
+    data["_citations"] = []
+    data["_references"] = []
+
+    if depth >= 1 and oa_id:
+        # Forward citations: works citing oa_id
+        try:
+            resp = _SESSION.get(
+                f"{OPENALEX_BASE}/works",
+                params={
+                    "filter": f"cites:{oa_id}",
+                    "per_page": limit,
+                    "sort": "cited_by_count:desc",
+                },
+                headers=OA_HEADERS,
+                timeout=30,
+            )
+            if resp.status_code == 200:
+                cites = resp.json().get("results", [])
+                data["_citations"] = [
+                    {"citingPaper": _oa_work_to_ss_shape(w)}
+                    for w in cites
+                    if isinstance(w, dict) and w.get("id")
+                ]
+        except Exception:
+            data["_citations"] = []
+
+        # Backward references: referenced_works list on the OpenAlex work
+        ref_urls = [
+            str(u).rsplit("/", 1)[-1]
+            for u in (work.get("referenced_works") or [])[:limit]
+            if isinstance(u, str) and u.strip()
+        ]
+        ref_ids = [rid for rid in ref_urls if _is_openalex_id(rid)]
+        if ref_ids:
+            try:
+                resp = _SESSION.get(
+                    f"{OPENALEX_BASE}/works",
+                    params={
+                        "filter": f"openalex_id:{'|'.join(ref_ids)}",
+                        "per_page": len(ref_ids),
+                    },
+                    headers=OA_HEADERS,
+                    timeout=30,
+                )
+                if resp.status_code == 200:
+                    refs = resp.json().get("results", [])
+                    data["_references"] = [
+                        {"citedPaper": _oa_work_to_ss_shape(w)}
+                        for w in refs
+                        if isinstance(w, dict) and w.get("id")
+                    ]
+            except Exception:
+                data["_references"] = []
+
+    return data
 
 
 def search_papers(query: str, limit: int = 20) -> list[dict]:
@@ -252,13 +374,16 @@ def search_papers(query: str, limit: int = 20) -> list[dict]:
 
 
 def get_paper_with_citations(paper_id: str, depth: int = 1) -> dict | None:
-    """获取论文详情及其引用/参考文献。"""
+    """获取论文详情及其引用/参考文献（SS 不可用或 OpenAlex ID 时自动回退 OpenAlex BFS）。"""
+    if _is_openalex_id(paper_id):
+        return _oa_get_paper_with_citations(paper_id, depth=depth)
+
     fields = "paperId,title,year,venue,citationCount,influentialCitationCount,authors,externalIds,abstract,tldr"
     data = _ss_get(f"/paper/{paper_id}", {
         "fields": fields,
     })
     if not data:
-        return None
+        return _oa_get_paper_with_citations(paper_id, depth=depth)
 
     # 获取引用
     if depth >= 1:

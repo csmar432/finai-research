@@ -7,6 +7,93 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
+Ecosystem, UI, Documentation & Deep Research Skills release.
+
+### Added
+- **36-Platform IDE & AI Agent Harness One-Click Importer** (`scripts/core/ide_harness_setup.py`,
+  `scripts/cli.py`, `docs/IDE_HARNESS_SETUP.md`):
+  - Data-driven `HARNESS_REGISTRY` supporting **36 mainstream harnesses** across 4 categories:
+    12 AI IDEs, 10 VSCode/editor extensions, 10 CLI coding agents, and 4 desktop MCP hosts
+    (100% backward compatible with `cc`, `codex`, `wb`, `cursor`, `antigravity`/`反重力`).
+  - Accurate JSON / TOML / YAML config serialization, schema-aware `mcp_key` mapping
+    (`mcpServers`, `servers`, `context_servers`, `mcp_servers`, `extensions`, `mcp`,
+    `amp.mcpServers`), non-destructive safe merge with `.bak` snapshots, and
+    `finai setup-ide --list / --category / --detect / --target / --profile / --apply`.
+- **Empirical Lab Studio v2.5 & Studio Hub UI Beautification** (`scripts/core/empirical_explorer_html.py`,
+  `scripts/workflow_viz_server.py`):
+  - Editorial-academic Research IDE aesthetics (100% offline, zero CDN) with warm-alabaster
+    Light and deep slate-ink Dark themes (`data-theme` + `localStorage` + `prefers-color-scheme`).
+  - Sticky command bar with project badge, Write-Gate traffic-light pill, Quick Export menu,
+    5-card KPI bento ribbon, pill-tab transitions, theme-aware interactive SVGs with floating
+    coef/SE/CI/p-value tooltips, and `@media print` academic stylesheet.
+- **Flagship Bilingual Documentation Redesign** (`README.md`, `README_EN.md`, `docs/index.md`):
+  - Dark/light adaptive Hero header, cohesive Shields.io badge strip, 6-dimension "Why FinAI?"
+    comparison, Mermaid End-to-End Trustworthy Empirical Research Loop, 36-harness integration
+    matrix, 3-step Quick Start, and SSOT-synced collapsible deep reference.
+- **Deep Research Skills & `econ-review` Findings Ledger Upgrade** (`.cursor/skills/`,
+  `.claude/skills/`, `scripts/core/llm_reviewer.py`):
+  - Upgraded 8 core research skills (`fin-novelty-check`, `fin-data-acquisition`,
+    `fin-experiment-design`, `fin-paper-draft`, `fin-paper-figure`, `fin-review-loop`,
+    `fin-full-pipeline`, `fin-submit-check`) to wire v0.4/v0.5 engines and `econ-review` rigor.
+  - Added structured `ReviewFinding` Findings Ledger, `PrioritizedFixItem` /
+    `build_prioritized_fix_plan()`, and `render_referee_report_markdown()` (AER & 《经济研究》)
+    in `scripts/core/llm_reviewer.py` with full backward compatibility.
+
+## [0.5.0] - 2026-12-01
+
+Major release delivering end-to-end verifiable academic research infrastructure across
+3 waves plus one-click multi-IDE / Agent Harness onboarding.
+
+### Added
+- **Multi-IDE / Agent Harness One-Click Importer** (`scripts/core/ide_harness_setup.py`,
+  `finai setup-ide` / `finai harness`, `docs/IDE_HARNESS_SETUP.md`):
+  - Supports **Claude Code (`cc`)**, **OpenAI Codex (`codex`)**, **Windsurf / Workbench (`wb`)**,
+    **Cursor (`cursor`)**, and **Antigravity / 反重力 (`agy` / `反重力`)** with `--target all`.
+  - Dynamically reuses `scripts/register_mcp_servers.py` and `config/mcp_profiles.json`
+    (zero hardcoded secrets), generates valid JSON/TOML configs, safely merges with existing
+    user MCP servers, creates timestamped `.bak` backups on `--apply`, and defaults to
+    `--dry-run` preview.
+- **Wave 1 — Numeric Provenance, Claim-Citation Auditor, Studio v2 & Unified CLI** (#276):
+  - Numeric provenance ledger (`scripts/core/numeric_provenance.py`), LaTeX macro compiler,
+    and manuscript trace index (`scripts/core/manuscript_trace.py`) wired into `audit_manuscript`.
+  - Verifiable claim-evidence-citation auditor (`scripts/core/citation_verifier.py`) with
+    anti-DOI-hijacking and bilingual stance verification (`scripts/citation_stance.py`).
+  - Empirical Lab Studio v2 (`scripts/core/empirical_explorer_html.py`), Panel Profiler
+    (`scripts/core/panel_profiler.py`), Unified Studio Hub (`scripts/workflow_viz_server.py`),
+    and flagship `finai lab` / `finai studio` / `finai audit` CLI commands.
+- **Wave 2 — Causal Method Router, Structural DAG Auditor & Executable Adversarial Referee** (#277):
+  - `CausalMethodRouter` (`scripts/research_framework/causal_router.py`) and structural
+    Causal DAG auditor (`scripts/core/causal_dag_auditor.py`) hooked into `EnhancedPipeline`.
+  - Executable adversarial referee with 8 empirical attacks (`scripts/core/adversarial_referee.py`)
+    and interactive R&R Workbench (`scripts/core/rr_workbench.py`) with dedicated Studio v2 tabs.
+- **Wave 3 — DSL/PPI++ Debiased Text Econometrics, Schema-Aware Catalog & Structured Novelty** (#278):
+  - PPI++ and DSL debiased text-as-data econometrics (`scripts/research_framework/dsl_ppi_econometrics.py`)
+    and Chinese clause matching improvements in `scripts/core/text_data_pipeline.py`.
+  - Schema-aware empirical data catalog (`scripts/core/empirical_catalog.py`), anti-proxy-laundering
+    guards, canonical policy grounder (`scripts/core/policy_grounder.py` + `canonical_policies.json`),
+    and write-gate hooks in `scripts/core/empirical_package.py`.
+  - Structured 5-tuple bilingual novelty & positioning engine (`scripts/core/novelty_engine.py`).
+
+## [0.4.0] - 2026-11-28
+
+Top-journal AER / 《经济研究》 econometrics, publication visualization suite,
+and fail-closed write-gate hardening (#275).
+
+### Added
+- **AER / 《经济研究》 publication visualization suite** (`scripts/research_framework/empirical_figures.py`,
+  `scripts/plot_utils.py`, `scripts/core/plotstyle_validator.py`) with CJK font routing and
+  offline HTML empirical explorer (`scripts/core/empirical_explorer_html.py`).
+- **Top-journal referee rubrics, LaTeX templates & AEA replication package generator**
+  (`scripts/core/replication_package.py`, `scripts/core/llm_reviewer.py`, `scripts/journal_template.py`).
+- **Pure-Python staggered DID, joint event study, and Jiang / Romano-Wolf multiple testing**
+  with corrected TWFE, Oster bounds, and wild cluster bootstrap (WCR) implementations.
+
+### Fixed
+- Enforced fail-closed write-gate, lazy `scripts/core/__init__.py` exports, offline
+  `audit_guard.py --offline` mode, and `requirements-ci-lock.txt` security upgrades (#273, #275).
+
 ## [0.3.1] - 2026-09-16
 
 Patch on the `0.3` line. GitHub Latest stayed at `v0.3.0` after the write-gate

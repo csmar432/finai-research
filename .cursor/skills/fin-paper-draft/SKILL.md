@@ -40,6 +40,17 @@ python -m scripts.core.empirical_package audit output/empirical_package.json --m
 
 无包文件的纯写作轨可跳过。有包则四件同时（主栏显著、控制有职务、活机制表、图干净）才许把结果写成「研究发现」。正文禁止备忘录腔（不应解释为 / 升为主结果），参考文献表不写 DOI。
 
+## v0.4/v0.5 顶刊零幻觉写作与复现契约（强制启用）
+
+1. **零数值幻觉宏绑定 (`NumericLedger` + `\empval{}`)**:
+   - 正文与摘要中所有回归系数、标准误、$p$ 值、样本量与经济幅度必须绑定自 `scripts/core/numeric_provenance.py` 的 `NumericLedger`，生成 `numeric_macros.tex` 并在 `.tex` 正文中通过 `\empval{main_did_coef}` 引用，杜绝手抄漂移与幻觉数字。
+2. **反 DOI 劫持与引文核验 (`ClaimCitationAuditor` / `CitationVerifier`)**:
+   - 每条核心文献引用必须通过 `scripts/core/citation_verifier.py` 核验 DOI、作者/年份/期刊一致性、撤稿状态以及引文主张与原文摘要是否一致（防 DOI 劫持与张冠李戴）。
+3. **顶刊官方模板 (`AER` & `《经济研究》`)**:
+   - 通过 `scripts/journal_template.py` 选用 `AER`（`templates/latex/aer.tex`，含 Online Appendix、JEL Classification、`booktabs`/`threeparttable`）或 `经济研究`（`templates/latex/jingji_yanjiu.tex`，含 `ctexart`、`\zhdash`、`gbt7714-author-year`、中图/JEL 分类号与三线表）。
+4. **AEA Data Editor 复现包 (`replication_package.py`)**:
+   - 完稿时同步调用 `scripts/core/replication_package.py` 的 `generate_aea_readme(...)`，自动输出符合 AEA Data Editor 标准的 `README.md` 与含 SHA-256 校验和及随机种子审计的 `replication_manifest.json`。
+
 ## 输出文件
 
 ```

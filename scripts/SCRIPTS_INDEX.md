@@ -10,12 +10,12 @@
 | 分类 | 数量 | 说明 |
 |------|------|------|
 | 🚀 Entry Points (`scripts/*.py`) | 106 | 顶级入口脚本（含 CLI） |
-| 📦 Core Modules (`scripts/core/`) | 113 | 核心库（被其他模块导入）|
-| 📊 Research Framework (`scripts/research_framework/`) | 62 | 计量方法模块 |
+| 📦 Core Modules (`scripts/core/`) | 123 | 核心库（被其他模块导入）|
+| 📊 Research Framework (`scripts/research_framework/`) | 64 | 计量方法模块 |
 | 🧭 Research Directions (`scripts/research_directions/`) | 15 | 研究方向领域 |
-| 🧪 Tests (`tests/`) | 690 | 测试文件 |
+| 🧪 Tests (`tests/`) | 699 | 测试文件 |
 | 🔌 MCP Servers (`mcp_servers/user_*/`) | 43 | MCP 数据源 |
-| **合计（仅 Python 文件）** | **986** | 不含 MCP / docs / tests fixtures |
+| **合计（仅 Python 文件）** | **1007** | 不含 MCP / docs / tests fixtures |
 
 > 自动生成于 2026-08-31
 ---
@@ -93,6 +93,7 @@
 || 脚本 | 命令 | 说明 |
 ||------|------|------|
 || `setup_wizard.py` | `python scripts/setup_wizard.py` | 首次配置向导（交互式） |
+|| `core/ide_harness_setup.py` | `finai setup-ide --target all --profile academic --apply` | 多 IDE / Agent Harness 一键导入（CC / Codex / WB / Cursor / 反重力） |
 || `register_mcp_servers.py` | `python scripts/register_mcp_servers.py` | MCP 服务器注册 CLI |
 || `keychain_setup.py` | `python scripts/keychain_setup.py` | macOS Keychain API Key 管理 |
 

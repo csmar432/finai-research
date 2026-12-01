@@ -17,15 +17,20 @@
 | Conclusion | 结论 | Conclusion |
 | References | 参考文献 | References |
 
-### LaTeX 输出
+### LaTeX 输出与 v0.4/v0.5 零幻觉写作契约
 
-- 英文顶刊（JF/JFE/RFS 风格）
-- 中文顶刊（经济研究/金融研究/管理世界风格）
+- **顶刊模板**：`AER`（`templates/latex/aer.tex`）与《经济研究》（`templates/latex/jingji_yanjiu.tex`）等 30 套模板
+- **零数值幻觉宏绑定**：`NumericLedger`（`scripts/core/numeric_provenance.py`）通过 `\empval{}` 绑定实证数值，杜绝手抄漂移
+- **反 DOI 劫持核验**：`ClaimCitationAuditor` / `CitationVerifier`（`scripts/core/citation_verifier.py`）核查 DOI、撤稿与主张一致性
+- **AEA Data Editor 复现包**：`scripts/core/replication_package.py`（`generate_aea_readme`）生成 `README.md` 与 SHA-256 校验清单
 
 ### 核心脚本
 
 - `scripts/research_framework/report_generator.py` — LaTeX 报告生成
-- `scripts/journal_template.py` — 期刊模板系统
+- `scripts/journal_template.py` — 期刊模板系统（AER / 经济研究 / JF / JFE / RFS）
+- `scripts/core/numeric_provenance.py` — `NumericLedger` (`\empval{}`)
+- `scripts/core/citation_verifier.py` — `ClaimCitationAuditor` / `CitationVerifier`
+- `scripts/core/replication_package.py` — AEA Data Editor 复现包生成
 
 ## 输出
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "finai-research-workflow"
-version = "0.3.1"
+version = "0.6.0"
 description = "经济金融领域 AI 学术研究工作流 — 论文写作（JF/JFE/RFS/经济研究/金融研究）与金融研报生成。集成 MCP 数据获取、因果推断（DID/IV/PSM/GMM）、LaTeX 排版和对抗性 review 循环。"
 readme = "README.md"
 license = {text = "MIT"}
@@ -177,6 +177,9 @@ all = [
 [project.scripts]
 # 主入口（轻量、不调 LLM、避免误触发 API）
 finai = "scripts.cli:main"
+finai-lab = "scripts.cli:lab_cmd_entry"
+finai-studio = "scripts.cli:studio_cmd_entry"
+finai-audit = "scripts.cli:audit_cmd_entry"
 finai-pipeline = "scripts.cli:pipeline_cmd_wrapper"
 finai-test = "scripts.cli:test_cmd"
 finai-health = "scripts.cli:health_cmd"
