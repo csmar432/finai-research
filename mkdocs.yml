@@ -28,6 +28,8 @@ exclude_docs: |
   GITHUB_DISCUSSIONS_SETUP.md
   MANUAL_SOCIAL_PREVIEW_UPLOAD.md
   REMEDIATION_2026-08-03.md
+  QUICKSTART.md
+  MAINTAINERS.md
 
 theme:
   name: material
@@ -83,9 +85,13 @@ nav:
   - Home: index.md
   - 快速入门与接入:
       - 36 款 IDE / Harness 一键导入: IDE_HARNESS_SETUP.md
+      - 一页式快速参考: USAGE_GUIDE.md
       - 教程总览: tutorials/README.md
       - 安装与首次运行: tutorials/01-quickstart.md
+      - 详细安装与环境配置: INSTALL.md
+      - 开发与服务配置指南: SETUP_GUIDE.md
       - Docker 容器化部署: DOCKER_INSTALL.md
+      - 常见问题与排障 (FAQ): FAQ.md
       - 金融研究报告: tutorials/02-financial-report.md
       - 研究方向系统: tutorials/03-research-directions.md
   - 数据治理与 MCP:
@@ -99,5 +105,7 @@ nav:
       - Python API 参考: api_reference.md
   - 架构与引用:
       - 系统架构设计: ARCHITECTURE.md
+      - 计量基准验证 (Benchmark): BENCHMARK.md
+      - 演进路线图 (Roadmap): ROADMAP.md
       - 架构决策记录 (ADR): adr/ADR_INDEX.md
       - 学术引用指南: CITATION_GUIDE.md

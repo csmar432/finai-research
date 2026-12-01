@@ -1329,7 +1329,7 @@ def doctor_cmd(argv: list[str] | None = None) -> int:
     print("  ⚠️  未检测到 LLM 配置。建议：")
     print("     1. 创建 .env 并写入 DEEPSEEK_API_KEY=sk-...")
     print("     2. 或运行 `ollama serve` 启用本地模型")
-    print("     3. 详见 INSTALL.md")
+    print("     3. 详见 docs/INSTALL.md")
     return 4
 
 

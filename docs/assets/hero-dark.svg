@@ -1,14 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" role="img" aria-labelledby="title desc">
-  <title id="title">FinAI Research Workflow</title><desc id="desc">Evidence-first infrastructure from research question to defensible manuscript.</desc>
-  <rect width="1600" height="560" fill="#10231c"/>
-  <path d="M0 448H1600M1000 0V560M1200 0V560M1400 0V560" stroke="#29473c"/>
-  <g transform="translate(84 72)" fill="none" stroke="#f7f4eb" stroke-width="12" stroke-linejoin="round"><rect width="80" height="96" rx="8"/><path d="M20 32h40M20 54h34"/><path d="M20 76h40" stroke="#49c08d"/></g>
-  <text x="196" y="118" fill="#f7f4eb" font-size="28" font-weight="750" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">FinAI</text>
-  <text x="84" y="242" fill="#f7f4eb" font-size="66" font-weight="760" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Research that can</text>
-  <text x="84" y="316" fill="#f7f4eb" font-size="66" font-weight="760" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">show its work.</text>
-  <text x="88" y="380" fill="#b9c7bf" font-size="22" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Evidence-first infrastructure for empirical economics and finance.</text>
-  <text x="88" y="438" fill="#49c08d" font-size="14" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">LOCAL DATA FIRST  ·  HUMAN CHECKPOINTS  ·  NO SILENT MOCK</text>
-  <g font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace" font-size="13"><text x="1040" y="92" fill="#b9c7bf">01  DISCOVER</text><text x="1240" y="92" fill="#b9c7bf">02  DESIGN</text><text x="1440" y="92" fill="#b9c7bf">03  EVIDENCE</text><text x="1040" y="292" fill="#b9c7bf">04  ESTIMATE</text><text x="1240" y="292" fill="#b9c7bf">05  WRITE</text><text x="1440" y="292" fill="#b9c7bf">06  REVIEW</text></g>
-  <g fill="#f7f4eb" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif" font-weight="740" font-size="31"><text x="1040" y="178">43</text><text x="1240" y="178">58</text><text x="1440" y="178">18</text><text x="1040" y="378">30</text></g>
-  <g fill="#b9c7bf" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace" font-size="11"><text x="1040" y="204">DATA SOURCES</text><text x="1240" y="204">METHOD MODULES</text><text x="1440" y="204">AI SKILLS</text><text x="1040" y="404">JOURNAL TEMPLATES</text></g>
+  <title id="title">FinAI Research Workflow</title>
+  <desc id="desc">Trustworthy empirical economics and finance AI lab — from governed panels and 6-method causal engine to zero-drift manuscripts.</desc>
+  <rect width="1600" height="560" rx="18" fill="#10231C"/>
+  <path d="M0 456H1600M960 0V560M1280 0V340" stroke="#29473C" stroke-width="1.2"/>
+  <g transform="translate(84 68)" fill="none" stroke="#F7F4EB" stroke-width="10" stroke-linejoin="round">
+    <rect width="74" height="90" rx="8"/>
+    <path d="M18 30h38M18 50h30"/>
+    <path d="M18 70h38" stroke="#49C08D"/>
+  </g>
+  <text x="184" y="108" fill="#F7F4EB" font-size="28" font-weight="750" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">FinAI</text>
+  <text x="268" y="108" fill="#49C08D" font-size="13" font-weight="700" letter-spacing="1" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">RESEARCH WORKFLOW · v0.6</text>
+  <text x="84" y="228" fill="#F7F4EB" font-size="62" font-weight="760" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Research that can</text>
+  <text x="84" y="300" fill="#F7F4EB" font-size="62" font-weight="760" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">show its work.</text>
+  <text x="86" y="358" fill="#B9C7BF" font-size="21" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">Governed panels, 6-method causal lab, Studio v2.5, and \empval{} zero-drift LaTeX.</text>
+  <text x="86" y="420" fill="#49C08D" font-size="13.5" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">LOCAL DATA FIRST  ·  WRITE-GATE CONTRACT  ·  EXECUTABLE REFEREE #2  ·  NO SILENT MOCK</text>
+  <text x="86" y="512" fill="#B9C7BF" font-size="14" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">github.com/csmar432/finai-research  ·  AER &amp; 《经济研究》 Publication Standards</text>
+
+  <g font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace" font-size="12.5" font-weight="700" fill="#49C08D">
+    <text x="1000" y="76">EMPIRICAL &amp; WRITING OS</text>
+    <text x="1320" y="76">ECOSYSTEM SCALE</text>
+  </g>
+
+  <rect x="996" y="102" width="248" height="104" rx="12" fill="#173027" stroke="#2F5244" stroke-width="1.2"/>
+  <text x="1020" y="152" fill="#F7F4EB" font-size="36" font-weight="780" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">63</text>
+  <text x="1020" y="182" fill="#B9C7BF" font-size="12" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">ECONOMETRIC MODULES</text>
+
+  <rect x="1316" y="102" width="248" height="104" rx="12" fill="#173027" stroke="#2F5244" stroke-width="1.2"/>
+  <text x="1340" y="152" fill="#F7F4EB" font-size="36" font-weight="780" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">43</text>
+  <text x="1340" y="182" fill="#B9C7BF" font-size="12" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">MCP DATA SERVERS</text>
+
+  <rect x="996" y="228" width="248" height="104" rx="12" fill="#173027" stroke="#2F5244" stroke-width="1.2"/>
+  <text x="1020" y="278" fill="#F7F4EB" font-size="36" font-weight="780" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">36</text>
+  <text x="1020" y="308" fill="#B9C7BF" font-size="12" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">IDES &amp; AGENT HARNESSES</text>
+
+  <rect x="1316" y="228" width="248" height="104" rx="12" fill="#173027" stroke="#2F5244" stroke-width="1.2"/>
+  <text x="1340" y="278" fill="#F7F4EB" font-size="36" font-weight="780" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">30</text>
+  <text x="1340" y="308" fill="#B9C7BF" font-size="12" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">JOURNAL TEMPLATES</text>
+
+  <rect x="996" y="354" width="568" height="78" rx="12" fill="#173027" stroke="#2F5244" stroke-width="1.2"/>
+  <text x="1020" y="401" fill="#F7F4EB" font-size="28" font-weight="780" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">18</text>
+  <text x="1072" y="398" fill="#B9C7BF" font-size="12.5" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', monospace">5-WAY SYNCED SKILLS  ·  STUDIO v2.5  ·  AEA REPLICATION</text>
 </svg>

@@ -1,6 +1,6 @@
 # 论文-研报工作流 · FinAI Research Workflow (`CLAUDE.md`)
 
-> **版本与质量状态**：`v0.6.1` · 7 组跨平台 CI（Ubuntu / macOS / Windows）· `audit_guard.py` **26/26** 确定性完整性门禁通过 · `sync_skills.py --check` 5 大宿主技能目录零漂移。
+> **版本与质量状态**：`v0.6.2` · 7 组跨平台 CI（Ubuntu / macOS / Windows）· `audit_guard.py` **26/26** 确定性完整性门禁通过 · `sync_skills.py --check` 5 大宿主技能目录零漂移。
 >
 > **适用宿主（36 款）**：Claude Code (`cc`) · OpenAI Codex (`codex`) · Cursor · Windsurf (`wb`) · Antigravity / 反重力 (`agy`) · GitHub Copilot · Cline · Roo · Trae · Kiro · Zed · Goose · OpenCode · Claude Desktop · Cherry Studio 等 **36 款 IDE / 扩展 / CLI Agent / 桌面 MCP 客户端**（一键导入：`finai setup-ide --target all --profile academic --apply`）。
 >

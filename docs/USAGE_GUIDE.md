@@ -1,6 +1,6 @@
 # 论文-研报工作流 · 快速参考（v0.6+）
 
-> 本文件是项目一页式快速参考卡。完整权威手册见根目录 [使用指南.md](使用指南.md)（718 行，13 章）或 [README.md](README.md)。
+> 本文件是项目一页式快速参考卡。完整权威手册见根目录 [使用指南.md](https://github.com/csmar432/finai-research/blob/main/%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)（718 行，13 章）或 [README.md](https://github.com/csmar432/finai-research/blob/main/README.md)。
 
 ---
 
@@ -76,4 +76,4 @@ LLM 文本打分变量   → DSL / PPI++ 人工审计样本统计学去偏 (dsl_
 
 ---
 
-> 完整文档：[论文写作工作流使用指南](使用指南.md)（718 行，13 章）
+> 完整文档：[论文写作工作流使用指南](https://github.com/csmar432/finai-research/blob/main/%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97.md)（718 行，13 章）
