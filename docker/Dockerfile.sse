@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies from pyproject.toml (requirements.txt is deprecated)
-# audit-2026-07-04 PR-3: see Dockerfile.dashboard for why hatchling pin is removed.
+# audit-2026-07-04 PR-3: see docker/Dockerfile.dashboard for why hatchling pin is removed.
 COPY pyproject.toml ./
 # audit-2026-07-04 PR-3: README.md required by pyproject.toml `readme = "README.md"`.
 COPY README.md ./

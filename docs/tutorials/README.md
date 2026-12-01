@@ -78,6 +78,6 @@
 
 遇到问题时：
 
-1. 查看仓库中的 [FAQ.md](https://github.com/csmar432/finai-research/blob/main/FAQ.md)（30 个常见问题）
+1. 查看文档中的 [FAQ.md](../FAQ.md)（常见问题与排障）
 2. 运行 `python scripts/health_check.py --verify` 获取详细诊断
 3. 检查仓库中的 [.env.example](https://github.com/csmar432/finai-research/blob/main/.env.example) 确认 API Key 配置

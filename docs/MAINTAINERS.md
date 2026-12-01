@@ -22,7 +22,7 @@ If the current maintainer becomes unavailable (long-term illness, career change,
 
 ## Roadmap
 
-The project roadmap is maintained privately (see `.gitignore` for `ROADMAP.md`). Major version milestones are documented in `CHANGELOG.md`.
+The project roadmap is maintained in [ROADMAP.md](./ROADMAP.md). Major version milestones are documented in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Release Policy
 
@@ -32,7 +32,7 @@ The project roadmap is maintained privately (see `.gitignore` for `ROADMAP.md`).
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to contribute. All contributors are credited in the commit log.
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for how to contribute. All contributors are credited in the commit log.
 
 ## Acknowledgments
 

@@ -263,8 +263,8 @@ jobs:
     # Why previously disabled:
     #   1. macOS-specific paths in build context (now resolved: Dockerfile
     #      uses linux-only base image `python:3.11-slim` + Linux paths).
-    #   2. No pinned Dockerfile (now: 4 Dockerfiles at repo root, each
-    #      uses pyproject.toml as the single source of truth).
+    #   2. No pinned Dockerfile (now: root Dockerfile + 3 service Dockerfiles
+    #      in docker/, each using pyproject.toml as the single source of truth).
     #
     # Why single-arch (linux/amd64) here:
     #   - `docker buildx build --platform linux/amd64,linux/arm64 --load`
@@ -285,7 +285,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dockerfile: [Dockerfile, Dockerfile.dashboard, Dockerfile.gateway, Dockerfile.sse]
+        dockerfile: [Dockerfile, docker/Dockerfile.dashboard, docker/Dockerfile.gateway, docker/Dockerfile.sse]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up Docker Buildx

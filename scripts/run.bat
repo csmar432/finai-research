@@ -1,13 +1,14 @@
 @echo off
 REM ============================================================
-REM run.bat — Windows 一键启动脚本
+REM scripts\run.bat — Windows 一键启动脚本
 REM ============================================================
 REM 论文-研报工作流 跨平台启动入口
-REM   Linux/macOS:    ./run.sh
-REM   Windows:        run.bat
+REM   Linux/macOS:    ./scripts/run.sh
+REM   Windows:        scripts\run.bat
 REM ============================================================
 
 setlocal enabledelayedexpansion
+cd /d "%~dp0.."
 
 REM ── 颜色（Windows 10+ 支持 ANSI）────────────────────────
 for /F "tokens=*" %%i in ('echo prompt $E ^| cmd') do set "ESC=%%i"

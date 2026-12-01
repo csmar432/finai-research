@@ -57,8 +57,8 @@ Community feedback and GitHub Issues/Discussions directly shape prioritization.
 ## Transparency Notes
 
 - **Fail-Closed Mock Policy**: Mock/demo branches across MCP servers and pipelines are **disabled by default** (`MCP_MOCK_MODE=disabled`, `allow_synthetic=False`). Users must pass `--allow-demo` or `MCP_MOCK_MODE=allow` for demos, and mock outputs carry explicit watermarks prohibiting publication use.
-- **Legal-Risk Opt-In**: `user-cnki`, `user-wanfang`, and `user-chinese-literature` remain excluded from all default profiles; see [LEGAL_CONSENT.md](LEGAL_CONSENT.md).
+- **Legal-Risk Opt-In**: `user-cnki`, `user-wanfang`, and `user-chinese-literature` remain excluded from all default profiles; see [LEGAL_CONSENT.md](https://github.com/csmar432/finai-research/blob/main/LEGAL_CONSENT.md).
 
 ---
 
-*Maintained by [csmar432](https://github.com/csmar432). Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).*
+*Maintained by [csmar432](https://github.com/csmar432). Contributions welcome — see [CONTRIBUTING.md](https://github.com/csmar432/finai-research/blob/main/CONTRIBUTING.md).*

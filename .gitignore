@@ -189,10 +189,13 @@ output/**/*.png
 output/**/*.json
 output/**/*.tex
 output/**/*.staged
-# Keep pipeline scripts (.py) tracked; ignore everything else under output/
+# Keep case-study pipeline scripts tracked under examples/case_studies/; ignore runtime outputs
 output/fin-experiments/case_studies/staged/
 output/fin-experiments/case_studies/output/
 output/fin-experiments/case_studies/results/
+examples/case_studies/staged/
+examples/case_studies/output/
+examples/case_studies/results/
 # Papers — event_runs/ and future local experiments are auto-generated
 papers/event_runs/
 papers/output/
@@ -216,6 +219,8 @@ MANUAL_TASKS.md
 examples/*
 !examples/_template/
 !examples/_template/**
+!examples/case_studies/
+!examples/case_studies/*.py
 
 # MCP servers — 保留代码和元数据，忽略运行时生成文件
 mcp_servers/*/server.log

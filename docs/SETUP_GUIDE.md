@@ -183,7 +183,7 @@ The system includes 43 MCP servers providing financial data:
 | **Provincial Stats** | `user-province-stats`, `user-hubei-stats`, `user-wuhan-stats` |
 | **Utilities** | `user-filesystem-mcp`, `user-latex-mcp`, `user-e2b-mcp`, `user-pandas-mcp`, `user-playwright-mcp` |
 
-Most servers require no API key. See [docs/tutorials/04-mcp-marketplace.md](docs/tutorials/04-mcp-marketplace.md) for the complete catalog.
+Most servers require no API key. See [tutorials/04-mcp-marketplace.md](tutorials/04-mcp-marketplace.md) for the complete catalog.
 
 ### Cursor MCP Integration
 
@@ -470,6 +470,6 @@ make health
 
 ## Next Steps
 
-- [Quick Start Tutorial](docs/tutorials/01-quickstart.md)
-- [API Reference](docs/api_reference.md)
-- [MCP Marketplace Tutorial](docs/tutorials/04-mcp-marketplace.md)
+- [Quick Start Tutorial](tutorials/01-quickstart.md)
+- [API Reference](api_reference.md)
+- [MCP Marketplace Tutorial](tutorials/04-mcp-marketplace.md)
