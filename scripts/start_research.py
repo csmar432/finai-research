@@ -244,7 +244,12 @@ def cmd_skip_clarify(args) -> int:
     print("\033[1;33m   - 识别策略默认为 multi（DID + IV + RDD）\033[0m")
     print("\033[1;33m   - 样本窗口默认 2010-2022\033[0m")
     print()
-    if not getattr(args, "yes", False) and sys.stdin is not None and sys.stdin.isatty():
+    import builtins
+
+    _input_overridden = getattr(builtins.input, "__module__", "") != "builtins"
+    if not getattr(args, "yes", False) and (
+        _input_overridden or (sys.stdin is not None and sys.stdin.isatty())
+    ):
         try:
             confirm = input("确认跳过？[y/N]: ")
         except (EOFError, KeyboardInterrupt):
@@ -326,7 +331,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.resume:
         if not args.session_dir:
-            args.session_dir = args.output_dir or str(PROJECT_ROOT / "output" / ".clarify_session")
+            if args.output_dir:
+                args.session_dir = args.output_dir
+            else:
+                default_sess = PROJECT_ROOT / "output" / ".clarify_session"
+                if not (default_sess / "clarify_state.json").exists():
+                    print("❌ --resume 未找到默认会话，请通过 --session-dir 指定会话目录")
+                    return 1
+                args.session_dir = str(default_sess)
         return cmd_resume(args)
 
     if args.skip_clarify:

@@ -27,6 +27,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import webbrowser
 from pathlib import Path
 from typing import Any
@@ -1085,7 +1086,8 @@ def lit_review_cmd(args: Any = None) -> int:
             ext = rec.get("externalIds") if isinstance(rec.get("externalIds"), dict) else {}
             doi = str(rec.get("doi") or ext.get("DOI") or ext.get("doi") or "").strip()
             arxiv_id = str(rec.get("arxiv_id") or ext.get("ArXiv") or "").strip()
-            if not arxiv_id and (pub or "arxiv.org" in str(rec.get("pdf_url") or "")):
+            pdf_host = (urllib.parse.urlparse(str(rec.get("pdf_url") or "")).hostname or "").lower()
+            if not arxiv_id and (pub or pdf_host == "arxiv.org" or pdf_host.endswith(".arxiv.org")):
                 arxiv_id = str(rec.get("id") or "").strip()
             ident = doi or (f"arXiv:{arxiv_id}" if arxiv_id and not arxiv_id.lower().startswith("arxiv:") else arxiv_id)
         else:

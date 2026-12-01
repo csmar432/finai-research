@@ -48,8 +48,8 @@ try:
     _FASTAPI_AVAILABLE = True
 except ImportError:
     _FASTAPI_AVAILABLE = False
-    FastAPI = None  # type: ignore[assignment,misc]
-    Request = Any  # type: ignore[assignment,misc]
+    FastAPI = None
+    Request = Any
 
     class HTTPException(Exception):  # type: ignore[no-redef]
         def __init__(self, status_code: int = 500, detail: str = "") -> None:

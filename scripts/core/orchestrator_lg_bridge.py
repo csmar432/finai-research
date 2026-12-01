@@ -178,8 +178,9 @@ def run_research_pipeline(
         try:
             from scripts.research_framework.pipeline import pipeline as _pf
 
-            if hasattr(_pf, "run"):
-                return _pf.run(topic=topic, venue=venue, language=language)  # type: ignore[attr-defined]
+            run_fn = getattr(_pf, "run", None)
+            if callable(run_fn):
+                return run_fn(topic=topic, venue=venue, language=language)
         except Exception as exc:
             logger.warning("LangGraph bridge pipeline delegation failed: %s", exc)
             return {

@@ -37,14 +37,16 @@ from typing import Any
 
 import pandas as pd
 
+px: Any = None
+st: Any = None
 try:
-    import plotly.express as px
-    import streamlit as st
+    import plotly.express as _px
+    import streamlit as _st
 
+    px = _px
+    st = _st
     _STREAMLIT_UI_AVAILABLE = True
 except ImportError:
-    px = None  # type: ignore[assignment]
-    st = None  # type: ignore[assignment]
     _STREAMLIT_UI_AVAILABLE = False
 
 from scripts.core.agent_state import (
