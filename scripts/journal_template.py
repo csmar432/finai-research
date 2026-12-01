@@ -5596,7 +5596,7 @@ try:
     import sys as _sys
     from pathlib import Path as _Path
     _sys.path.insert(0, str(_Path(__file__).parent.parent))
-    from scripts.research_framework.journal_templates_multilang import get_multilang_templates as _get_multilang
+    from scripts.journal_templates_multilang import get_multilang_templates as _get_multilang
 
     _MULTILANG_TEMPLATES = _get_multilang()
     _ALL_TEMPLATES: dict[str, JournalTemplate] = {**TEMPLATES}

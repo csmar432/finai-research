@@ -663,15 +663,15 @@ def print_mcp_status_table(mcp_map: dict[str, MCPStatus], direction: Optional[st
         else:
             icon = red("❌ 未安装")
 
-        api_key_hint = ""
+        env_hint = ""
         if status.needs_api_key and status.api_key_var:
-            api_key_hint = " (需配置环境变量)"
+            env_hint = " (需配置环境变量)"
 
         dep_hint = ""
         if status.enabled and status.needs_optional_dep:
             dep_hint = f"  ⚠️  需额外依赖: pip install -e \".[{status.needs_optional_dep}]\""
 
-        print(f"{status.name:<28} {icon:<15} {status.description}{api_key_hint}{dep_hint}")
+        print(f"{status.name:<28} {icon:<15} {status.description}{env_hint}{dep_hint}")
 
     print()
 
