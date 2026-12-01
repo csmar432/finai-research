@@ -9,8 +9,8 @@ import pandas as pd
 from pathlib import Path
 from linearmodels.panel import PanelOLS
 
-P = Path("output/fin-experiments/case_studies/staged")
-R = Path("output/fin-experiments/case_studies/results")
+P = Path("examples/case_studies/staged")
+R = Path("examples/case_studies/results")
 R.mkdir(parents=True, exist_ok=True)
 CTRL = ["Size", "Lev", "ROA", "Growth", "Top1", "ListAge"]
 results = {}

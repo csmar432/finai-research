@@ -51,7 +51,7 @@ CHECKS = [
     ("Q3", "Python >= 3.10 declared", "pyproject.toml", lambda c: re.search(r'requires-python\s*=\s*">=3\.\d+', c)),
     ("Q4", "Type checker configured (mypy/ruff)", "pyproject.toml", lambda c: "mypy" in c or "[tool.ruff" in c),
     # ── Community ───────────────────────────────────────────────────
-    ("M1", "ROADMAP.md present", "ROADMAP.md", lambda c: len(c) > 200),
+    ("M1", "ROADMAP.md present", "docs/ROADMAP.md", lambda c: len(c) > 200),
     ("M2", "CHANGELOG.md present", "CHANGELOG.md", lambda c: len(c) > 200),
     ("M3", "Zenodo DOI in CITATION.cff", "CITATION.cff", lambda c: "zenodo" in c.lower() or "doi" in c.lower()),
 ]

@@ -1,9 +1,14 @@
 """Generate LaTeX tables (300 DPI figures) from case_results.json."""
-import json, warnings, numpy as np, matplotlib, matplotlib.pyplot as plt
+import json
+import os
+import warnings
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
 warnings.filterwarnings("ignore")
 matplotlib.use("Agg")
 
-OUT = "output/fin-experiments/case_studies/results"
+OUT = "examples/case_studies/results"
 R   = json.load(open(f"{OUT}/case_results.json"))
 
 def S(p):
@@ -17,7 +22,6 @@ def row(coef, se, p, n, stars=True):
     return f"  DID & {coef:.4f}{s} & ({se:.3f}) & {n:,} \\\\"
 
 def tab(header, body_rows, notes, label):
-    ncols = 4
     t = (f"\\begin{{table}}[htbp]\n"
          f"\\caption{{{header}}}\n"
          f"\\label{{{label}}}\n"
@@ -109,7 +113,8 @@ for k,v in ev.items():
         if v["p"] < 0.1:
             ax.annotate("*" if v["p"]<0.05 else "+", (k, v["coef"]),
                        fontsize=12, ha="center", color="red")
-    except: pass
+    except (KeyError, TypeError, ValueError):
+        pass
 ax.set_xlabel("Years relative to low-carbon city pilot", fontsize=10)
 ax.set_ylabel("DID coefficient on ln(patents)", fontsize=10)
 ax.set_title("Figure 5.1: Event Study — Low-Carbon City Pilot and Firm Innovation", fontsize=11)
@@ -141,7 +146,8 @@ for k,v in ev.items():
         if v["p"] < 0.1:
             ax.annotate("*" if v["p"]<0.05 else "+", (k, v["coef"]),
                        fontsize=12, ha="center", color="red")
-    except: pass
+    except (KeyError, TypeError, ValueError):
+        pass
 ax.set_xlabel("Years relative to big-data pilot zone", fontsize=10)
 ax.set_ylabel("DID coefficient on ln(AI patents)", fontsize=10)
 ax.set_title("Figure 5.2: Event Study — Big-Data Pilot Zones and Firm AI Innovation", fontsize=11)
@@ -156,8 +162,8 @@ plt.close()
 print("Tables + figures written:")
 for f in ["table_cs1_lcc.tex","table_cs2_gc.tex","table_cs3_bd.tex",
            "fig_event_cs1.pdf","fig_event_cs1.png","fig_event_cs3.pdf","fig_event_cs3.png"]:
-    import os.path as p; fp=f"{OUT}/{f}"
-    sz=os.path.getsize(fp) if os.path.exists(fp) else 0
+    fp = f"{OUT}/{f}"
+    sz = os.path.getsize(fp) if os.path.exists(fp) else 0
     print(f"  {f}  ({sz//1024} KB)")
 
 # Summary for finai.tex

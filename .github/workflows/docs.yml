@@ -34,7 +34,7 @@ jobs:
           pip install -e ".[dev]"
       - name: Build mkdocs
         # 不加 --strict: 项目 docs/ 中存在指向仓库根目录文档
-        # (USAGE_GUIDE.md / SETUP_GUIDE.md) 的相对链接, mkdocs 视为 broken。
+        # (../使用指南.md / ../README.md) 的相对链接, mkdocs 视为 broken。
         # 这些链接在 GitHub 仓库中可正常跳转, 仅是 mkdocs 的 markdown 文件集不同。
         run: mkdocs build -f mkdocs.yml
       - name: Upload site artifact

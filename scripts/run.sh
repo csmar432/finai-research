@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# run.sh — One-step end-to-end reproducibility for 论文-研报工作流
+# scripts/run.sh — One-step end-to-end reproducibility for 论文-研报工作流
 #
 # Usage:
-#   ./run.sh                  # Full pipeline with demo
-#   ./run.sh --stage lit      # Start from literature review
-#   ./run.sh --checkpoint cp_abc123  # Resume from checkpoint
-#   ./run.sh --test           # Run test suite
+#   ./scripts/run.sh                  # Full pipeline with demo
+#   ./scripts/run.sh --stage lit      # Start from literature review
+#   ./scripts/run.sh --checkpoint cp_abc123  # Resume from checkpoint
+#   ./scripts/run.sh --test           # Run test suite
 #
 # Environment:
 #   DEEPSEEK_API_KEY    — DeepSeek API key (recommended)
@@ -22,7 +22,7 @@
 set -euo pipefail
 
 # ─── Configuration ────────────────────────────────────────────────────────────
-PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT_DIR"
 
 LOG_DIR="$PROJECT_DIR/logs"

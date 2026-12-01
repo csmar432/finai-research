@@ -7,7 +7,7 @@ import numpy as np
 from pathlib import Path
 
 RAW = Path("/Users/xuzheyi/Desktop/实证数据")
-OUT = Path("output/fin-experiments/case_studies/staged")
+OUT = Path("examples/case_studies/staged")
 OUT.mkdir(parents=True, exist_ok=True)
 
 def norm_code(s):

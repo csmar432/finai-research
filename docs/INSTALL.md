@@ -1,7 +1,7 @@
 # FinAI Research Workflow · 安装指南
 
 > 本文档涵盖所有支持的安装方式、常见错误及解决方案。
-> 快速上手请直接看 [README.md](README.md) 的 Quick Start 部分。
+> 快速上手请直接看 [README.md](https://github.com/csmar432/finai-research/blob/main/README.md) 的 Quick Start 部分。
 
 ---
 

@@ -291,7 +291,7 @@ services:
   llm_gateway:
     build:
       context: .
-      dockerfile: Dockerfile.gateway
+      dockerfile: docker/Dockerfile.gateway
     container_name: llm_gateway
     ports:
       - "8000:8000"
@@ -318,7 +318,7 @@ services:
   sse_api:
     build:
       context: .
-      dockerfile: Dockerfile.sse
+      dockerfile: docker/Dockerfile.sse
     container_name: sse_api
     ports:
       - "8501:8501"
@@ -340,7 +340,7 @@ services:
   dashboard:
     build:
       context: .
-      dockerfile: Dockerfile.dashboard
+      dockerfile: docker/Dockerfile.dashboard
     container_name: dashboard
     ports:
       - "8050:8050"
