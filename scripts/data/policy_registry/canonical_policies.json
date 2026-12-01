@@ -1,0 +1,421 @@
+{
+  "schema_version": 1,
+  "policies": [
+    {
+      "id": "low_carbon_city_pilots",
+      "name_en": "Low-Carbon City Pilots",
+      "name_zh": "低碳城市试点政策",
+      "aliases": [
+        "low carbon city",
+        "low-carbon city",
+        "lcc",
+        "低碳试点",
+        "低碳城市",
+        "低碳城市试点"
+      ],
+      "country": "CN",
+      "spatial_unit": "city",
+      "adoption_years": [2010, 2012, 2017],
+      "accepted_effective_years": [2010, 2011, 2012, 2013, 2017],
+      "staggered": true,
+      "active_window": [2010, 2030],
+      "domains": ["environmental", "energy", "innovation", "urban"],
+      "issuing_authority": "NDRC (国家发改委)",
+      "known_confounders": [
+        "carbon_ets_pilots",
+        "smart_city_pilots",
+        "broadband_china",
+        "green_finance_reform_pilots",
+        "environmental_protection_law_2015"
+      ],
+      "reference_citation": "Song et al. (2020), Energy Economics; Chen et al. (2021), China Economic Review",
+      "doi": "10.1016/j.eneco.2020.104927",
+      "notes": "Batch 1: Jul 2010 (5 provinces, 8 cities); Batch 2: Nov 2012 (1 province, 28 cities); Batch 3: Jan 2017 (45 cities/counties)."
+    },
+    {
+      "id": "carbon_ets_pilots",
+      "name_en": "China Carbon Emissions Trading Pilots",
+      "name_zh": "碳排放权交易试点",
+      "aliases": [
+        "carbon ets",
+        "ets pilots",
+        "china ets",
+        "碳交易试点",
+        "碳排放权交易",
+        "碳市场试点"
+      ],
+      "country": "CN",
+      "spatial_unit": "city",
+      "adoption_years": [2013, 2014],
+      "accepted_effective_years": [2013, 2014, 2016],
+      "staggered": true,
+      "active_window": [2013, 2030],
+      "domains": ["environmental", "carbon", "energy", "innovation"],
+      "issuing_authority": "NDRC (国家发改委)",
+      "known_confounders": [
+        "low_carbon_city_pilots",
+        "environmental_protection_law_2015",
+        "green_finance_reform_pilots",
+        "national_carbon_ets"
+      ],
+      "reference_citation": "Cui et al. (2021), PNAS",
+      "doi": "10.1073/pnas.2109912118",
+      "notes": "7 original pilots launched trading in 2013 (Shenzhen, Shanghai, Beijing, Guangdong, Tianjin) and 2014 (Hubei, Chongqing); Fujian added in Dec 2016."
+    },
+    {
+      "id": "national_carbon_ets",
+      "name_en": "China National Carbon Emissions Trading Scheme",
+      "name_zh": "全国碳排放权交易市场",
+      "aliases": [
+        "national ets",
+        "national carbon market",
+        "全国碳市场",
+        "全国碳交易"
+      ],
+      "country": "CN",
+      "spatial_unit": "firm_sector",
+      "adoption_years": [2021],
+      "accepted_effective_years": [2021],
+      "staggered": false,
+      "active_window": [2021, 2035],
+      "domains": ["environmental", "carbon", "energy"],
+      "issuing_authority": "MEE (生态环境部)",
+      "known_confounders": [
+        "carbon_ets_pilots",
+        "low_carbon_city_pilots",
+        "green_finance_reform_pilots"
+      ],
+      "reference_citation": "MEE (2021); Karplus et al. (2021), Nature Climate Change",
+      "doi": "10.1038/s41558-021-01029-4",
+      "notes": "Online trading officially launched on July 16, 2021 covering 2,162 power-sector emitters. Policy framework announced Dec 2017; coding 2019 is invalid."
+    },
+    {
+      "id": "broadband_china",
+      "name_en": "Broadband China Demonstration Cities",
+      "name_zh": "宽带中国示范城市",
+      "aliases": [
+        "broadband china",
+        "宽带中国",
+        "宽带中国试点"
+      ],
+      "country": "CN",
+      "spatial_unit": "city",
+      "adoption_years": [2014, 2015, 2016],
+      "accepted_effective_years": [2014, 2015, 2016],
+      "staggered": true,
+      "active_window": [2014, 2030],
+      "domains": ["digital", "infrastructure", "innovation", "urban"],
+      "issuing_authority": "MIIT & NDRC (工信部、国家发改委)",
+      "known_confounders": [
+        "smart_city_pilots",
+        "low_carbon_city_pilots"
+      ],
+      "reference_citation": "Zhao et al. (2020), 管理世界; Tang et al. (2021), China Economic Review",
+      "doi": "10.1016/j.chieco.2021.101644",
+      "notes": "3 batches of 117 demonstration cities/city clusters announced in 2014, 2015, and 2016."
+    },
+    {
+      "id": "golden_tax_iii",
+      "name_en": "Golden Tax Project Phase III",
+      "name_zh": "金税三期工程",
+      "aliases": [
+        "golden tax iii",
+        "golden tax 3",
+        "gtp3",
+        "金税三期"
+      ],
+      "country": "CN",
+      "spatial_unit": "province",
+      "adoption_years": [2013, 2014, 2015, 2016],
+      "accepted_effective_years": [2013, 2014, 2015, 2016],
+      "staggered": true,
+      "active_window": [2013, 2030],
+      "domains": ["fiscal", "tax", "governance", "digital"],
+      "issuing_authority": "SAT (国家税务总局)",
+      "known_confounders": [
+        "broadband_china",
+        "environmental_protection_law_2015"
+      ],
+      "reference_citation": "Fan et al. (2020), Journal of Public Economics; Zhang et al. (2020), 经济研究",
+      "doi": "10.1016/j.jpubeco.2020.104215",
+      "notes": "Staggered provincial rollout from 2013 (Chongqing, Shanxi, Shandong) through 2016 (nationwide completion)."
+    },
+    {
+      "id": "smart_city_pilots",
+      "name_en": "National Smart City Pilots",
+      "name_zh": "国家智慧城市试点",
+      "aliases": [
+        "smart city",
+        "smart city pilots",
+        "智慧城市",
+        "智慧城市试点"
+      ],
+      "country": "CN",
+      "spatial_unit": "city",
+      "adoption_years": [2012, 2013, 2015],
+      "accepted_effective_years": [2012, 2013, 2014, 2015],
+      "staggered": true,
+      "active_window": [2012, 2030],
+      "domains": ["digital", "urban", "innovation", "environmental"],
+      "issuing_authority": "MOHURD (住建部)",
+      "known_confounders": [
+        "low_carbon_city_pilots",
+        "broadband_china"
+      ],
+      "reference_citation": "Chu et al. (2021), Technological Forecasting and Social Change",
+      "doi": "10.1016/j.techfore.2021.120726",
+      "notes": "Batch 1 announced Dec 2012 (effective 2013), Batch 2 Aug 2013, Batch 3 Apr 2015."
+    },
+    {
+      "id": "county_to_district_reform",
+      "name_en": "County-to-District Administrative Reform",
+      "name_zh": "撤县设区改革",
+      "aliases": [
+        "county to district",
+        "county-to-district",
+        "撤县设区"
+      ],
+      "country": "CN",
+      "spatial_unit": "city",
+      "adoption_years": [],
+      "staggered_year_range": [1997, 2022],
+      "accepted_effective_years": [],
+      "staggered": true,
+      "active_window": [1997, 2025],
+      "domains": ["urban", "fiscal", "governance"],
+      "issuing_authority": "State Council (国务院)",
+      "known_confounders": [
+        "low_carbon_city_pilots",
+        "smart_city_pilots",
+        "broadband_china"
+      ],
+      "reference_citation": "Tang & Hewings (2017), Journal of Regional Science; Fan et al. (2012), 经济学(季刊)",
+      "doi": "10.1111/jors.12304",
+      "notes": "Continuous staggered approval by the State Council across counties from 1997 to 2022."
+    },
+    {
+      "id": "green_finance_reform_pilots",
+      "name_en": "Green Finance Reform and Innovation Pilot Zones",
+      "name_zh": "绿色金融改革创新试验区",
+      "aliases": [
+        "green finance pilot",
+        "green finance reform",
+        "绿色金融试验区",
+        "绿色金融改革创新试验区"
+      ],
+      "country": "CN",
+      "spatial_unit": "city",
+      "adoption_years": [2017, 2019, 2022],
+      "accepted_effective_years": [2017, 2019, 2022],
+      "staggered": true,
+      "active_window": [2017, 2030],
+      "domains": ["environmental", "finance", "innovation"],
+      "issuing_authority": "State Council & PBoC (国务院、人民银行)",
+      "known_confounders": [
+        "low_carbon_city_pilots",
+        "carbon_ets_pilots",
+        "national_carbon_ets"
+      ],
+      "reference_citation": "Shi et al. (2022), Finance Research Letters",
+      "doi": "10.1016/j.frl.2022.102943",
+      "notes": "Batch 1: Jun 2017 (Zhejiang, Jiangxi, Guangdong, Guizhou, Xinjiang); Batch 2: Nov 2019 (Lanzhou); Batch 3: Aug 2022 (Chongqing)."
+    },
+    {
+      "id": "environmental_protection_law_2015",
+      "name_en": "China New Environmental Protection Law",
+      "name_zh": "新《环境保护法》",
+      "aliases": [
+        "new epl",
+        "environmental protection law",
+        "新环保法",
+        "环境保护法"
+      ],
+      "country": "CN",
+      "spatial_unit": "firm_sector",
+      "adoption_years": [2015],
+      "accepted_effective_years": [2015],
+      "staggered": false,
+      "active_window": [2015, 2035],
+      "domains": ["environmental", "regulation", "energy"],
+      "issuing_authority": "NPC Standing Committee (全国人大常委会)",
+      "known_confounders": [
+        "low_carbon_city_pilots",
+        "carbon_ets_pilots",
+        "golden_tax_iii"
+      ],
+      "reference_citation": "Liu et al. (2021), Journal of Corporate Finance",
+      "doi": "10.1016/j.jcorpfin.2020.101809",
+      "notes": "Revised April 2014, effective January 1, 2015; typically interacted with heavy-polluting industry indicator."
+    },
+    {
+      "id": "us_sarbanes_oxley_2002",
+      "name_en": "US Sarbanes-Oxley Act (SOX)",
+      "name_zh": "美国萨班斯-奥克斯利法案",
+      "aliases": [
+        "sox",
+        "sarbanes-oxley",
+        "sarbanes oxley",
+        "萨班斯法案"
+      ],
+      "country": "US",
+      "spatial_unit": "firm_us",
+      "adoption_years": [2002],
+      "accepted_effective_years": [2002, 2004],
+      "staggered": false,
+      "active_window": [2002, 2035],
+      "domains": ["corporate_governance", "disclosure", "finance"],
+      "issuing_authority": "US Congress / SEC",
+      "known_confounders": [
+        "us_state_antitakeover_laws"
+      ],
+      "reference_citation": "Iliev (2010), Journal of Finance",
+      "doi": "10.1111/j.1540-6261.2010.01564.x",
+      "notes": "Enacted July 30, 2002; Section 404 internal control compliance effective Nov 2004 for accelerated filers ($75M float cutoff)."
+    },
+    {
+      "id": "us_state_antitakeover_laws",
+      "name_en": "US State Anti-Takeover (Business Combination) Laws",
+      "name_zh": "美国州级反收购法案",
+      "aliases": [
+        "anti-takeover laws",
+        "business combination laws",
+        "bc laws",
+        "state antitakeover",
+        "反收购法案"
+      ],
+      "country": "US",
+      "spatial_unit": "state_us",
+      "adoption_years": [1985, 1986, 1987, 1988, 1989, 1990, 1991],
+      "accepted_effective_years": [1985, 1986, 1987, 1988, 1989, 1990, 1991],
+      "staggered": true,
+      "active_window": [1985, 2010],
+      "domains": ["corporate_governance", "finance"],
+      "issuing_authority": "US State Legislatures",
+      "known_confounders": [
+        "us_interstate_banking_deregulation"
+      ],
+      "reference_citation": "Bertrand & Mullainathan (2003), Journal of Political Economy",
+      "doi": "10.1086/376950",
+      "notes": "Staggered enactment of Business Combination laws across 30 US states between 1985 and 1991."
+    },
+    {
+      "id": "us_interstate_banking_deregulation",
+      "name_en": "US Interstate Banking Deregulation",
+      "name_zh": "美国州际银行放松管制",
+      "aliases": [
+        "interstate banking",
+        "banking deregulation",
+        "intrastate branching",
+        "银行放松管制"
+      ],
+      "country": "US",
+      "spatial_unit": "state_us",
+      "adoption_years": [],
+      "staggered_year_range": [1978, 1994],
+      "accepted_effective_years": [],
+      "staggered": true,
+      "active_window": [1978, 2005],
+      "domains": ["finance", "banking", "deregulation"],
+      "issuing_authority": "US State Legislatures / Riegle-Neal Act 1994",
+      "known_confounders": [
+        "us_state_antitakeover_laws"
+      ],
+      "reference_citation": "Jayaratne & Strahan (1996), Quarterly Journal of Economics",
+      "doi": "10.2307/2946668",
+      "notes": "Staggered state-level removal of geographic banking restrictions from 1978 until Riegle-Neal Act of 1994."
+    }
+  ],
+  "variables": [
+    {
+      "id": "sa_index",
+      "symbol": "SA",
+      "name_en": "SA Financing Constraint Index",
+      "name_zh": "SA融资约束指数",
+      "aliases": ["sa", "hadlock-pierce", "hadlock pierce"],
+      "formula_latex": "$\\text{SA}_{i,t} = -0.737 \\times \\text{Size}_{i,t} + 0.043 \\times \\text{Size}_{i,t}^2 - 0.040 \\times \\text{Age}_{i,t}$",
+      "definition_en": "Exogenous size-age index of financial constraints; higher absolute values indicate tighter financing constraints.",
+      "definition_zh": "基于企业规模与成立年限构造的外生融资约束指数（Hadlock \\& Pierce, 2010）。",
+      "data_source": "CSMAR / Compustat",
+      "reference": "Hadlock \\& Pierce (2010), RFS",
+      "doi": "10.1093/rfs/hhq009"
+    },
+    {
+      "id": "ww_index",
+      "symbol": "WW",
+      "name_en": "WW Financing Constraint Index",
+      "name_zh": "WW融资约束指数",
+      "aliases": ["ww", "whited-wu", "whited wu"],
+      "formula_latex": "$\\text{WW}_{i,t} = -0.091\\text{CF}_{i,t} - 0.062\\text{DivPos}_{i,t} + 0.021\\text{TLTD}_{i,t} - 0.044\\text{LNTA}_{i,t} + 0.102\\text{ISG}_{i,t} - 0.035\\text{SG}_{i,t}$",
+      "definition_en": "Euler-equation structural financing constraint index based on cash flow, dividend dummy, long-term debt, assets, and industry/firm sales growth.",
+      "definition_zh": "基于投资欧拉方程构造的融资约束指数（Whited \\& Wu, 2006）。",
+      "data_source": "CSMAR / Compustat",
+      "reference": "Whited \\& Wu (2006), RFS",
+      "doi": "10.1093/rfs/hhj012"
+    },
+    {
+      "id": "kz_index",
+      "symbol": "KZ",
+      "name_en": "KZ Financing Constraint Index",
+      "name_zh": "KZ融资约束指数",
+      "aliases": ["kz", "kaplan-zingales", "kaplan zingales"],
+      "formula_latex": "$\\text{KZ}_{i,t} = -1.002\\frac{\\text{CF}_{i,t}}{K_{i,t-1}} + 0.283 Q_{i,t} + 3.139\\text{Lev}_{i,t} - 39.368\\frac{\\text{Div}_{i,t}}{K_{i,t-1}} - 1.315\\frac{\\text{Cash}_{i,t}}{K_{i,t-1}}$",
+      "definition_en": "Composite financing constraint index weighted by cash flow, Tobin's Q, leverage, dividends, and cash holdings.",
+      "definition_zh": "基于现金流、托宾Q、杠杆率、股利与现金持有构造的融资约束指数（Kaplan \\& Zingales, 1997）。",
+      "data_source": "CSMAR / Compustat",
+      "reference": "Kaplan \\& Zingales (1997), QJE",
+      "doi": "10.1162/003355397555163"
+    },
+    {
+      "id": "tobins_q",
+      "symbol": "TobinQ",
+      "name_en": "Tobin's Q",
+      "name_zh": "托宾Q值",
+      "aliases": ["tobinq", "tobin_q", "tobin's q", "q值"],
+      "formula_latex": "$\\text{TobinQ}_{i,t} = \\frac{\\text{MVE}_{i,t} + \\text{PS}_{i,t} + \\text{DEBT}_{i,t}}{\\text{TA}_{i,t}}$",
+      "definition_en": "Approximate market value of equity plus preferred stock and debt divided by book value of total assets.",
+      "definition_zh": "股权市值与负债账面价值之和除以总资产账面价值（Chung \\& Pruitt, 1994）。",
+      "data_source": "CSMAR / Compustat",
+      "reference": "Chung \\& Pruitt (1994), FM",
+      "doi": "10.2307/3665623"
+    },
+    {
+      "id": "wipo_green_ipc",
+      "symbol": "GreenPat",
+      "name_en": "Firm Green Patent Applications (WIPO IPC Green Inventory)",
+      "name_zh": "企业绿色专利申请量（WIPO绿色清单）",
+      "aliases": ["green_patent", "greenpat", "wipo_green", "绿色专利"],
+      "formula_latex": "$\\text{GreenPat}_{i,t} = \\ln\\left(1 + \\text{GreenInv}_{i,t} + \\text{GreenUM}_{i,t}\\right)$",
+      "definition_en": "Natural log of one plus firm-level patent applications classified under the WIPO IPC Green Inventory.",
+      "definition_zh": "对照WIPO绿色专利IPC清单识别的企业级绿色发明与实用新型专利申请总数加1取自然对数。",
+      "data_source": "CNRDS / CNIPA",
+      "reference": "Popp (2002), AER; WIPO (2010)",
+      "doi": "10.1257/000282802760015658"
+    },
+    {
+      "id": "tfp_op",
+      "symbol": "TFP_OP",
+      "name_en": "Total Factor Productivity (Olley-Pakes)",
+      "name_zh": "全要素生产率（OP法）",
+      "aliases": ["tfp-op", "olley-pakes", "op_tfp"],
+      "formula_latex": "$y_{i,t} = \\beta_0 + \\beta_k k_{i,t} + \\beta_l l_{i,t} + \\omega_{i,t}(k_{i,t}, I_{i,t}) + \\varepsilon_{i,t}$",
+      "definition_en": "Semi-parametric firm-level TFP estimated using capital investment as proxy for unobserved productivity shocks.",
+      "definition_zh": "采用资本投资作为未观测生产率代理变量估计的企业全要素生产率（Olley \\& Pakes, 1996）。",
+      "data_source": "CSMAR / ASIF",
+      "reference": "Olley \\& Pakes (1996), Econometrica",
+      "doi": "10.2307/2171831"
+    },
+    {
+      "id": "tfp_lp",
+      "symbol": "TFP_LP",
+      "name_en": "Total Factor Productivity (Levinsohn-Petrin)",
+      "name_zh": "全要素生产率（LP法）",
+      "aliases": ["tfp-lp", "levinsohn-petrin", "lp_tfp"],
+      "formula_latex": "$y_{i,t} = \\beta_0 + \\beta_k k_{i,t} + \\beta_l l_{i,t} + \\omega_{i,t}(k_{i,t}, m_{i,t}) + \\varepsilon_{i,t}$",
+      "definition_en": "Semi-parametric firm-level TFP estimated using intermediate inputs as proxy for unobserved productivity.",
+      "definition_zh": "采用中间投入作为代理变量估计的企业全要素生产率（Levinsohn \\& Petrin, 2003）。",
+      "data_source": "CSMAR / ASIF",
+      "reference": "Levinsohn \\& Petrin (2003), REStud",
+      "doi": "10.1111/1467-937X.00246"
+    }
+  ]
+}
