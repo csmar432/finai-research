@@ -9,6 +9,7 @@ FinAI Research Workflow · Unified CLI 入口
   - draft      : 论文草稿写作流水线 (动态支持全部 30+ 期刊模板)
   - review     : 稿件规范审计与评审
   - studio     : 启动 Unified Studio Hub HTTP 服务 (Live DAG + /empirical + /trace)
+  - setup-ide  : 一键导入多 IDE / Agent Harness 配置 (CC/Codex/WB/Cursor/反重力, 别名 harness)
   - doctor     : 环境与 API key 来源诊断
   - pipeline   : 兼容旧版流水线子命令
   - data       : 统一数据获取 (UniversalDataFetcher)
@@ -179,6 +180,77 @@ def build_parser() -> argparse.ArgumentParser:
     p_studio.add_argument("--port", type=int, default=8502, help="监听端口")
     p_studio.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
 
+    # ── setup-ide (alias: harness) ───────────────────────────
+    p_ide = subparsers.add_parser(
+        "setup-ide",
+        aliases=["harness"],
+        help="一键导入多 IDE / Agent Harness 配置 (CC / Codex / WB / Cursor / 反重力)",
+    )
+    p_ide.add_argument(
+        "--target",
+        default="all",
+        help="目标 IDE/Harness: cc|codex|wb|cursor|antigravity|反重力|all（默认 all）",
+    )
+    p_ide.add_argument(
+        "--profile",
+        default="academic",
+        choices=["minimal", "academic", "quant", "full"],
+        help="MCP 服务器配置档位（默认 academic）",
+    )
+    mode_group = p_ide.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--apply",
+        action="store_true",
+        help="实际写入配置文件（安全合并现有 MCP 并自动生成 .bak 备份）",
+    )
+    mode_group.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="仅预览变更，不写入磁盘（默认行为）",
+    )
+    p_ide.add_argument(
+        "--detect",
+        action="store_true",
+        help="仅检测本机已安装的 IDE / Agent Harness",
+    )
+    p_ide.add_argument(
+        "--guide",
+        action="store_true",
+        help="输出可复制粘贴的 Markdown 配置指南",
+    )
+    p_ide.add_argument(
+        "--scope",
+        default="default",
+        choices=["default", "workspace", "user"],
+        help="配置写入作用域（默认按各 IDE 规范自动选择）",
+    )
+    p_ide.add_argument(
+        "--project-root",
+        default="",
+        help="项目根目录路径（默认当前 FinAI 仓库根目录）",
+    )
+    p_ide.add_argument(
+        "--home-dir",
+        default="",
+        help="用户主目录覆盖路径（主要用于测试或容器环境）",
+    )
+    p_ide.add_argument(
+        "--no-backup",
+        action="store_true",
+        help="覆盖写入时不生成 .bak 备份",
+    )
+    p_ide.add_argument(
+        "--write-rules",
+        action="store_true",
+        help="同步写入缺失的规则模板（如 Windsurf .windsurfrules）",
+    )
+    p_ide.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        help="以 JSON 格式输出结果",
+    )
+
     # ── doctor ───────────────────────────────────────────────
     subparsers.add_parser("doctor", help="诊断环境、.env 与 API key 来源")
 
@@ -256,6 +328,8 @@ def main(argv: list[str] | None = None) -> int:
         "draft": draft_cmd,
         "review": review_cmd,
         "studio": studio_cmd,
+        "setup-ide": setup_ide_cmd,
+        "harness": setup_ide_cmd,
         "doctor": lambda _a: doctor_cmd([]),
         "pipeline": pipeline_cmd,
         "test": test_cmd,
@@ -751,6 +825,91 @@ def version_cmd(args: Any = None) -> int:
     print(f"FinAI Research Workflow v{version}")
     print(f"Python: {sys.version.split()[0]}")
     print(f"平台: {sys.platform}")
+    return 0
+
+
+def setup_ide_cmd(args: Any) -> int:
+    """One-click Multi-IDE / Agent Harness setup (CC / Codex / WB / Cursor / Antigravity)."""
+    from scripts.core.ide_harness_setup import (
+        detect_installed_harnesses,
+        install_harness,
+        render_setup_guide_markdown,
+    )
+
+    project_root = str(getattr(args, "project_root", "") or "").strip() or None
+    home_dir = str(getattr(args, "home_dir", "") or "").strip() or None
+    target = str(getattr(args, "target", "all") or "all")
+    profile = str(getattr(args, "profile", "academic") or "academic")
+    scope = str(getattr(args, "scope", "default") or "default")
+    as_json = bool(getattr(args, "as_json", False))
+
+    try:
+        if getattr(args, "detect", False):
+            detected = detect_installed_harnesses(
+                home_dir=home_dir,
+                project_root=project_root,
+            )
+            if as_json:
+                print(json.dumps(detected, ensure_ascii=False, indent=2))
+                return 0
+            print("🧭 Detected IDE / Agent Harnesses:")
+            for name, info in detected.items():
+                mark = "✅" if info["installed"] else "⚪"
+                print(
+                    f"  {mark} {info['display_name']} ({name}) "
+                    f"[{info['config_format'].upper()}] -> {info['default_config_path']}"
+                )
+                if info["signals"]:
+                    print(f"      signals: {', '.join(info['signals'][:4])}")
+            return 0
+
+        if getattr(args, "guide", False):
+            guide = render_setup_guide_markdown(
+                target=target,
+                project_root=project_root,
+                profile=profile,
+            )
+            print(guide)
+            return 0
+
+        dry_run = not bool(getattr(args, "apply", False))
+        backup = not bool(getattr(args, "no_backup", False))
+        write_rules = bool(getattr(args, "write_rules", False))
+
+        result = install_harness(
+            target=target,
+            project_root=project_root,
+            home_dir=home_dir,
+            dry_run=dry_run,
+            backup=backup,
+            profile=profile,
+            scope=scope,
+            write_rules=write_rules,
+        )
+    except ValueError as exc:
+        print(f"❌ {exc}", file=sys.stderr)
+        return 2
+
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    print(f"🔌 {result['summary']}")
+    for item in result["results"]:
+        action = "PREVIEW" if item["dry_run"] else "WRITTEN"
+        print(
+            f"  [{action}] {item['display_name']} ({item['target']}) -> {item['config_path']}\n"
+            f"           +{len(item['added_servers'])} added, "
+            f"~{len(item['updated_servers'])} updated, "
+            f"={len(item['preserved_servers'])} preserved "
+            f"(total {item['total_servers']} MCP servers)"
+        )
+        if item["backup_path"]:
+            print(f"           backup: {item['backup_path']}")
+        if item["rules_written"]:
+            print(f"           rules:  {item['rules_written']}")
+    if dry_run:
+        print("\n💡 Dry-run only. Re-run with `--apply` to write files safely (with .bak backup).")
     return 0
 
 

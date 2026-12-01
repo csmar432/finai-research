@@ -55,10 +55,23 @@ pip install --break-system-packages "finai-research-workflow[extras]"
 > **重要提示**：缺少 `DEEPSEEK_API_KEY` 时，`finai-pipeline` 默认以退出码 4
 > 退出（严格模式），并打印明确指引。可以用 `finai-doctor` 诊断配置来源。
 
-> **PyPI:** [finai-research-workflow · 0.3.1](https://pypi.org/project/finai-research-workflow/) · MIT
+> **PyPI:** [finai-research-workflow · 0.5.0](https://pypi.org/project/finai-research-workflow/) · MIT
 > · 默认安装 `pip install finai-research-workflow` 不含 fastapi/streamlit（避免 PyJWT/apt 冲突）
 > · Web 套件：`pip install 'finai-research-workflow[web]'`
 > **DOI:** [10.5281/zenodo.21262689](https://doi.org/10.5281/zenodo.21262689)
+
+### IDE / Agent Harness 一键导入 (CC / Codex / WB / Cursor / 反重力)
+
+支持将 FinAI 的 MCP 数据源、学术规范与 Skills 一键安全合并导入 **Claude Code (`cc`)、OpenAI Codex (`codex`)、Windsurf/Workbench (`wb`)、Cursor (`cursor`)、Antigravity/反重力 (`agy` / `反重力`)**（默认 `--dry-run` 预览，加 `--apply` 自动生成 `.bak` 备份且保留原有无关 MCP 配置）：
+
+```bash
+finai setup-ide --detect                                   # 检测本机已安装 IDE/Harness
+finai setup-ide --target all --profile academic --dry-run  # 预览全部 5 平台配置变更
+finai setup-ide --target cc --profile academic --apply     # 一键导入 Claude Code（可换 codex / wb / cursor / 反重力 / all）
+finai doctor                                               # 验证环境与密钥配置
+```
+
+完整配置路径、TOML/JSON 片段与验证步骤见 **[docs/IDE_HARNESS_SETUP.md](docs/IDE_HARNESS_SETUP.md)**。
 
 ### Quick Demo
 

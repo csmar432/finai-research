@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+Major release delivering end-to-end verifiable academic research infrastructure across
+3 waves plus one-click multi-IDE / Agent Harness onboarding.
+
+### Added
+- **Multi-IDE / Agent Harness One-Click Importer** (`scripts/core/ide_harness_setup.py`,
+  `finai setup-ide` / `finai harness`, `docs/IDE_HARNESS_SETUP.md`):
+  - Supports **Claude Code (`cc`)**, **OpenAI Codex (`codex`)**, **Windsurf / Workbench (`wb`)**,
+    **Cursor (`cursor`)**, and **Antigravity / 反重力 (`agy` / `反重力`)** with `--target all`.
+  - Dynamically reuses `scripts/register_mcp_servers.py` and `config/mcp_profiles.json`
+    (zero hardcoded secrets), generates valid JSON/TOML configs, safely merges with existing
+    user MCP servers, creates timestamped `.bak` backups on `--apply`, and defaults to
+    `--dry-run` preview.
+- **Wave 1 — Numeric Provenance, Claim-Citation Auditor, Studio v2 & Unified CLI** (#276):
+  - Numeric provenance ledger (`scripts/core/numeric_provenance.py`), LaTeX macro compiler,
+    and manuscript trace index (`scripts/core/manuscript_trace.py`) wired into `audit_manuscript`.
+  - Verifiable claim-evidence-citation auditor (`scripts/core/citation_verifier.py`) with
+    anti-DOI-hijacking and bilingual stance verification (`scripts/citation_stance.py`).
+  - Empirical Lab Studio v2 (`scripts/core/empirical_explorer_html.py`), Panel Profiler
+    (`scripts/core/panel_profiler.py`), Unified Studio Hub (`scripts/workflow_viz_server.py`),
+    and flagship `finai lab` / `finai studio` / `finai audit` CLI commands.
+- **Wave 2 — Causal Method Router, Structural DAG Auditor & Executable Adversarial Referee** (#277):
+  - `CausalMethodRouter` (`scripts/research_framework/causal_router.py`) and structural
+    Causal DAG auditor (`scripts/core/causal_dag_auditor.py`) hooked into `EnhancedPipeline`.
+  - Executable adversarial referee with 8 empirical attacks (`scripts/core/adversarial_referee.py`)
+    and interactive R&R Workbench (`scripts/core/rr_workbench.py`) with dedicated Studio v2 tabs.
+- **Wave 3 — DSL/PPI++ Debiased Text Econometrics, Schema-Aware Catalog & Structured Novelty** (#278):
+  - PPI++ and DSL debiased text-as-data econometrics (`scripts/research_framework/dsl_ppi_econometrics.py`)
+    and Chinese clause matching improvements in `scripts/core/text_data_pipeline.py`.
+  - Schema-aware empirical data catalog (`scripts/core/empirical_catalog.py`), anti-proxy-laundering
+    guards, canonical policy grounder (`scripts/core/policy_grounder.py` + `canonical_policies.json`),
+    and write-gate hooks in `scripts/core/empirical_package.py`.
+  - Structured 5-tuple bilingual novelty & positioning engine (`scripts/core/novelty_engine.py`).
+
+## [0.4.0] - 2026-11-28
+
+Top-journal AER / 《经济研究》 econometrics, publication visualization suite,
+and fail-closed write-gate hardening (#275).
+
+### Added
+- **AER / 《经济研究》 publication visualization suite** (`scripts/research_framework/empirical_figures.py`,
+  `scripts/plot_utils.py`, `scripts/core/plotstyle_validator.py`) with CJK font routing and
+  offline HTML empirical explorer (`scripts/core/empirical_explorer_html.py`).
+- **Top-journal referee rubrics, LaTeX templates & AEA replication package generator**
+  (`scripts/core/replication_package.py`, `scripts/core/llm_reviewer.py`, `scripts/journal_template.py`).
+- **Pure-Python staggered DID, joint event study, and Jiang / Romano-Wolf multiple testing**
+  with corrected TWFE, Oster bounds, and wild cluster bootstrap (WCR) implementations.
+
+### Fixed
+- Enforced fail-closed write-gate, lazy `scripts/core/__init__.py` exports, offline
+  `audit_guard.py --offline` mode, and `requirements-ci-lock.txt` security upgrades (#273, #275).
+
 ## [0.3.1] - 2026-09-16
 
 Patch on the `0.3` line. GitHub Latest stayed at `v0.3.0` after the write-gate
