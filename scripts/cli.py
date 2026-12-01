@@ -9,7 +9,7 @@ FinAI Research Workflow · Unified CLI 入口
   - draft      : 论文草稿写作流水线 (动态支持全部 30+ 期刊模板)
   - review     : 稿件规范审计与评审
   - studio     : 启动 Unified Studio Hub HTTP 服务 (Live DAG + /empirical + /trace)
-  - setup-ide  : 一键导入多 IDE / Agent Harness 配置 (CC/Codex/WB/Cursor/反重力, 别名 harness)
+  - setup-ide  : 一键导入 36+ IDE / 扩展 / CLI / 桌面端 MCP 配置 (别名 harness)
   - doctor     : 环境与 API key 来源诊断
   - pipeline   : 兼容旧版流水线子命令
   - data       : 统一数据获取 (UniversalDataFetcher)
@@ -184,12 +184,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_ide = subparsers.add_parser(
         "setup-ide",
         aliases=["harness"],
-        help="一键导入多 IDE / Agent Harness 配置 (CC / Codex / WB / Cursor / 反重力)",
+        help="一键导入 36+ IDE / 扩展 / CLI / 桌面端 Agent Harness 配置",
+    )
+    p_ide.add_argument(
+        "--list",
+        dest="list_harnesses",
+        action="store_true",
+        help="列出所有支持的 IDE / 扩展 / CLI / 桌面端 Harness",
+    )
+    p_ide.add_argument(
+        "--category",
+        default=None,
+        choices=["ide", "extension", "cli", "desktop"],
+        help="按类别筛选 Harness: ide | extension | cli | desktop",
     )
     p_ide.add_argument(
         "--target",
         default="all",
-        help="目标 IDE/Harness: cc|codex|wb|cursor|antigravity|反重力|all（默认 all）",
+        help="目标 IDE/Harness 名称、别名或逗号分隔列表（或 all；使用 --list 查看全部 36+ 平台）",
     )
     p_ide.add_argument(
         "--profile",
@@ -314,9 +326,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """主入口：自动路由到子命令。"""
-    print(BANNER)
     parser = build_parser()
     args = parser.parse_args(argv)
+    if not getattr(args, "as_json", False):
+        print(BANNER)
 
     if args.command is None:
         return version_cmd(None)
@@ -829,10 +842,13 @@ def version_cmd(args: Any = None) -> int:
 
 
 def setup_ide_cmd(args: Any) -> int:
-    """One-click Multi-IDE / Agent Harness setup (CC / Codex / WB / Cursor / Antigravity)."""
+    """One-click Multi-IDE / Agent Harness setup for 36+ IDEs, extensions, CLIs & desktop hosts."""
     from scripts.core.ide_harness_setup import (
+        CATEGORY_LABELS,
+        HARNESS_CATEGORIES,
         detect_installed_harnesses,
         install_harness,
+        list_supported_harnesses,
         render_setup_guide_markdown,
     )
 
@@ -841,22 +857,49 @@ def setup_ide_cmd(args: Any) -> int:
     target = str(getattr(args, "target", "all") or "all")
     profile = str(getattr(args, "profile", "academic") or "academic")
     scope = str(getattr(args, "scope", "default") or "default")
+    category = getattr(args, "category", None)
     as_json = bool(getattr(args, "as_json", False))
 
     try:
+        if getattr(args, "list_harnesses", False):
+            items = list_supported_harnesses(category=category)
+            if as_json:
+                print(json.dumps(items, ensure_ascii=False, indent=2))
+                return 0
+            print(f"🧩 Supported IDE / Agent Harnesses ({len(items)}):")
+            grouped: dict[str, list[dict[str, Any]]] = {c: [] for c in HARNESS_CATEGORIES}
+            for item in items:
+                grouped[item["category"]].append(item)
+            for cat in HARNESS_CATEGORIES:
+                cat_items = grouped[cat]
+                if not cat_items:
+                    continue
+                zh_label, en_label = CATEGORY_LABELS[cat]
+                print(f"\n  [{cat}] {zh_label} / {en_label} ({len(cat_items)}):")
+                for item in cat_items:
+                    aliases = ", ".join(item["aliases"][:4])
+                    print(
+                        f"    - {item['name']:<15} {item['display_name']:<28} "
+                        f"[{item['config_format'].upper():<4} {item['mcp_key']:<15}] "
+                        f"aliases: {aliases}"
+                    )
+            return 0
+
         if getattr(args, "detect", False):
             detected = detect_installed_harnesses(
                 home_dir=home_dir,
                 project_root=project_root,
+                category=category,
             )
             if as_json:
                 print(json.dumps(detected, ensure_ascii=False, indent=2))
                 return 0
-            print("🧭 Detected IDE / Agent Harnesses:")
+            installed_count = sum(1 for info in detected.values() if info["installed"])
+            print(f"🧭 Detected IDE / Agent Harnesses ({installed_count}/{len(detected)} installed):")
             for name, info in detected.items():
                 mark = "✅" if info["installed"] else "⚪"
                 print(
-                    f"  {mark} {info['display_name']} ({name}) "
+                    f"  {mark} [{info['category']:<9}] {info['display_name']} ({name}) "
                     f"[{info['config_format'].upper()}] -> {info['default_config_path']}"
                 )
                 if info["signals"]:
@@ -868,6 +911,7 @@ def setup_ide_cmd(args: Any) -> int:
                 target=target,
                 project_root=project_root,
                 profile=profile,
+                category=category,
             )
             print(guide)
             return 0
@@ -885,6 +929,7 @@ def setup_ide_cmd(args: Any) -> int:
             profile=profile,
             scope=scope,
             write_rules=write_rules,
+            category=category,
         )
     except ValueError as exc:
         print(f"❌ {exc}", file=sys.stderr)

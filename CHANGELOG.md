@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
+Ecosystem, UI, Documentation & Deep Research Skills release.
+
+### Added
+- **36-Platform IDE & AI Agent Harness One-Click Importer** (`scripts/core/ide_harness_setup.py`,
+  `scripts/cli.py`, `docs/IDE_HARNESS_SETUP.md`):
+  - Data-driven `HARNESS_REGISTRY` supporting **36 mainstream harnesses** across 4 categories:
+    12 AI IDEs, 10 VSCode/editor extensions, 10 CLI coding agents, and 4 desktop MCP hosts
+    (100% backward compatible with `cc`, `codex`, `wb`, `cursor`, `antigravity`/`反重力`).
+  - Accurate JSON / TOML / YAML config serialization, schema-aware `mcp_key` mapping
+    (`mcpServers`, `servers`, `context_servers`, `mcp_servers`, `extensions`, `mcp`,
+    `amp.mcpServers`), non-destructive safe merge with `.bak` snapshots, and
+    `finai setup-ide --list / --category / --detect / --target / --profile / --apply`.
+- **Empirical Lab Studio v2.5 & Studio Hub UI Beautification** (`scripts/core/empirical_explorer_html.py`,
+  `scripts/workflow_viz_server.py`):
+  - Editorial-academic Research IDE aesthetics (100% offline, zero CDN) with warm-alabaster
+    Light and deep slate-ink Dark themes (`data-theme` + `localStorage` + `prefers-color-scheme`).
+  - Sticky command bar with project badge, Write-Gate traffic-light pill, Quick Export menu,
+    5-card KPI bento ribbon, pill-tab transitions, theme-aware interactive SVGs with floating
+    coef/SE/CI/p-value tooltips, and `@media print` academic stylesheet.
+- **Flagship Bilingual Documentation Redesign** (`README.md`, `README_EN.md`, `docs/index.md`):
+  - Dark/light adaptive Hero header, cohesive Shields.io badge strip, 6-dimension "Why FinAI?"
+    comparison, Mermaid End-to-End Trustworthy Empirical Research Loop, 36-harness integration
+    matrix, 3-step Quick Start, and SSOT-synced collapsible deep reference.
+- **Deep Research Skills & `econ-review` Findings Ledger Upgrade** (`.cursor/skills/`,
+  `.claude/skills/`, `scripts/core/llm_reviewer.py`):
+  - Upgraded 8 core research skills (`fin-novelty-check`, `fin-data-acquisition`,
+    `fin-experiment-design`, `fin-paper-draft`, `fin-paper-figure`, `fin-review-loop`,
+    `fin-full-pipeline`, `fin-submit-check`) to wire v0.4/v0.5 engines and `econ-review` rigor.
+  - Added structured `ReviewFinding` Findings Ledger, `PrioritizedFixItem` /
+    `build_prioritized_fix_plan()`, and `render_referee_report_markdown()` (AER & 《经济研究》)
+    in `scripts/core/llm_reviewer.py` with full backward compatibility.
+
 ## [0.5.0] - 2026-12-01
 
 Major release delivering end-to-end verifiable academic research infrastructure across

@@ -93,9 +93,16 @@
 
 ---
 
-## 快速检查命令
+## 快速检查命令（含 v0.5 自动化门禁）
 
 ```bash
+# 零数值漂移审计 (NumericLedger / \empval{})
+python -m scripts.core.empirical_package audit output/empirical_package.json --manuscript paper.tex
+
+# AEA Data Editor 复现包与 SHA-256 清单 (replication_package.py)
+# 反 DOI 劫持核验 (ClaimCitationAuditor / CitationVerifier)
+# 确认 Findings Ledger 无未闭环 P0/fatal 项 (llm_reviewer.py)
+
 # AI 味自动检测
 python scripts/paper_language_checker.py paper.tex
 

@@ -53,17 +53,70 @@ python -m scripts.research_framework.enhanced_pipeline --topic "..." --mechanism
 ## 核心模块依赖
 
 ```python
-# scripts/research_framework/modern_did.py
-from modern_did import ModernDiDEngine, DiDEstimationResult
+# 1. 因果识别自动路由（DID / IV / RDD / SDID / SC / Causal ML）
+from scripts.research_framework.causal_router import CausalMethodRouter
 
-# scripts/research_framework/robustness_runner.py
-from robustness_runner import RobustnessRunner, RobustnessReport
+# 2. 因果 DAG 审计器（d-separation / 后门准则 / 坏控制与碰撞偏误拦截）
+from scripts.core.causal_dag_auditor import (
+    CausalDAG,
+    audit_package_dag,
+    detect_bad_controls,
+    detect_collider_bias,
+    find_backdoor_adjustment_sets,
+)
 
-# scripts/research_framework/iv_panel.py
-from iv_panel import IVPanel
+# 3. LLM 标注变量去偏计量（DSL / PPI++）
+from scripts.research_framework.dsl_ppi_econometrics import (
+    DSLEstimator,
+    PPIRegressor,
+    StratifiedAuditSampler,
+)
 
-# scripts/research_framework/rdd.py
-from rdd import RDDEngine
+# 4. 现代因果推断与稳健性引擎
+from scripts.research_framework.modern_did import ModernDiDEngine, DiDEstimationResult
+from scripts.research_framework.robustness_runner import RobustnessRunner, RobustnessReport
+from scripts.research_framework.iv_panel import IVPanel
+from scripts.research_framework.rdd import RDDEngine
+```
+
+## v0.4/v0.5 因果设计自动化审计（开跑回归前必做）
+
+### A. CausalMethodRouter 自动方法路由
+
+在手写模型前，调用 `CausalMethodRouter` 根据面板结构、处理时点、跑分变量或工具变量自动推荐主识别策略（DID / Staggered DID / IV / RDD / Synthetic DID / Synthetic Control / Causal ML）及必做诊断：
+
+```python
+router = CausalMethodRouter()
+route = router.route(
+    df=data,
+    y_var="green_patent",
+    treat_var="ets_did",
+    unit_var="firm_id",
+    time_var="year",
+)
+print(route.recommended_method, route.required_diagnostics)
+```
+
+### B. CausalDAGAuditor 因果图与坏控制/碰撞偏误检查
+
+对 `empirical_package.json` 或变量因果图执行 `d-separation` 检查，严禁将受处理影响的中介变量或碰撞节点放入控制变量：
+
+```python
+dag_report = audit_package_dag(package)
+# 自动标出 bad_control（处理后变量）、collider（碰撞偏误）与有效最小后门调整集
+assert not dag_report.has_blocking_issues, dag_report.summary()
+```
+
+### C. LLM 标注变量的 DSL / PPI++ 去偏推断
+
+若研究中使用了大模型对年报、新闻、专利文本进行打分或分类（LLM-annotated variables），严禁直接将预测标签放入 OLS/DID 回归（存在系统性测量误差与标准误低估）。必须抽取人工标注审计样本，使用 **DSL**（Egami et al., 2023）或 **PPI++**（Angelopoulos et al., 2023）进行去偏估计与有效推断：
+
+```python
+sampler = StratifiedAuditSampler(n_audit=300, seed=42)
+audit_mask = sampler.sample(df, strata_col="industry")
+# 使用 PPI++ 或 DSL 估计无偏处理效应与有效标准误
+ppi = PPIRegressor().fit(y=y, X=X, y_hat=y_llm, audit_mask=audit_mask)
+dsl = DSLEstimator().fit(y=y, X=X, X_hat=X_llm, audit_mask=audit_mask)
 ```
 
 ---
