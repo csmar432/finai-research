@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-labelledby="title desc">
+  <title id="title">FinAI Research Workflow</title><desc id="desc">Research that can show its work.</desc>
+  <rect width="800" height="800" fill="#10231c"/>
+  <path d="M64 584H736M64 672H736" stroke="#29473c"/>
+  <g transform="translate(64 62)" fill="none" stroke="#f7f4eb" stroke-width="8" stroke-linejoin="round"><rect width="58" height="72" rx="6"/><path d="M15 24h29M15 41h25"/><path d="M15 57h29" stroke="#49c08d"/></g>
+  <text x="143" y="94" fill="#f7f4eb" font-size="22" font-weight="750" font-family="'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif">FinAI</text>
+  <text x="210" y="94" fill="#49c08d" font-size="11" font-weight="700" font-family="'SF Mono','JetBrains Mono','Cascadia Code',monospace">RESEARCH WORKFLOW</text>
+  <text x="64" y="238" fill="#f7f4eb" font-size="55" font-weight="760" font-family="'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif">Research that</text>
+  <text x="64" y="302" fill="#f7f4eb" font-size="55" font-weight="760" font-family="'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif">can show its work.</text>
+  <text x="66" y="370" fill="#b9c7bf" font-size="18" font-family="'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif">Evidence-first infrastructure for empirical</text>
+  <text x="66" y="398" fill="#b9c7bf" font-size="18" font-family="'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif">economics and finance.</text>
+  <text x="66" y="482" fill="#49c08d" font-size="12" font-weight="700" font-family="'SF Mono','JetBrains Mono','Cascadia Code',monospace">LOCAL DATA FIRST</text>
+  <text x="252" y="482" fill="#8ea7ff" font-size="12" font-weight="700" font-family="'SF Mono','JetBrains Mono','Cascadia Code',monospace">HUMAN CHECKPOINTS</text>
+  <text x="490" y="482" fill="#e7b875" font-size="12" font-weight="700" font-family="'SF Mono','JetBrains Mono','Cascadia Code',monospace">NO SILENT MOCK</text>
+  <g fill="#f7f4eb" font-size="28" font-weight="750" font-family="'Inter','SF Pro Display','Segoe UI',system-ui,sans-serif"><text x="66" y="638">43</text><text x="238" y="638">58</text><text x="430" y="638">18</text><text x="596" y="638">30</text></g>
+  <g fill="#8ba095" font-size="10" font-weight="700" font-family="'SF Mono','JetBrains Mono','Cascadia Code',monospace"><text x="66" y="706">DATA SOURCES</text><text x="238" y="706">METHOD MODULES</text><text x="430" y="706">AI SKILLS</text><text x="596" y="706">JOURNALS</text></g>
+  <text x="66" y="760" fill="#82988b" font-size="12" font-family="'SF Mono','JetBrains Mono','Cascadia Code',monospace">github.com/csmar432/finai-research</text>
+</svg>

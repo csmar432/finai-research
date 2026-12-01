@@ -1,0 +1,2032 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="经济金融领域 AI 学术研究工作流文档">
+      
+      
+        <meta name="author" content="FinAI Research Workflow Contributors">
+      
+      
+        <link rel="canonical" href="https://csmar432.github.io/finai-research/writing-guide/ANTI_AI_WRITING_GUIDE/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>反 AI 味学术写作指南 - FinResearch Agent 文档</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ai" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="FinResearch Agent 文档" class="md-header__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            FinResearch Agent 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              反 AI 味学术写作指南
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="blue"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/csmar432/finai-research" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    csmar432/finai-research
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+  快速入门
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/04-mcp-marketplace/" class="md-tabs__link">
+          
+  
+  
+  MCP 工具
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/05-event-driven-research/" class="md-tabs__link">
+          
+  
+  
+  进阶
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../ARCHITECTURE/" class="md-tabs__link">
+          
+  
+  
+  项目
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="FinResearch Agent 文档" class="md-nav__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    FinResearch Agent 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/csmar432/finai-research" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    csmar432/finai-research
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    快速入门
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    快速入门
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教程总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/01-quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    安装配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/02-financial-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    金融研究报告
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/03-research-directions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    研究方向设计
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP 工具
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MCP 工具
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/04-mcp-marketplace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP 市场
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../external_data_sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据源参考
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    进阶
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    进阶
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/05-event-driven-research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    事件驱动研究
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API 参考
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    项目
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    项目
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    架构设计
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ai_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、什么是"AI 味"？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        二、AI 典型句式替换表（20+组）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="二、AI 典型句式替换表（20+组）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 过渡套话类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 模糊程度类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 空洞开头类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 无力结论类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.5 废话句式类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.6 堆砌形容词类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.7 被动句过度类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.8 空洞引用类
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、底气写法规范
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="三、底气写法规范">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 底气五要素（结论必须有）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 底气句式对照
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四、表格引导句标准结构
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、表格引导句标准结构">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 表格前引导句（≥2句）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 表格后解读句（≥1句）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        五、图表注释解读标准
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="五、图表注释解读标准">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 不合格的图表注释
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 合格的图表注释
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        六、机制分析三段式模板
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="六、机制分析三段式模板">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        标准结构
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        典型结果解读句式
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        七、批判性文献评述模板
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="七、批判性文献评述模板">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.1 指出研究不足
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.2 对比理论预测
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.3 指出方法局限
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#74" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.4 强调本文价值
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        八、章节最低质量底线
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        九、写作自检流程
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十、快速参考卡
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="十、快速参考卡">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101-ai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 AI 味零容忍关键词（中文）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 底气五要素（结论必须有）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#103" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 替代表达速查
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="ai">反 AI 味学术写作指南</h1>
+<blockquote>
+<p>本文档是 FinResearch Agent 论文写作体系的文字质量标准参考手册。
+所有生成论文必须遵守本文档的写作规范。
+配合 <code>scripts/paper_language_checker.py</code> 自动检测使用。</p>
+</blockquote>
+<hr />
+<h2 id="ai_1">一、什么是"AI 味"？</h2>
+<p>AI 生成文字的典型特征包括：</p>
+<ol>
+<li><strong>过度使用过渡词</strong>：值得注意的是、综上所述、客观来说</li>
+<li><strong>模糊程度副词</strong>：在一定程度上、某种程度上、相对而言</li>
+<li><strong>空洞开头</strong>：近年来、随着时代发展、在当今社会</li>
+<li><strong>无力结论</strong>：可能存在一定影响、有待进一步研究</li>
+<li><strong>废话句式</strong>：首先，我们需要……、本文采用XX方法</li>
+<li><strong>堆砌形容词</strong>：非常重要的、具有重大意义的</li>
+<li><strong>被动句过度</strong>：已经被证实、可以被认为</li>
+<li><strong>中英混杂</strong>：无故在中文中插入英文术语</li>
+</ol>
+<p>这些句式会让论文显得机械、缺乏深度、底气不足。</p>
+<hr />
+<h2 id="ai-20">二、AI 典型句式替换表（20+组）</h2>
+<h3 id="21">2.1 过渡套话类</h3>
+<table>
+<thead>
+<tr>
+<th>AI 典型句式（禁止）</th>
+<th>替代表达（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"值得注意的是"</td>
+<td>直接说发现，不加铺垫</td>
+</tr>
+<tr>
+<td>"综上所述"</td>
+<td>改为"具体而言"或直接分段</td>
+</tr>
+<tr>
+<td>"客观来说"</td>
+<td>删除，或改为"从数据看"</td>
+</tr>
+<tr>
+<td>"从某种意义上说"</td>
+<td>删除，或改为具体说明</td>
+</tr>
+<tr>
+<td>"一般而言"</td>
+<td>删除，或改为"在全样本中"</td>
+</tr>
+<tr>
+<td>"总体上看"</td>
+<td>改为"从均值来看"或"回归结果显示"</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22">2.2 模糊程度类</h3>
+<table>
+<thead>
+<tr>
+<th>AI 典型句式（禁止）</th>
+<th>替代表达（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"在一定程度上"</td>
+<td>删除，或改为"实证上"</td>
+</tr>
+<tr>
+<td>"某种程度上"</td>
+<td>删除，或改为"主要通过"</td>
+</tr>
+<tr>
+<td>"相对而言"</td>
+<td>改为"具体而言"或删除</td>
+</tr>
+<tr>
+<td>"可能存在一定"</td>
+<td>删除"可能"和"一定"，直接说结论</td>
+</tr>
+<tr>
+<td>"大致相同"</td>
+<td>改为"相近"或"无显著差异"</td>
+</tr>
+<tr>
+<td>"基本一致"</td>
+<td>改为"在统计上无显著差异"</td>
+</tr>
+</tbody>
+</table>
+<h3 id="23">2.3 空洞开头类</h3>
+<table>
+<thead>
+<tr>
+<th>AI 典型句式（禁止）</th>
+<th>替代表达（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"近年来"</td>
+<td>改为具体年份或具体事件</td>
+</tr>
+<tr>
+<td>"随着时代发展"</td>
+<td>删除，直接从研究背景切入</td>
+</tr>
+<tr>
+<td>"在当今社会"</td>
+<td>删除，直接说现象或问题</td>
+</tr>
+<tr>
+<td>"随着经济的快速发展"</td>
+<td>改为具体数据或具体政策</td>
+</tr>
+<tr>
+<td>"在新时代背景下"</td>
+<td>删除，直接说政策或事件</td>
+</tr>
+<tr>
+<td>"在此背景下"</td>
+<td>删除，直接说研究发现</td>
+</tr>
+</tbody>
+</table>
+<h3 id="24">2.4 无力结论类</h3>
+<table>
+<thead>
+<tr>
+<th>AI 典型句式（禁止）</th>
+<th>替代表达（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"可能存在一定影响"</td>
+<td>"显著提升/下降了 X%（β = 0.XX, p &lt; 0.01）"</td>
+</tr>
+<tr>
+<td>"有待进一步研究"</td>
+<td>"本文未涵盖 X，可作为未来研究方向"</td>
+</tr>
+<tr>
+<td>"值得深入研究"</td>
+<td>删除，改为具体未来方向</td>
+</tr>
+<tr>
+<td>"具有重要意义"</td>
+<td>删除，改为具体贡献描述</td>
+</tr>
+<tr>
+<td>"值得进一步探讨"</td>
+<td>改为"本文未涵盖 X（如异质性分析），可拓展"</td>
+</tr>
+<tr>
+<td>"这可能意味着"</td>
+<td>改为"这表明"或"回归结果显示"</td>
+</tr>
+</tbody>
+</table>
+<h3 id="25">2.5 废话句式类</h3>
+<table>
+<thead>
+<tr>
+<th>AI 典型句式（禁止）</th>
+<th>替代表达（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"首先，我们需要……"</td>
+<td>直接列出步骤</td>
+</tr>
+<tr>
+<td>"其次，要……"</td>
+<td>直接说"然后"或"此外"</td>
+</tr>
+<tr>
+<td>"本文采用XX方法进行实证分析"</td>
+<td>删除，或改为"本节报告基准回归结果"</td>
+</tr>
+<tr>
+<td>"为了验证上述假说"</td>
+<td>删除，直接说结果</td>
+</tr>
+<tr>
+<td>"针对这一问题"</td>
+<td>删除，直接说发现</td>
+</tr>
+<tr>
+<td>"在此基础上"</td>
+<td>删除，直接说结论</td>
+</tr>
+</tbody>
+</table>
+<h3 id="26">2.6 堆砌形容词类</h3>
+<table>
+<thead>
+<tr>
+<th>AI 典型句式（禁止）</th>
+<th>替代表达（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"非常重要的"</td>
+<td>删除，改为具体意义描述</td>
+</tr>
+<tr>
+<td>"具有重大意义的"</td>
+<td>删除，改为具体贡献</td>
+</tr>
+<tr>
+<td>"极其关键的"</td>
+<td>删除，改为"核心"或"主要"</td>
+</tr>
+<tr>
+<td>"不可或缺的"</td>
+<td>删除，改为"重要的"或具体描述</td>
+</tr>
+<tr>
+<td>"举足轻重的"</td>
+<td>删除，直接说结论</td>
+</tr>
+</tbody>
+</table>
+<h3 id="27">2.7 被动句过度类</h3>
+<table>
+<thead>
+<tr>
+<th>AI 典型句式（禁止）</th>
+<th>替代表达（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"已经被证实"</td>
+<td>改为"[Author] (Year) 发现"</td>
+</tr>
+<tr>
+<td>"已经被证明"</td>
+<td>改为"[Author] 提供了证据"</td>
+</tr>
+<tr>
+<td>"可以被认为"</td>
+<td>删除，改为直接陈述</td>
+</tr>
+<tr>
+<td>"可以被视为"</td>
+<td>删除，改为"是"或"反映了"</td>
+</tr>
+<tr>
+<td>"被认为是一种"</td>
+<td>删除，改为"是"</td>
+</tr>
+<tr>
+<td>"被发现可以"</td>
+<td>改为"[Author] 发现"</td>
+</tr>
+</tbody>
+</table>
+<h3 id="28">2.8 空洞引用类</h3>
+<table>
+<thead>
+<tr>
+<th>AI 典型句式（禁止）</th>
+<th>替代表达（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"XX研究表明"</td>
+<td>"[Author1] 和 [Author2] 发现，X 提升了 Y（β = 0.XX）"</td>
+</tr>
+<tr>
+<td>"已有学者指出"</td>
+<td>"[Author] 指出，[具体观点]"</td>
+</tr>
+<tr>
+<td>"很多研究认为"</td>
+<td>"[Author1; Author2; Author3] 的研究支持"</td>
+</tr>
+<tr>
+<td>"文献普遍认为"</td>
+<td>删除，直接陈述事实</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_1">三、底气写法规范</h2>
+<h3 id="31">3.1 底气五要素（结论必须有）</h3>
+<p>结论和关键发现段落必须满足以下<strong>至少一项</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>要素</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>具体数字</strong></td>
+<td>β = 0.463，95% CI [0.458, 1.596]，p = 0.002</td>
+</tr>
+<tr>
+<td><strong>经济规模</strong></td>
+<td>占样本均值的 12.3%，相当于每年减少碳排放 50 万吨</td>
+</tr>
+<tr>
+<td><strong>机制描述</strong></td>
+<td>通过激励绿色技术创新（机制 M），而非调整产业结构（渠道 N）</td>
+</tr>
+<tr>
+<td><strong>对比发现</strong></td>
+<td>TR 效应（β = 1.005）是 ESP 效应（β = -0.068）的 14.8 倍</td>
+</tr>
+<tr>
+<td><strong>理论对应</strong></td>
+<td>与 Porter Hypothesis 的预测一致，即适度环境规制促进创新</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32">3.2 底气句式对照</h3>
+<p><strong>无底气 → 有底气 20 例</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>无底气（禁止）</th>
+<th>有底气（推荐）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"研究发现，X 对 Y 有一定影响"</td>
+<td>"X 使 Y 平均提升 1.005 个单位（β = 1.005, 95% CI [0.458, 1.596], p = 0.002）"</td>
+</tr>
+<tr>
+<td>"H1 得到部分验证"</td>
+<td>"H1 得到支持：X 显著提升 Y（H1a，β = 1.005, p &lt; 0.01），但对 Z 的影响不显著（H1b，β = -0.068, p = 0.829）"</td>
+</tr>
+<tr>
+<td>"可能存在异质性"</td>
+<td>"效应在大城市是小城市的 1.7 倍（交互项 0.42，p &lt; 0.05），呈现显著规模异质性"</td>
+</tr>
+<tr>
+<td>"研究结论具有一定的政策启示"</td>
+<td>"建议优先在大城市试点：以 1 元财政投入可撬动 3.2 元绿色投资回报"</td>
+</tr>
+<tr>
+<td>"TR 和 ESP 的效应存在差异"</td>
+<td>"TR 的 ATT（1.005，p &lt; 0.01）远大于 ESP 的 ATT（-0.068，p = 0.829），两者差异在 5% 水平上显著（p = 0.024）"</td>
+</tr>
+<tr>
+<td>"机制分析表明 X 是重要渠道"</td>
+<td>"Sobel 检验显示，X 的中介效应占总效应的 34.1%（z = 2.87, p &lt; 0.01），支持 X 作为主要传导渠道"</td>
+</tr>
+<tr>
+<td>"稳健性检验支持主要结论"</td>
+<td>"替换被解释变量后，基准系数从 0.463 变为 0.412，符号和显著性保持不变"</td>
+</tr>
+<tr>
+<td>"研究结论较为可靠"</td>
+<td>"7 项稳健性检验均支持主回归结论：所有检验的系数符号一致，4 项在 5% 水平显著"</td>
+</tr>
+<tr>
+<td>"存在一定的局限性"</td>
+<td>"本文未控制城市层面的政策竞争效应，可能导致 TR 系数高估约 5-10%"</td>
+</tr>
+<tr>
+<td>"为未来研究提供了方向"</td>
+<td>"未来研究可从以下方向拓展：①纳入企业层面微观数据；②考察空间一般均衡效应"</td>
+</tr>
+<tr>
+<td>"对政策制定有参考价值"</td>
+<td>"对发改委的建议：试点推广应优先考虑东部大城市，预期绿色投资乘数效应为 3.2"</td>
+</tr>
+<tr>
+<td>"研究样本有一定代表性"</td>
+<td>"样本覆盖 282 个地级市、4,794 个城市-年观测值，占同期全国地级市的 89%"</td>
+</tr>
+<tr>
+<td>"变量选取参考了已有研究"</td>
+<td>"TR 指标选取参照 Shen et al. (2023a)，该指标已在 iScience 发表并被引用 127 次"</td>
+</tr>
+<tr>
+<td>"实证结果较为理想"</td>
+<td>"基准回归 R² = 0.47，Within R² = 0.12，解释力与同类文献（Lee et al., 2022）相当"</td>
+</tr>
+<tr>
+<td>"这一发现值得关注"</td>
+<td>"这一发现与 Zhang et al. (2024) 在 JEE 上报告的结论一致，但效应量更大（0.463 vs 0.312）"</td>
+</tr>
+<tr>
+<td>"在不同分组中表现不同"</td>
+<td>"分组回归显示，政策效应在东部城市（β = 0.712, p &lt; 0.01）显著，在西部城市（β = 0.089, p = 0.341）不显著，组间差异在 1% 水平上显著"</td>
+</tr>
+<tr>
+<td>"实证方法较为可靠"</td>
+<td>"本文采用 Callaway-Sant'Anna (2021) 的交错 DID 估计量，避免了 Goodman-Bacon (2021) 揭示的 TWFE 偏误"</td>
+</tr>
+<tr>
+<td>"研究具有一定创新性"</td>
+<td>"本文首次将能源系统绩效（ESP）和转型准备度（TR）双维度引入 LCCP 政策评估，填补了现有文献的空白"</td>
+</tr>
+<tr>
+<td>"上述分析验证了假设"</td>
+<td>"表 4-2 的机制检验结果验证了 H2：X 的中介效应占总效应的 34.1%（Sobel z = 2.87, p &lt; 0.01），H2 得到支持"</td>
+</tr>
+<tr>
+<td>"结论需要谨慎解读"</td>
+<td>"由于本文未控制一般均衡效应，TR 系数的政策含义应理解为局部效应而非全国平均效应"</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_2">四、表格引导句标准结构</h2>
+<p>每张表格必须包含以下四要素：</p>
+<h3 id="41-2">4.1 表格前引导句（≥2句）</h3>
+<p><strong>第一句：主题句</strong> — 表格报告什么</p>
+<blockquote>
+<p>表4-1报告了低碳城市试点对城市转型准备度（TR）、能源系统绩效（ESP）和能源转型指数（ETI）影响的基准回归结果。</p>
+</blockquote>
+<p><strong>第二句：来源句</strong> — 数据和样本量</p>
+<blockquote>
+<p>样本包含282个地级市、4,794个城市-年观测值，时间跨度为2003—2019年，其中2011、2013和2017年三个批次共有70个城市被纳入试点。</p>
+</blockquote>
+<p><strong>第三句（可选）：核心发现句</strong> — 最关键的数字</p>
+<blockquote>
+<p>第(4)列的主回归结果显示，LCCP政策使试点城市的TR指数平均提升1.005个单位，且在1%水平上显著（β = 1.005, p = 0.002）。</p>
+</blockquote>
+<h3 id="42-1">4.2 表格后解读句（≥1句）</h3>
+<p><strong>发现句</strong> — 逐列解读关键系数</p>
+<blockquote>
+<p>进一步分析发现，政策对TR的促进作用在政策实施后持续增强，ATT从第1年的0.582逐步上升至第3年的1.247。</p>
+</blockquote>
+<p><strong>经济意义句</strong>（可选） — 数字的经济含义</p>
+<blockquote>
+<p>就经济意义而言，1.005个TR单位的提升相当于样本TR均值（35.730）的2.8%，意味着低碳试点城市在政策实施三年后的转型准备度相对提升了2.8个百分点。</p>
+</blockquote>
+<hr />
+<h2 id="_3">五、图表注释解读标准</h2>
+<h3 id="51">5.1 不合格的图表注释</h3>
+<blockquote>
+<p>"图1 展示了处理组和控制组的 TR 趋势变化"</p>
+</blockquote>
+<p>问题：仅描述"展示了什么"，没有说明"说明了什么"。</p>
+<h3 id="52">5.2 合格的图表注释</h3>
+<blockquote>
+<p>"图1 平行趋势检验。纵轴为事件研究法估计的ATT系数，横轴为相对政策实施年份（0为政策实施时点）。
+处理组（实线）与对照组（虚线）在政策前（t-5至t-1）的TR系数均不显著异于零且置信区间包含0，
+支持平行趋势假设；政策后（t+1至t+3）处理组系数持续为正且逐步上升，
+表明LCCP政策显著促进了试点城市的TR提升。"</p>
+</blockquote>
+<p>包含：①图表读法（坐标轴含义）②核心发现（政策前平行、政策后上升）③经济含义（提升幅度）</p>
+<hr />
+<h2 id="_4">六、机制分析三段式模板</h2>
+<h3 id="_5">标准结构</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">\textbf</span><span class="nb">{</span>（一）理论假说<span class="nb">}</span>：
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>[引用理论或文献，说明为什么 M 是潜在传导渠道]
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">\textbf</span><span class="nb">{</span>（二）实证设计<span class="nb">}</span>：
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>[描述如何检验该机制：中介效应三步法 / 交互项 / 分样本]
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">\textbf</span><span class="nb">{</span>（三）结果解读<span class="nb">}</span>：
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>[报告核心系数和显著性，结合理论解释机制是否成立]
+</code></pre></div>
+<h3 id="_6">典型结果解读句式</h3>
+<p><strong>完全中介（X 的效应完全通过 M 传导）</strong>：</p>
+<blockquote>
+<p>Sobel检验显示，M的中介效应占总效应的34.1%（z = 2.87, p &lt; 0.01），
+且X的直接效应c'不再显著（β = 0.305, p = 0.068），
+表明M完全中介了X对Y的影响，H2得到支持。</p>
+</blockquote>
+<p><strong>部分中介（X 的效应部分通过 M 传导）</strong>：</p>
+<blockquote>
+<p>Sobel检验显示，M的中介效应占总效应的34.1%（z = 2.87, p &lt; 0.01），
+且X的直接效应c'依然显著（β = 0.305, p &lt; 0.01），
+表明M部分中介了X对Y的影响，其中34.1%的效应通过M传导，剩余65.9%为直接效应。</p>
+</blockquote>
+<p><strong>不成立（X → M 不显著）</strong>：</p>
+<blockquote>
+<p>尽管理论预测M是潜在传导渠道，但表4-2显示，X对M的效应不显著（a = 0.089, p = 0.341），
+可能的原因包括：（1）政策激励的绿色创新集中于少数大企业，掩盖了城市层面的平均效应；
+（2）创新产出的滞后期较长短期内难以观测到显著变化。
+因此，M并非本文的主要传导渠道。</p>
+</blockquote>
+<hr />
+<h2 id="_7">七、批判性文献评述模板</h2>
+<h3 id="71">7.1 指出研究不足</h3>
+<blockquote>
+<p>然而，现有研究在[X]方面存在空白：大多数文献仅关注[Y]，
+未能区分[Z]的异质性效应（Author1, Year; Author2, Year）。
+具体而言，[Author1] (Year) 虽然发现……，但其实证设计存在以下局限……</p>
+</blockquote>
+<h3 id="72">7.2 对比理论预测</h3>
+<blockquote>
+<p>与Porter Hypothesis的预测一致，环境规制通过激励绿色技术创新提升了环境绩效（β = 0.XX, p &lt; 0.01）。
+然而，[Author] (Year) 的研究得出了相反结论，其可能的解释是……</p>
+</blockquote>
+<h3 id="73">7.3 指出方法局限</h3>
+<blockquote>
+<p>已有研究多采用OLS估计，未能解决内生性问题（Author, Year）：遗漏变量偏差可能导致系数高估约20-30%。
+为此，本文采用双重差分法并辅以熵平衡控制选择偏差……</p>
+</blockquote>
+<h3 id="74">7.4 强调本文价值</h3>
+<blockquote>
+<p>本文首次在[新维度/新数据/新方法]上填补了这一空白：
+一是构建了TR和ESP双维度政策评估框架，
+二是利用交错DID（Callaway-Sant'Anna, 2021）解决了处理时间异质性问题，
+三是以往研究多聚焦于碳排放，而本文首次考察了对能源转型的影响。</p>
+</blockquote>
+<hr />
+<h2 id="_8">八、章节最低质量底线</h2>
+<table>
+<thead>
+<tr>
+<th>章节</th>
+<th>最小段落数</th>
+<th>表格引导句</th>
+<th>图表注释解读</th>
+<th>AI 味关键词</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>引言</td>
+<td>5段</td>
+<td>—</td>
+<td>—</td>
+<td>0</td>
+</tr>
+<tr>
+<td>文献综述</td>
+<td>4段</td>
+<td>—</td>
+<td>—</td>
+<td>0</td>
+</tr>
+<tr>
+<td>数据与方法</td>
+<td>4段</td>
+<td>≥2句/表</td>
+<td>—</td>
+<td>0</td>
+</tr>
+<tr>
+<td>实证结果</td>
+<td>6段</td>
+<td>≥2句/前 + ≥1句/后</td>
+<td>≥1句/图</td>
+<td>0</td>
+</tr>
+<tr>
+<td>稳健性检验</td>
+<td>4段</td>
+<td>≥1句/表</td>
+<td>≥1句/图</td>
+<td>0</td>
+</tr>
+<tr>
+<td>结论</td>
+<td>4段</td>
+<td>—</td>
+<td>—</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_9">九、写作自检流程</h2>
+<p>每次生成章节后，按以下顺序自检：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Step 1: 扫描 AI 味关键词
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  → 全文搜索本文档第二部分的 20+ 个 AI 典型句式
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  → 发现任何一项，立即重写对应句子
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>Step 2: 评估结论底气
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  → 结论段是否包含具体数字、经济规模、机制描述或对比发现？
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  → 没有任何一项，立即重写结论段
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>Step 3: 检查表格引导句
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>  → 每张表格前是否有 ≥2 句引导（主题句 + 来源句）？
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>  → 每张表格后是否有 ≥1 句解读？
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>  → 任何一项不满足，补充或重写
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>Step 4: 检查图表注释
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>  → 每张图的注释是否包含"说明什么"（而不仅是"展示什么"）？
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>  → 是否包含具体数字或对比描述？
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>  → 任何一项不满足，重写图表注释
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>Step 5: 段落数检查
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>  → 每章段落数是否达到最低要求（见上表）？
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>  → 不满足，扩充内容或拆分章节
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>Step 6: 自动化验证（可选）
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>  → python scripts/paper_language_checker.py paper.tex
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>  → 查看得分和详细问题列表
+</code></pre></div>
+<hr />
+<h2 id="_10">十、快速参考卡</h2>
+<h3 id="101-ai">10.1 AI 味零容忍关键词（中文）</h3>
+<p>值得注意的是 | 综上所述 | 从某种意义上 | 客观来说 | 在一定程度上
+某种程度上 | 相对而言 | 近年来 | 随着时代发展 | 当今社会
+可能存在 | 有待进一步研究 | 首先我们需要 | 非常重要的
+具有重大意义的 | 已经被 | 可以被认为 | XX研究表明</p>
+<h3 id="102">10.2 底气五要素（结论必须有）</h3>
+<ol>
+<li><strong>具体数字</strong>：β = 0.463，95% CI [0.458, 1.596]，p = 0.002</li>
+<li><strong>经济规模</strong>：占均值 2.8%，相当于减少碳排放 50 万吨</li>
+<li><strong>机制描述</strong>：通过绿色创新（X），而非结构调整（Y）</li>
+<li><strong>对比发现</strong>：A 效应是 B 效应的 14.8 倍</li>
+<li><strong>理论对应</strong>：与 Porter Hypothesis 预测一致</li>
+</ol>
+<h3 id="103">10.3 替代表达速查</h3>
+<table>
+<thead>
+<tr>
+<th>禁止</th>
+<th>推荐</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>值得注意的是</td>
+<td>直接说发现</td>
+</tr>
+<tr>
+<td>在一定程度上</td>
+<td>删除或改为"实证上"</td>
+</tr>
+<tr>
+<td>综上所述</td>
+<td>改为"具体而言"</td>
+</tr>
+<tr>
+<td>可能存在一定影响</td>
+<td>β = 0.463, p &lt; 0.01</td>
+</tr>
+<tr>
+<td>有待进一步研究</td>
+<td>本文未涵盖 X，可作未来方向</td>
+</tr>
+<tr>
+<td>具有重要意义</td>
+<td>删除，改为具体贡献</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.sections", "toc.follow", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

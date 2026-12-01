@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" role="img" aria-labelledby="title desc">
+<title id="title">Start FinAI with your preferred agent</title><desc id="desc">Codex is recommended; Cursor, Claude Code, API providers, and Ollama are supported. Mock is explicit opt-in only.</desc>
+<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0L0 0 0 40" fill="none" stroke="#d8d6cd" opacity=".32"/></pattern></defs>
+<rect width="100%" height="100%" fill="#f7f5ef"/>
+<rect width="100%" height="100%" fill="url(#grid)"/>
+<text x="64" y="68" fill="#10231c" font-size="34" font-weight="720" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Start with the agent you already use</text>
+<text x="64" y="102" fill="#4f6259" font-size="16" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Codex is recommended; Cursor, Claude Code, API providers, and Ollama use the same project protocol.</text>
+<rect x="64" y="132" width="250" height="92" rx="14" fill="#ffffff" stroke="#0b7a53"/>
+<text x="86" y="162" fill="#0b7a53" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">RECOMMENDED</text>
+<text x="86" y="198" fill="#10231c" font-size="20" font-weight="700" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Codex</text>
+<rect x="334" y="132" width="250" height="92" rx="14" fill="#ffffff" stroke="#3659a2"/>
+<text x="356" y="162" fill="#3659a2" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">SUPPORTED</text>
+<text x="356" y="198" fill="#10231c" font-size="20" font-weight="700" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Cursor</text>
+<rect x="604" y="132" width="250" height="92" rx="14" fill="#ffffff" stroke="#71558b"/>
+<text x="626" y="162" fill="#71558b" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">SUPPORTED</text>
+<text x="626" y="198" fill="#10231c" font-size="20" font-weight="700" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Claude Code</text>
+<rect x="874" y="132" width="462" height="92" rx="14" fill="#ffffff" stroke="#a35b20"/>
+<text x="896" y="162" fill="#a35b20" font-size="10" font-weight="700" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">OPTIONAL</text>
+<text x="896" y="198" fill="#10231c" font-size="20" font-weight="700" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">API / Ollama</text>
+  <g>
+    <rect x="64" y="284" width="360" height="388" rx="18" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="80" y="271" width="184" height="26" rx="13" fill="#f7f5ef" stroke="#0b7a53"/>
+    <text x="172.0" y="289" fill="#0b7a53" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">01 · RECOMMENDED</text>
+  </g>
+<text x="92" y="358" fill="#10231c" font-size="25" font-weight="700" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Clarify first</text>
+<text x="92" y="397" fill="#4f6259" font-size="13" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Refine the question before running</text>
+<text x="92" y="418" fill="#4f6259" font-size="13" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">the writing track.</text>
+<rect x="92" y="454" width="304" height="88" rx="12" fill="#f2f0e9" stroke="#d8d6cd"/>
+<text x="112" y="490" fill="#0b7a53" font-size="12" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">python scripts/</text>
+<text x="112" y="518" fill="#10231c" font-size="13" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">start_research.py</text>
+  <g>
+    <rect x="92" y="586" width="304" height="34" rx="17" fill="#71558b" fill-opacity="0.08" stroke="#71558b" stroke-opacity="0.72"/>
+    <text x="244.0" y="608" fill="#10231c" font-size="12" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">Mock is explicit opt-in only</text>
+  </g>
+  <g>
+    <rect x="478" y="284" width="360" height="388" rx="18" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="494" y="271" width="134" height="26" rx="13" fill="#f7f5ef" stroke="#3659a2"/>
+    <text x="561.0" y="289" fill="#3659a2" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">02 · DIRECT</text>
+  </g>
+<text x="506" y="358" fill="#10231c" font-size="25" font-weight="700" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Writing pipeline</text>
+<text x="506" y="397" fill="#4f6259" font-size="13" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Use when the research brief</text>
+<text x="506" y="418" fill="#4f6259" font-size="13" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">is already specific.</text>
+<rect x="506" y="454" width="304" height="88" rx="12" fill="#f2f0e9" stroke="#d8d6cd"/>
+<text x="526" y="490" fill="#3659a2" font-size="12" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">python scripts/</text>
+<text x="526" y="518" fill="#10231c" font-size="13" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">agent_pipeline.py --use-hitl</text>
+  <g>
+    <rect x="506" y="586" width="304" height="34" rx="17" fill="#71558b" fill-opacity="0.08" stroke="#71558b" stroke-opacity="0.72"/>
+    <text x="658.0" y="608" fill="#10231c" font-size="12" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">Mock is explicit opt-in only</text>
+  </g>
+  <g>
+    <rect x="892" y="284" width="360" height="388" rx="18" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="908" y="271" width="124" height="26" rx="13" fill="#f7f5ef" stroke="#71558b"/>
+    <text x="970.0" y="289" fill="#71558b" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">03 · BATCH</text>
+  </g>
+<text x="920" y="358" fill="#10231c" font-size="25" font-weight="700" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Agent host</text>
+<text x="920" y="397" fill="#4f6259" font-size="13" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Fail closed; writes explicit gap files;</text>
+<text x="920" y="418" fill="#4f6259" font-size="13" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">never enables Mock.</text>
+<rect x="920" y="454" width="304" height="88" rx="12" fill="#f2f0e9" stroke="#d8d6cd"/>
+<text x="940" y="490" fill="#71558b" font-size="12" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">python scripts/</text>
+<text x="940" y="518" fill="#10231c" font-size="13" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">agent_host_entry.py</text>
+  <g>
+    <rect x="920" y="586" width="304" height="34" rx="17" fill="#71558b" fill-opacity="0.08" stroke="#71558b" stroke-opacity="0.72"/>
+    <text x="1072.0" y="608" fill="#10231c" font-size="12" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">Mock is explicit opt-in only</text>
+  </g>
+  <g>
+    <rect x="64" y="746" width="1188" height="92" rx="18" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="80" y="733" width="294" height="26" rx="13" fill="#f7f5ef" stroke="#0b7a53"/>
+    <text x="227.0" y="751" fill="#0b7a53" font-size="12" font-weight="700" text-anchor="middle" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">SEPARATE EMPIRICAL HAND-OFF</text>
+  </g>
+<text x="94" y="800" fill="#10231c" font-size="15" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">python -m scripts.research_framework.enhanced_pipeline --topic "..." --explore [--panel FILE]</text>
+</svg>

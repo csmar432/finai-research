@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">FinAI Research Workflow</title>
+  <desc id="desc">Evidence-first infrastructure for economic and financial research</desc>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7f5ef"/>
+      <stop offset="100%" stop-color="#efede5"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#d8d6cd" stroke-width="1" opacity="0.30"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bgGrad)"/>
+  <rect width="100%" height="100%" fill="url(#grid)"/>
+  <path d="M56 48h28v28H56z M63 55v14h14V55z" fill="#0b7a53" fill-rule="evenodd"/>
+  <text x="104" y="68" fill="#10231c" font-size="31" font-weight="720" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">FinAI Research Workflow</text>
+  <text x="104" y="98" fill="#4f6259" font-size="15" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Evidence-first infrastructure for economic and financial research</text>
+  <text x="1544" y="65" fill="#4f6259" font-size="13" text-anchor="end" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">FinAI Research Workflow · v0.3.1</text>
+  <text x="1544" y="91" fill="#607168" font-size="11" text-anchor="end" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">evidence first · fail closed · human review</text>
+  <line x1="56" y1="126" x2="1544" y2="126" stroke="#d8d6cd"/>
+  <g>
+    <rect x="48" y="190" width="164" height="92" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="48" y="190" width="5" height="92" rx="2.5" fill="#a35b20"/>
+    <text x="70" y="241.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Idea</text>
+
+  </g>
+  <g>
+    <defs><marker id="arrowm212-236-228-236" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
+    <line x1="212" y1="236" x2="228" y2="236" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm212-236-228-236)"/>
+
+  </g>
+  <g>
+    <rect x="236" y="190" width="164" height="92" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="236" y="190" width="5" height="92" rx="2.5" fill="#3659a2"/>
+    <text x="258" y="241.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Literature</text>
+
+  </g>
+  <g>
+    <defs><marker id="arrowm400-236-416-236" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
+    <line x1="400" y1="236" x2="416" y2="236" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm400-236-416-236)"/>
+
+  </g>
+  <g>
+    <rect x="424" y="190" width="164" height="92" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="424" y="190" width="5" height="92" rx="2.5" fill="#3659a2"/>
+    <text x="446" y="241.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Novelty</text>
+
+  </g>
+  <g>
+    <defs><marker id="arrowm588-236-604-236" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
+    <line x1="588" y1="236" x2="604" y2="236" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm588-236-604-236)"/>
+
+  </g>
+  <g>
+    <rect x="612" y="190" width="164" height="92" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="612" y="190" width="5" height="92" rx="2.5" fill="#0b7a53"/>
+    <text x="634" y="241.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Design</text>
+
+  </g>
+  <g>
+    <defs><marker id="arrowm776-236-792-236" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
+    <line x1="776" y1="236" x2="792" y2="236" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm776-236-792-236)"/>
+
+  </g>
+  <g>
+    <rect x="800" y="190" width="164" height="92" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="800" y="190" width="5" height="92" rx="2.5" fill="#0b7a53"/>
+    <text x="822" y="241.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Data</text>
+
+  </g>
+  <g>
+    <defs><marker id="arrowm964-236-980-236" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
+    <line x1="964" y1="236" x2="980" y2="236" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm964-236-980-236)"/>
+
+  </g>
+  <g>
+    <rect x="988" y="190" width="164" height="92" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="988" y="190" width="5" height="92" rx="2.5" fill="#0b7a53"/>
+    <text x="1010" y="241.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Analysis</text>
+
+  </g>
+  <g>
+    <defs><marker id="arrowm1152-236-1168-236" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
+    <line x1="1152" y1="236" x2="1168" y2="236" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm1152-236-1168-236)"/>
+
+  </g>
+  <g>
+    <rect x="1176" y="190" width="164" height="92" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="1176" y="190" width="5" height="92" rx="2.5" fill="#a35b20"/>
+    <text x="1198" y="241.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Draft</text>
+
+  </g>
+  <g>
+    <defs><marker id="arrowm1340-236-1356-236" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L0,8 L8,4 z" fill="#829087"/></marker></defs>
+    <line x1="1340" y1="236" x2="1356" y2="236" stroke="#829087" stroke-width="1.6" marker-end="url(#arrowm1340-236-1356-236)"/>
+
+  </g>
+  <g>
+    <rect x="1364" y="190" width="164" height="92" rx="12" fill="#ffffff" stroke="#d8d6cd" stroke-width="1.2"/>
+    <rect x="1364" y="190" width="5" height="92" rx="2.5" fill="#71558b"/>
+    <text x="1386" y="241.0" fill="#10231c" font-size="14" font-weight="680" font-family="'Inter', 'SF Pro Text', 'Segoe UI', system-ui, -apple-system, sans-serif">Review</text>
+
+  </g>
+  <g>
+    <rect x="166" y="340" width="286" height="34" rx="17" fill="#0b7a53" fill-opacity="0.08" stroke="#0b7a53" stroke-opacity="0.72"/>
+    <text x="309.0" y="362" fill="#10231c" font-size="12" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">43 data sources</text>
+  </g>
+  <g>
+    <rect x="492" y="340" width="286" height="34" rx="17" fill="#3659a2" fill-opacity="0.08" stroke="#3659a2" stroke-opacity="0.72"/>
+    <text x="635.0" y="362" fill="#10231c" font-size="12" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">58 method modules</text>
+  </g>
+  <g>
+    <rect x="818" y="340" width="286" height="34" rx="17" fill="#a35b20" fill-opacity="0.08" stroke="#a35b20" stroke-opacity="0.72"/>
+    <text x="961.0" y="362" fill="#10231c" font-size="12" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">18 research skills</text>
+  </g>
+  <g>
+    <rect x="1144" y="340" width="286" height="34" rx="17" fill="#71558b" fill-opacity="0.08" stroke="#71558b" stroke-opacity="0.72"/>
+    <text x="1287.0" y="362" fill="#10231c" font-size="12" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">30 journal templates</text>
+  </g>
+<text x="800" y="460" fill="#607168" font-size="12" text-anchor="middle" font-family="'SF Mono', 'JetBrains Mono', 'Cascadia Code', monospace">human checkpoints · provenance · no silent Mock</text>
+</svg>

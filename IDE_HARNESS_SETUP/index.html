@@ -1,0 +1,1667 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="经济金融领域 AI 学术研究工作流文档">
+      
+      
+        <meta name="author" content="FinAI Research Workflow Contributors">
+      
+      
+        <link rel="canonical" href="https://csmar432.github.io/finai-research/IDE_HARNESS_SETUP/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>IDE / Agent Harness 一键导入指南 · 36+ Multi-IDE Setup Guide - FinResearch Agent 文档</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ide-agent-harness-36-multi-ide-setup-guide" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href=".." title="FinResearch Agent 文档" class="md-header__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            FinResearch Agent 文档
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              IDE / Agent Harness 一键导入指南 · 36+ Multi-IDE Setup Guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="blue"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/csmar432/finai-research" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    csmar432/finai-research
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/" class="md-tabs__link">
+          
+  
+  
+  快速入门
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/04-mcp-marketplace/" class="md-tabs__link">
+          
+  
+  
+  MCP 工具
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/05-event-driven-research/" class="md-tabs__link">
+          
+  
+  
+  进阶
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ARCHITECTURE/" class="md-tabs__link">
+          
+  
+  
+  项目
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="FinResearch Agent 文档" class="md-nav__button md-logo" aria-label="FinResearch Agent 文档" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    FinResearch Agent 文档
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/csmar432/finai-research" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    csmar432/finai-research
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    快速入门
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    快速入门
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    教程总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/01-quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    安装配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/02-financial-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    金融研究报告
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/03-research-directions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    研究方向设计
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP 工具
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MCP 工具
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/04-mcp-marketplace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP 市场
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../external_data_sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据源参考
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    进阶
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    进阶
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/05-event-driven-research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    事件驱动研究
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API 参考
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    项目
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    项目
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    架构设计
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-universal-one-liners" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 通用一键命令 / Universal One-Liners
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-mcp-mcp-profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. MCP 配置档位说明 / MCP Profiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-36-harness-quick-reference-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 全平台速查矩阵 / 36-Harness Quick-Reference Matrix
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 全平台速查矩阵 / 36-Harness Quick-Reference Matrix">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-ai-ide-ai-ides-category-ide-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 AI 原生 IDE · AI IDEs (--category ide, 12)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-vs-code-editor-extensions-category-extension-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 编辑器扩展 · VS Code / Editor Extensions (--category extension, 10)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-cli-agent-cli-autonomous-agent-harnesses-category-cli-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 CLI 与自主 Agent · CLI &amp; Autonomous Agent Harnesses (--category cli, 10)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-mcp-desktop-mcp-hosts-category-desktop-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 桌面 MCP 客户端 · Desktop MCP Hosts (--category desktop, 4)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-manual-config-snippets-by-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 手动配置片段参考 / Manual Config Snippets by Schema
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 手动配置片段参考 / Manual Config Snippets by Schema">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-json-mcpservers-claude-code-cursor-windsurf-antigravity-cline-roo-trae-kiro-claude-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 标准 JSON (mcpServers — Claude Code / Cursor / Windsurf / Antigravity / Cline / Roo / Trae / Kiro / Claude Desktop 等)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-vs-code-github-copilot-servers-vscodemcpjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 VS Code / GitHub Copilot (servers — .vscode/mcp.json)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-zed-context_servers-configzedsettingsjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Zed (context_servers — ~/.config/zed/settings.json)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-opencode-mcp-opencodejson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 OpenCode (mcp — opencode.json)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-toml-mcp_servers-openai-codex-codexconfigtoml-openhands-openhandsconfigtoml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 TOML (mcp_servers — OpenAI Codex .codex/config.toml / OpenHands .openhands/config.toml)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#46-yaml-extensions-mcpservers-mcp_servers-block-goose-continue-aider-devin-cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.6 YAML (extensions / mcpServers / mcp_servers — Block Goose / Continue / Aider / Devin CLI)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-verification-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 验证安装 / Verification Steps
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="ide-agent-harness-36-multi-ide-setup-guide">IDE / Agent Harness 一键导入指南 · 36+ Multi-IDE Setup Guide</h1>
+<blockquote>
+<p><strong>1 分钟将 FinAI Research Workflow（43 个 MCP 数据源 + 学术规范 + 18 个 AI Skills）一键导入到 36 款主流 AI IDE、编辑器扩展、CLI Agent 与桌面 MCP 客户端。</strong>
+<strong>Import FinAI Research Workflow (MCP data servers, research rules, and AI skills) into 36 mainstream AI IDEs, editor extensions, CLI coding agents, and desktop MCP hosts in 1 minute.</strong></p>
+</blockquote>
+<hr />
+<h2 id="1-universal-one-liners">1. 通用一键命令 / Universal One-Liners</h2>
+<p>安全合并机制说明 / Safe-merge guarantees:
+- <strong>默认仅预览（<code>--dry-run</code>）</strong>：不加 <code>--apply</code> 不会修改任何磁盘文件。
+- <strong>零密钥硬编码（Zero hardcoded secrets）</strong>：所有 MCP 定义动态复用 <code>scripts/register_mcp_servers.py</code> 与 <code>config/mcp_profiles.json</code>，绝不写入明文 API Key。
+- <strong>非破坏式合并 + <code>.bak</code> 备份</strong>：支持 <strong>JSON / TOML / YAML</strong> 三种格式的安全合并；写入现有配置前自动生成带 UTC 时间戳的 <code>.bak</code> 备份，并<strong>完整保留</strong>你已有的无关顶层字段与其他 MCP 服务器。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1) 列出全部 36 款支持的 IDE / 扩展 / CLI / 桌面端（支持按类别筛选）</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--list
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--list<span class="w"> </span>--category<span class="w"> </span>ide
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--list<span class="w"> </span>--category<span class="w"> </span>extension
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--list<span class="w"> </span>--category<span class="w"> </span>cli
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--list<span class="w"> </span>--category<span class="w"> </span>desktop
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># 2) 检测本机已安装的 IDE / Agent Harness（别名等价：finai harness --detect）</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--detect
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>finai<span class="w"> </span>harness<span class="w"> </span>--detect<span class="w"> </span>--category<span class="w"> </span>cli
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="c1"># 3) 预览变更（默认 --dry-run，不写磁盘）</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>cursor<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--dry-run
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>all<span class="w"> </span>--category<span class="w"> </span>ide<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--dry-run
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="c1"># 4) 一键安全写入（支持任意规范 ID、别名、中文别名或逗号分隔组合）</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>cc<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>codex<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>wb<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply<span class="w"> </span>--write-rules
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>cursor<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>反重力<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>copilot,cline,roo<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>goose,opencode,zed<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>claude-desktop,cherry-studio,lm-studio<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># 5) 导出可复制粘贴的 Markdown 配置指南（按类别分组）</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>all<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--guide
+</code></pre></div>
+<hr />
+<h2 id="2-mcp-mcp-profiles">2. MCP 配置档位说明 / MCP Profiles</h2>
+<p>配置档位由 <code>config/mcp_profiles.json</code> 统一管理（默认排除 3 个需单独法律风险确认的 opt-in 数据源）：</p>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>适用场景 / Best For</th>
+<th>服务器数量</th>
+<th>内存占用参考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>minimal</code></td>
+<td>快速体验、教学演示、低配机器</td>
+<td>~5</td>
+<td>~30 MB</td>
+</tr>
+<tr>
+<td><code>academic</code>（默认）</td>
+<td>硕博研究生、个人学术研究者（全免费合法数据源：OpenAlex / ArXiv / Semantic Scholar / NBER / FRED / World Bank / IMF / OECD / SEC EDGAR / yfinance / 东方财富研报等）</td>
+<td>~16</td>
+<td>~100 MB</td>
+</tr>
+<tr>
+<td><code>quant</code></td>
+<td>量化/机构研究（含 Tushare / Wind / CSMAR / 债基期权等）</td>
+<td>~30</td>
+<td>~180 MB</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>全部可发现合法数据源（不含 <code>cnki</code>/<code>wanfang</code>/<code>chinese-literature</code>）</td>
+<td>~40</td>
+<td>~220 MB</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-36-harness-quick-reference-matrix">3. 全平台速查矩阵 / 36-Harness Quick-Reference Matrix</h2>
+<h3 id="31-ai-ide-ai-ides-category-ide-12">3.1 AI 原生 IDE · AI IDEs (<code>--category ide</code>, 12)</h3>
+<table>
+<thead>
+<tr>
+<th>平台 Platform</th>
+<th>规范 ID &amp; 别名 Aliases</th>
+<th>格式 &amp; MCP Key</th>
+<th>工作区 / 用户级配置路径</th>
+<th>规则入口 Rules</th>
+<th>技能目录 Skills</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cursor</strong></td>
+<td><code>cursor</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.cursor/mcp.json</code> / <code>~/.cursor/mcp.json</code></td>
+<td><code>.cursor/rules</code></td>
+<td><code>.cursor/skills</code></td>
+</tr>
+<tr>
+<td><strong>Windsurf / Workbench (WB)</strong></td>
+<td><code>windsurf</code>, <code>wb</code>, <code>workbench</code>, <code>codeium</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.windsurf/mcp_config.json</code> / <code>~/.codeium/windsurf/mcp_config.json</code></td>
+<td><code>.windsurfrules</code></td>
+<td><code>.windsurf/rules</code></td>
+</tr>
+<tr>
+<td><strong>Antigravity / 反重力 (AGY)</strong></td>
+<td><code>antigravity</code>, <code>agy</code>, <code>反重力</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.gemini/antigravity/mcp_config.json</code> / <code>~/.gemini/antigravity/mcp_config.json</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.agents/skills</code></td>
+</tr>
+<tr>
+<td><strong>Trae</strong></td>
+<td><code>trae</code>, <code>trae-ide</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.trae/mcp.json</code> / <code>~/.trae/mcp.json</code></td>
+<td><code>.trae/rules/project_rules.md</code></td>
+<td><code>.trae/rules</code></td>
+</tr>
+<tr>
+<td><strong>Kiro</strong></td>
+<td><code>kiro</code>, <code>aws-kiro</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.kiro/settings/mcp.json</code> / <code>~/.kiro/settings/mcp.json</code></td>
+<td><code>.kiro/steering/finai.md</code></td>
+<td><code>.kiro/steering</code></td>
+</tr>
+<tr>
+<td><strong>Qoder</strong></td>
+<td><code>qoder</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.qoder/mcp.json</code> / <code>~/.qoder/mcp.json</code></td>
+<td><code>.qoder/rules/finai.md</code></td>
+<td><code>.qoder/skills</code></td>
+</tr>
+<tr>
+<td><strong>Zed</strong></td>
+<td><code>zed</code>, <code>zed-editor</code></td>
+<td><code>JSON</code> (<code>context_servers</code>)</td>
+<td><code>.zed/settings.json</code> / <code>~/.config/zed/settings.json</code></td>
+<td><code>.rules</code></td>
+<td><code>.zed</code></td>
+</tr>
+<tr>
+<td><strong>PearAI</strong></td>
+<td><code>pearai</code>, <code>pear</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.pearai/mcp.json</code> / <code>~/.pearai/mcp.json</code></td>
+<td><code>.pearai/rules.md</code></td>
+<td><code>.pearai/rules</code></td>
+</tr>
+<tr>
+<td><strong>Void</strong></td>
+<td><code>void</code>, <code>void-editor</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.void/mcp.json</code> / <code>~/.void/mcp.json</code></td>
+<td><code>.voidrules</code></td>
+<td><code>.void/rules</code></td>
+</tr>
+<tr>
+<td><strong>JetBrains AI / Junie</strong></td>
+<td><code>jetbrains</code>, <code>junie</code>, <code>idea</code>, <code>pycharm</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.junie/mcp.json</code> / <code>~/.config/JetBrains/mcp.json</code></td>
+<td><code>.junie/guidelines.md</code></td>
+<td><code>.junie</code></td>
+</tr>
+<tr>
+<td><strong>MarsCode / 豆包 MarsCode</strong></td>
+<td><code>marscode</code>, <code>doubao-marscode</code>, <code>豆包</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.marscode/mcp.json</code> / <code>~/.marscode/mcp.json</code></td>
+<td><code>.marscode/rules.md</code></td>
+<td><code>.marscode/rules</code></td>
+</tr>
+<tr>
+<td><strong>Tencent CodeBuddy</strong></td>
+<td><code>codebuddy</code>, <code>tencent-codebuddy</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.codebuddy/mcp.json</code> / <code>~/.codebuddy/mcp.json</code></td>
+<td><code>.codebuddy/rules.md</code></td>
+<td><code>.codebuddy/skills</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-vs-code-editor-extensions-category-extension-10">3.2 编辑器扩展 · VS Code / Editor Extensions (<code>--category extension</code>, 10)</h3>
+<table>
+<thead>
+<tr>
+<th>平台 Platform</th>
+<th>规范 ID &amp; 别名 Aliases</th>
+<th>格式 &amp; MCP Key</th>
+<th>工作区 / 用户级配置路径</th>
+<th>规则入口 Rules</th>
+<th>技能目录 Skills</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GitHub Copilot / VS Code</strong></td>
+<td><code>copilot</code>, <code>vscode</code>, <code>github-copilot</code>, <code>vs-code</code></td>
+<td><code>JSON</code> (<code>servers</code>)</td>
+<td><code>.vscode/mcp.json</code> / <code>~/.config/Code/User/mcp.json</code></td>
+<td><code>.github/copilot-instructions.md</code></td>
+<td><code>.github/instructions</code></td>
+</tr>
+<tr>
+<td><strong>Cline</strong></td>
+<td><code>cline</code>, <code>claude-dev</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.cline/cline_mcp_settings.json</code> / <code>~/.cline/cline_mcp_settings.json</code></td>
+<td><code>.clinerules</code></td>
+<td><code>.clinerules</code></td>
+</tr>
+<tr>
+<td><strong>Roo Code</strong></td>
+<td><code>roo</code>, <code>roo-code</code>, <code>roocode</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.roo/mcp.json</code> / <code>~/.roo/mcp.json</code></td>
+<td><code>.roorules</code></td>
+<td><code>.roo/rules</code></td>
+</tr>
+<tr>
+<td><strong>Kilo Code</strong></td>
+<td><code>kilo</code>, <code>kilo-code</code>, <code>kilocode</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.kilocode/mcp.json</code> / <code>~/.kilocode/mcp.json</code></td>
+<td><code>.kilocode/rules/finai.md</code></td>
+<td><code>.kilocode/rules</code></td>
+</tr>
+<tr>
+<td><strong>Continue</strong></td>
+<td><code>continue</code>, <code>continue-dev</code></td>
+<td><code>YAML</code> (<code>mcpServers</code>)</td>
+<td><code>.continue/config.yaml</code> / <code>~/.continue/config.yaml</code></td>
+<td><code>.continuerules</code></td>
+<td><code>.continue/rules</code></td>
+</tr>
+<tr>
+<td><strong>Augment Code</strong></td>
+<td><code>augment</code>, <code>augment-code</code>, <code>auggie</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.augment/mcp.json</code> / <code>~/.augment/settings.json</code></td>
+<td><code>.augment-guidelines</code></td>
+<td><code>.augment/rules</code></td>
+</tr>
+<tr>
+<td><strong>Amazon Q Developer</strong></td>
+<td><code>amazonq</code>, <code>amazon-q</code>, <code>q-developer</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.amazonq/mcp.json</code> / <code>~/.aws/amazonq/mcp.json</code></td>
+<td><code>.amazonq/rules/finai.md</code></td>
+<td><code>.amazonq/rules</code></td>
+</tr>
+<tr>
+<td><strong>Tongyi Lingma / 通义灵码</strong></td>
+<td><code>lingma</code>, <code>tongyi-lingma</code>, <code>通义灵码</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.lingma/mcp.json</code> / <code>~/.lingma/mcp.json</code></td>
+<td><code>.lingma/rules/finai.md</code></td>
+<td><code>.lingma/rules</code></td>
+</tr>
+<tr>
+<td><strong>Baidu Comate / 文心快码</strong></td>
+<td><code>comate</code>, <code>baidu-comate</code>, <code>文心快码</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.comate/mcp.json</code> / <code>~/.comate/mcp.json</code></td>
+<td><code>.comate/rules.md</code></td>
+<td><code>.comate/rules</code></td>
+</tr>
+<tr>
+<td><strong>Sourcegraph Cody</strong></td>
+<td><code>cody</code>, <code>sourcegraph-cody</code>, <code>supermaven</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.sourcegraph/mcp.json</code> / <code>~/.config/sourcegraph/mcp.json</code></td>
+<td><code>.sourcegraph/cody.md</code></td>
+<td><code>.sourcegraph</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-cli-agent-cli-autonomous-agent-harnesses-category-cli-10">3.3 CLI 与自主 Agent · CLI &amp; Autonomous Agent Harnesses (<code>--category cli</code>, 10)</h3>
+<table>
+<thead>
+<tr>
+<th>平台 Platform</th>
+<th>规范 ID &amp; 别名 Aliases</th>
+<th>格式 &amp; MCP Key</th>
+<th>工作区 / 用户级配置路径</th>
+<th>规则入口 Rules</th>
+<th>技能目录 Skills</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude Code (CC)</strong></td>
+<td><code>claude-code</code>, <code>cc</code>, <code>claude</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.mcp.json</code> / <code>~/.claude.json</code></td>
+<td><code>CLAUDE.md</code></td>
+<td><code>.claude/skills</code></td>
+</tr>
+<tr>
+<td><strong>OpenAI Codex</strong></td>
+<td><code>codex</code>, <code>openai-codex</code></td>
+<td><code>TOML</code> (<code>mcp_servers</code>)</td>
+<td><code>.codex/config.toml</code> / <code>~/.codex/config.toml</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.agents/skills</code></td>
+</tr>
+<tr>
+<td><strong>Gemini CLI</strong></td>
+<td><code>gemini-cli</code>, <code>gemini</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.gemini/settings.json</code> / <code>~/.gemini/settings.json</code></td>
+<td><code>GEMINI.md</code></td>
+<td><code>.gemini/skills</code></td>
+</tr>
+<tr>
+<td><strong>OpenCode</strong></td>
+<td><code>opencode</code>, <code>open-code</code></td>
+<td><code>JSON</code> (<code>mcp</code>)</td>
+<td><code>opencode.json</code> / <code>~/.config/opencode/opencode.json</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.opencode/skills</code></td>
+</tr>
+<tr>
+<td><strong>Aider</strong></td>
+<td><code>aider</code></td>
+<td><code>YAML</code> (<code>mcp_servers</code>)</td>
+<td><code>.aider.conf.yml</code> / <code>~/.aider.conf.yml</code></td>
+<td><code>CONVENTIONS.md</code></td>
+<td><code>.aider</code></td>
+</tr>
+<tr>
+<td><strong>Block Goose</strong></td>
+<td><code>goose</code>, <code>block-goose</code></td>
+<td><code>YAML</code> (<code>extensions</code>)</td>
+<td><code>.goose/config.yaml</code> / <code>~/.config/goose/config.yaml</code></td>
+<td><code>.goosehints</code></td>
+<td><code>.goose/recipes</code></td>
+</tr>
+<tr>
+<td><strong>Sourcegraph Amp</strong></td>
+<td><code>amp</code>, <code>ampcode</code></td>
+<td><code>JSON</code> (<code>amp.mcpServers</code>)</td>
+<td><code>.amp/settings.json</code> / <code>~/.config/amp/settings.json</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.agents/skills</code></td>
+</tr>
+<tr>
+<td><strong>Factory Droid</strong></td>
+<td><code>droid</code>, <code>factory</code>, <code>factory-droid</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.factory/mcp.json</code> / <code>~/.factory/mcp.json</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.factory/skills</code></td>
+</tr>
+<tr>
+<td><strong>OpenHands</strong></td>
+<td><code>openhands</code>, <code>open-hands</code>, <code>opendevin</code></td>
+<td><code>TOML</code> (<code>mcp_servers</code>)</td>
+<td><code>.openhands/config.toml</code> / <code>~/.openhands/config.toml</code></td>
+<td><code>.openhands/microagents/repo.md</code></td>
+<td><code>.openhands/microagents</code></td>
+</tr>
+<tr>
+<td><strong>Sweep / Devin CLI</strong></td>
+<td><code>devin</code>, <code>sweep</code></td>
+<td><code>YAML</code> (<code>mcp_servers</code>)</td>
+<td><code>.devin/config.yaml</code> / <code>~/.config/devin/config.yaml</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.devin/playbooks</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-mcp-desktop-mcp-hosts-category-desktop-4">3.4 桌面 MCP 客户端 · Desktop MCP Hosts (<code>--category desktop</code>, 4)</h3>
+<table>
+<thead>
+<tr>
+<th>平台 Platform</th>
+<th>规范 ID &amp; 别名 Aliases</th>
+<th>格式 &amp; MCP Key</th>
+<th>工作区 / 用户级配置路径</th>
+<th>规则入口 Rules</th>
+<th>技能目录 Skills</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude Desktop</strong></td>
+<td><code>claude-desktop</code>, <code>claudedesktop</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.claude-desktop/claude_desktop_config.json</code> / <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></td>
+<td><code>CLAUDE.md</code></td>
+<td><code>.claude/skills</code></td>
+</tr>
+<tr>
+<td><strong>Cherry Studio</strong></td>
+<td><code>cherry-studio</code>, <code>cherrystudio</code>, <code>cherry</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.cherry-studio/mcp.json</code> / <code>~/.cherry-studio/mcp.json</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.agents/skills</code></td>
+</tr>
+<tr>
+<td><strong>LM Studio</strong></td>
+<td><code>lm-studio</code>, <code>lmstudio</code>, <code>lms</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.lmstudio/mcp.json</code> / <code>~/.lmstudio/mcp.json</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.agents/skills</code></td>
+</tr>
+<tr>
+<td><strong>Jan / ChatWise</strong></td>
+<td><code>chatwise</code>, <code>jan</code>, <code>jan-ai</code></td>
+<td><code>JSON</code> (<code>mcpServers</code>)</td>
+<td><code>.chatwise/mcp.json</code> / <code>~/.chatwise/mcp.json</code></td>
+<td><code>AGENTS.md</code></td>
+<td><code>.agents/skills</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-manual-config-snippets-by-schema">4. 手动配置片段参考 / Manual Config Snippets by Schema</h2>
+<p>如果你希望手工粘贴而非自动合并，以下展示 6 种典型配置格式（均可通过 <code>finai setup-ide --target &lt;id&gt; --guide</code> 自动生成含真实路径的完整版本）：</p>
+<h3 id="41-json-mcpservers-claude-code-cursor-windsurf-antigravity-cline-roo-trae-kiro-claude-desktop">4.1 标准 JSON (<code>mcpServers</code> — Claude Code / Cursor / Windsurf / Antigravity / Cline / Roo / Trae / Kiro / Claude Desktop 等)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">"openalex"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/path/to/finai-research/.venv/bin/python"</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-c"</span><span class="p">,</span><span class="w"> </span><span class="s2">"import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"</span><span class="p">],</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="42-vs-code-github-copilot-servers-vscodemcpjson">4.2 VS Code / GitHub Copilot (<code>servers</code> — <code>.vscode/mcp.json</code>)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"servers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">"openalex"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stdio"</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/path/to/finai-research/.venv/bin/python"</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-c"</span><span class="p">,</span><span class="w"> </span><span class="s2">"import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"</span><span class="p">],</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="43-zed-context_servers-configzedsettingsjson">4.3 Zed (<code>context_servers</code> — <code>~/.config/zed/settings.json</code>)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">"context_servers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">"openalex"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"custom"</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/path/to/finai-research/.venv/bin/python"</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-c"</span><span class="p">,</span><span class="w"> </span><span class="s2">"import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"</span><span class="p">],</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="44-opencode-mcp-opencodejson">4.4 OpenCode (<code>mcp</code> — <code>opencode.json</code>)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"mcp"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">"openalex"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"local"</span><span class="p">,</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/path/to/finai-research/.venv/bin/python"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-c"</span><span class="p">,</span><span class="w"> </span><span class="s2">"import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"</span><span class="p">],</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">      </span><span class="nt">"environment"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">      </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">}</span>
+</code></pre></div>
+<h3 id="45-toml-mcp_servers-openai-codex-codexconfigtoml-openhands-openhandsconfigtoml">4.5 TOML (<code>mcp_servers</code> — OpenAI Codex <code>.codex/config.toml</code> / OpenHands <code>.openhands/config.toml</code>)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[mcp_servers.openalex]</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/path/to/finai-research/.venv/bin/python"</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"-c"</span><span class="p">,</span><span class="w"> </span><span class="s2">"import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"</span><span class="p">]</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">[mcp_servers.openalex.env]</span>
+</code></pre></div>
+<h3 id="46-yaml-extensions-mcpservers-mcp_servers-block-goose-continue-aider-devin-cli">4.6 YAML (<code>extensions</code> / <code>mcpServers</code> / <code>mcp_servers</code> — Block Goose / Continue / Aider / Devin CLI)</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Block Goose (~/.config/goose/config.yaml)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nt">extensions</span><span class="p">:</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">openalex</span><span class="p">:</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stdio</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nt">cmd</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/finai-research/.venv/bin/python</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="nt">args</span><span class="p">:</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-c</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"import</span><span class="nv"> </span><span class="s">asyncio,</span><span class="nv"> </span><span class="s">sys;</span><span class="nv"> </span><span class="s">sys.path.insert(0,</span><span class="nv"> </span><span class="s">'/path/to/finai-research/mcp_servers');</span><span class="nv"> </span><span class="s">from</span><span class="nv"> </span><span class="s">user_openalex.server</span><span class="nv"> </span><span class="s">import</span><span class="nv"> </span><span class="s">main;</span><span class="nv"> </span><span class="s">asyncio.run(main())"</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="nt">envs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<hr />
+<h2 id="5-verification-steps">5. 验证安装 / Verification Steps</h2>
+<p>完成导入并重启/刷新对应 IDE 或客户端后，按顺序运行以下命令确认环境与实证流水线就绪：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># 1. 诊断环境变量、.env.local 与 LLM/API Key 来源</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>finai<span class="w"> </span>doctor
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># 2. 运行一次端到端演示实证（--allow-demo 显式授权演示数据，不污染真实项目）</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>finai<span class="w"> </span>lab<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"碳排放权交易与企业绿色创新"</span><span class="w"> </span>--allow-demo<span class="w"> </span>--no-open<span class="w"> </span>--output-dir<span class="w"> </span>./output/demo_lab
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># 3. 审计生成的实证包契约</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>finai<span class="w"> </span>audit<span class="w"> </span>./output/demo_lab/empirical_package.json
+</code></pre></div>
+<blockquote>
+<p><strong>提示 / Tip</strong>：若 <code>finai doctor</code> 提示缺少 <code>DEEPSEEK_API_KEY</code>，请将 <code>.env.example</code> 复制为 <code>.env.local</code> 并填入你的 API Key（<code>.env.local</code> 已被 <code>.gitignore</code> 忽略，不会被提交）。</p>
+</blockquote>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.tabs", "navigation.sections", "toc.follow", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
