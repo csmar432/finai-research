@@ -1,17 +1,7 @@
-# IDE / Agent Harness 一键导入指南 · Multi-IDE Setup Guide
+# IDE / Agent Harness 一键导入指南 · 36+ Multi-IDE Setup Guide
 
-> **1 分钟将 FinAI Research Workflow（MCP 数据源 + 研究规范 + AI Skills）一键导入到主流 AI 编程环境与 Agent Harness。**
-> **Import FinAI Research Workflow (MCP data servers, research rules, and AI skills) into your preferred IDE / Agent Harness in 1 minute.**
-
-支持以下 5 大主流平台 / Supported platforms:
-
-| 平台 Platform | 命令行别名 Aliases | MCP 配置文件路径 MCP Config Path | 规则入口 Rules | 技能目录 Skills | 配置格式 |
-|---|---|---|---|---|---|
-| **Claude Code (CC)** | `cc`, `claude-code` | `.mcp.json`（项目级） / `~/.claude.json`（用户级） | `CLAUDE.md` | `.claude/skills/` | JSON |
-| **OpenAI Codex** | `codex`, `openai-codex` | `.codex/config.toml`（项目级） / `~/.codex/config.toml`（用户级） | `AGENTS.md` | `.agents/skills/` | TOML |
-| **Windsurf / Workbench (WB)** | `wb`, `windsurf`, `workbench` | `~/.codeium/windsurf/mcp_config.json`（全局） / `.windsurf/mcp_config.json`（项目级） | `.windsurfrules` / `.windsurf/rules/` | `.windsurf/rules/` | JSON |
-| **Cursor** | `cursor` | `.cursor/mcp.json`（项目级） / `~/.cursor/mcp.json`（用户级） | `.cursor/rules/` | `.cursor/skills/` | JSON |
-| **Antigravity / 反重力 (AGY)** | `antigravity`, `agy`, `反重力` | `~/.gemini/antigravity/mcp_config.json`（全局） / `.gemini/antigravity/mcp_config.json`（项目级） | `AGENTS.md` | `.agents/skills/` | JSON |
+> **1 分钟将 FinAI Research Workflow（43 个 MCP 数据源 + 学术规范 + 18 个 AI Skills）一键导入到 36 款主流 AI IDE、编辑器扩展、CLI Agent 与桌面 MCP 客户端。**
+> **Import FinAI Research Workflow (MCP data servers, research rules, and AI skills) into 36 mainstream AI IDEs, editor extensions, CLI coding agents, and desktop MCP hosts in 1 minute.**
 
 ---
 
@@ -20,26 +10,35 @@
 安全合并机制说明 / Safe-merge guarantees:
 - **默认仅预览（`--dry-run`）**：不加 `--apply` 不会修改任何磁盘文件。
 - **零密钥硬编码（Zero hardcoded secrets）**：所有 MCP 定义动态复用 `scripts/register_mcp_servers.py` 与 `config/mcp_profiles.json`，绝不写入明文 API Key。
-- **非破坏式合并 + `.bak` 备份**：写入现有配置前自动生成带 UTC 时间戳的 `.bak` 备份，且**完整保留**你已有的其他无关 MCP 服务器配置。
+- **非破坏式合并 + `.bak` 备份**：支持 **JSON / TOML / YAML** 三种格式的安全合并；写入现有配置前自动生成带 UTC 时间戳的 `.bak` 备份，并**完整保留**你已有的无关顶层字段与其他 MCP 服务器。
 
 ```bash
-# 1) 检测本机已安装的 IDE / Agent Harness
+# 1) 列出全部 36 款支持的 IDE / 扩展 / CLI / 桌面端（支持按类别筛选）
+finai setup-ide --list
+finai setup-ide --list --category ide
+finai setup-ide --list --category extension
+finai setup-ide --list --category cli
+finai setup-ide --list --category desktop
+
+# 2) 检测本机已安装的 IDE / Agent Harness（别名等价：finai harness --detect）
 finai setup-ide --detect
-# 别名等价：finai harness --detect
+finai harness --detect --category cli
 
-# 2) 预览变更（默认 --dry-run，不写文件）
-finai setup-ide --target all --profile academic --dry-run
+# 3) 预览变更（默认 --dry-run，不写磁盘）
+finai setup-ide --target cursor --profile academic --dry-run
+finai setup-ide --target all --category ide --profile academic --dry-run
 
-# 3) 一键安全写入（按需选择单个或 all）
+# 4) 一键安全写入（支持任意规范 ID、别名、中文别名或逗号分隔组合）
 finai setup-ide --target cc --profile academic --apply
 finai setup-ide --target codex --profile academic --apply
 finai setup-ide --target wb --profile academic --apply --write-rules
 finai setup-ide --target cursor --profile academic --apply
 finai setup-ide --target 反重力 --profile academic --apply
-# 或一次性写入全部 5 个平台：
-finai setup-ide --target all --profile academic --apply
+finai setup-ide --target copilot,cline,roo --profile academic --apply
+finai setup-ide --target goose,opencode,zed --profile academic --apply
+finai setup-ide --target claude-desktop,cherry-studio,lm-studio --profile academic --apply
 
-# 4) 输出可复制粘贴的 Markdown 配置片段
+# 5) 导出可复制粘贴的 Markdown 配置指南（按类别分组）
 finai setup-ide --target all --profile academic --guide
 ```
 
@@ -58,22 +57,71 @@ finai setup-ide --target all --profile academic --guide
 
 ---
 
-## 3. 分平台 1 分钟配置 / Per-Platform 1-Minute Setup
+## 3. 全平台速查矩阵 / 36-Harness Quick-Reference Matrix
 
-### 3.1 Claude Code (`cc` / `claude-code`)
+### 3.1 AI 原生 IDE · AI IDEs (`--category ide`, 12)
 
-- **规则与技能**：仓库根目录已自带 `CLAUDE.md` 与 `.claude/skills/`，在仓库目录启动 `claude` 即可自动识别。
-- **导入 MCP**：
+| 平台 Platform | 规范 ID & 别名 Aliases | 格式 & MCP Key | 工作区 / 用户级配置路径 | 规则入口 Rules | 技能目录 Skills |
+|---|---|---|---|---|---|
+| **Cursor** | `cursor` | `JSON` (`mcpServers`) | `.cursor/mcp.json` / `~/.cursor/mcp.json` | `.cursor/rules` | `.cursor/skills` |
+| **Windsurf / Workbench (WB)** | `windsurf`, `wb`, `workbench`, `codeium` | `JSON` (`mcpServers`) | `.windsurf/mcp_config.json` / `~/.codeium/windsurf/mcp_config.json` | `.windsurfrules` | `.windsurf/rules` |
+| **Antigravity / 反重力 (AGY)** | `antigravity`, `agy`, `反重力` | `JSON` (`mcpServers`) | `.gemini/antigravity/mcp_config.json` / `~/.gemini/antigravity/mcp_config.json` | `AGENTS.md` | `.agents/skills` |
+| **Trae** | `trae`, `trae-ide` | `JSON` (`mcpServers`) | `.trae/mcp.json` / `~/.trae/mcp.json` | `.trae/rules/project_rules.md` | `.trae/rules` |
+| **Kiro** | `kiro`, `aws-kiro` | `JSON` (`mcpServers`) | `.kiro/settings/mcp.json` / `~/.kiro/settings/mcp.json` | `.kiro/steering/finai.md` | `.kiro/steering` |
+| **Qoder** | `qoder` | `JSON` (`mcpServers`) | `.qoder/mcp.json` / `~/.qoder/mcp.json` | `.qoder/rules/finai.md` | `.qoder/skills` |
+| **Zed** | `zed`, `zed-editor` | `JSON` (`context_servers`) | `.zed/settings.json` / `~/.config/zed/settings.json` | `.rules` | `.zed` |
+| **PearAI** | `pearai`, `pear` | `JSON` (`mcpServers`) | `.pearai/mcp.json` / `~/.pearai/mcp.json` | `.pearai/rules.md` | `.pearai/rules` |
+| **Void** | `void`, `void-editor` | `JSON` (`mcpServers`) | `.void/mcp.json` / `~/.void/mcp.json` | `.voidrules` | `.void/rules` |
+| **JetBrains AI / Junie** | `jetbrains`, `junie`, `idea`, `pycharm` | `JSON` (`mcpServers`) | `.junie/mcp.json` / `~/.config/JetBrains/mcp.json` | `.junie/guidelines.md` | `.junie` |
+| **MarsCode / 豆包 MarsCode** | `marscode`, `doubao-marscode`, `豆包` | `JSON` (`mcpServers`) | `.marscode/mcp.json` / `~/.marscode/mcp.json` | `.marscode/rules.md` | `.marscode/rules` |
+| **Tencent CodeBuddy** | `codebuddy`, `tencent-codebuddy` | `JSON` (`mcpServers`) | `.codebuddy/mcp.json` / `~/.codebuddy/mcp.json` | `.codebuddy/rules.md` | `.codebuddy/skills` |
 
-```bash
-# 写入项目级 .mcp.json（推荐）
-finai setup-ide --target cc --profile academic --apply
+### 3.2 编辑器扩展 · VS Code / Editor Extensions (`--category extension`, 10)
 
-# 如需写入用户级 ~/.claude.json：
-finai setup-ide --target cc --profile academic --scope user --apply
-```
+| 平台 Platform | 规范 ID & 别名 Aliases | 格式 & MCP Key | 工作区 / 用户级配置路径 | 规则入口 Rules | 技能目录 Skills |
+|---|---|---|---|---|---|
+| **GitHub Copilot / VS Code** | `copilot`, `vscode`, `github-copilot`, `vs-code` | `JSON` (`servers`) | `.vscode/mcp.json` / `~/.config/Code/User/mcp.json` | `.github/copilot-instructions.md` | `.github/instructions` |
+| **Cline** | `cline`, `claude-dev` | `JSON` (`mcpServers`) | `.cline/cline_mcp_settings.json` / `~/.cline/cline_mcp_settings.json` | `.clinerules` | `.clinerules` |
+| **Roo Code** | `roo`, `roo-code`, `roocode` | `JSON` (`mcpServers`) | `.roo/mcp.json` / `~/.roo/mcp.json` | `.roorules` | `.roo/rules` |
+| **Kilo Code** | `kilo`, `kilo-code`, `kilocode` | `JSON` (`mcpServers`) | `.kilocode/mcp.json` / `~/.kilocode/mcp.json` | `.kilocode/rules/finai.md` | `.kilocode/rules` |
+| **Continue** | `continue`, `continue-dev` | `YAML` (`mcpServers`) | `.continue/config.yaml` / `~/.continue/config.yaml` | `.continuerules` | `.continue/rules` |
+| **Augment Code** | `augment`, `augment-code`, `auggie` | `JSON` (`mcpServers`) | `.augment/mcp.json` / `~/.augment/settings.json` | `.augment-guidelines` | `.augment/rules` |
+| **Amazon Q Developer** | `amazonq`, `amazon-q`, `q-developer` | `JSON` (`mcpServers`) | `.amazonq/mcp.json` / `~/.aws/amazonq/mcp.json` | `.amazonq/rules/finai.md` | `.amazonq/rules` |
+| **Tongyi Lingma / 通义灵码** | `lingma`, `tongyi-lingma`, `通义灵码` | `JSON` (`mcpServers`) | `.lingma/mcp.json` / `~/.lingma/mcp.json` | `.lingma/rules/finai.md` | `.lingma/rules` |
+| **Baidu Comate / 文心快码** | `comate`, `baidu-comate`, `文心快码` | `JSON` (`mcpServers`) | `.comate/mcp.json` / `~/.comate/mcp.json` | `.comate/rules.md` | `.comate/rules` |
+| **Sourcegraph Cody** | `cody`, `sourcegraph-cody`, `supermaven` | `JSON` (`mcpServers`) | `.sourcegraph/mcp.json` / `~/.config/sourcegraph/mcp.json` | `.sourcegraph/cody.md` | `.sourcegraph` |
 
-示例片段（`.mcp.json`）：
+### 3.3 CLI 与自主 Agent · CLI & Autonomous Agent Harnesses (`--category cli`, 10)
+
+| 平台 Platform | 规范 ID & 别名 Aliases | 格式 & MCP Key | 工作区 / 用户级配置路径 | 规则入口 Rules | 技能目录 Skills |
+|---|---|---|---|---|---|
+| **Claude Code (CC)** | `claude-code`, `cc`, `claude` | `JSON` (`mcpServers`) | `.mcp.json` / `~/.claude.json` | `CLAUDE.md` | `.claude/skills` |
+| **OpenAI Codex** | `codex`, `openai-codex` | `TOML` (`mcp_servers`) | `.codex/config.toml` / `~/.codex/config.toml` | `AGENTS.md` | `.agents/skills` |
+| **Gemini CLI** | `gemini-cli`, `gemini` | `JSON` (`mcpServers`) | `.gemini/settings.json` / `~/.gemini/settings.json` | `GEMINI.md` | `.gemini/skills` |
+| **OpenCode** | `opencode`, `open-code` | `JSON` (`mcp`) | `opencode.json` / `~/.config/opencode/opencode.json` | `AGENTS.md` | `.opencode/skills` |
+| **Aider** | `aider` | `YAML` (`mcp_servers`) | `.aider.conf.yml` / `~/.aider.conf.yml` | `CONVENTIONS.md` | `.aider` |
+| **Block Goose** | `goose`, `block-goose` | `YAML` (`extensions`) | `.goose/config.yaml` / `~/.config/goose/config.yaml` | `.goosehints` | `.goose/recipes` |
+| **Sourcegraph Amp** | `amp`, `ampcode` | `JSON` (`amp.mcpServers`) | `.amp/settings.json` / `~/.config/amp/settings.json` | `AGENTS.md` | `.agents/skills` |
+| **Factory Droid** | `droid`, `factory`, `factory-droid` | `JSON` (`mcpServers`) | `.factory/mcp.json` / `~/.factory/mcp.json` | `AGENTS.md` | `.factory/skills` |
+| **OpenHands** | `openhands`, `open-hands`, `opendevin` | `TOML` (`mcp_servers`) | `.openhands/config.toml` / `~/.openhands/config.toml` | `.openhands/microagents/repo.md` | `.openhands/microagents` |
+| **Sweep / Devin CLI** | `devin`, `sweep` | `YAML` (`mcp_servers`) | `.devin/config.yaml` / `~/.config/devin/config.yaml` | `AGENTS.md` | `.devin/playbooks` |
+
+### 3.4 桌面 MCP 客户端 · Desktop MCP Hosts (`--category desktop`, 4)
+
+| 平台 Platform | 规范 ID & 别名 Aliases | 格式 & MCP Key | 工作区 / 用户级配置路径 | 规则入口 Rules | 技能目录 Skills |
+|---|---|---|---|---|---|
+| **Claude Desktop** | `claude-desktop`, `claudedesktop` | `JSON` (`mcpServers`) | `.claude-desktop/claude_desktop_config.json` / `~/Library/Application Support/Claude/claude_desktop_config.json` | `CLAUDE.md` | `.claude/skills` |
+| **Cherry Studio** | `cherry-studio`, `cherrystudio`, `cherry` | `JSON` (`mcpServers`) | `.cherry-studio/mcp.json` / `~/.cherry-studio/mcp.json` | `AGENTS.md` | `.agents/skills` |
+| **LM Studio** | `lm-studio`, `lmstudio`, `lms` | `JSON` (`mcpServers`) | `.lmstudio/mcp.json` / `~/.lmstudio/mcp.json` | `AGENTS.md` | `.agents/skills` |
+| **Jan / ChatWise** | `chatwise`, `jan`, `jan-ai` | `JSON` (`mcpServers`) | `.chatwise/mcp.json` / `~/.chatwise/mcp.json` | `AGENTS.md` | `.agents/skills` |
+
+---
+
+## 4. 手动配置片段参考 / Manual Config Snippets by Schema
+
+如果你希望手工粘贴而非自动合并，以下展示 6 种典型配置格式（均可通过 `finai setup-ide --target <id> --guide` 自动生成含真实路径的完整版本）：
+
+### 4.1 标准 JSON (`mcpServers` — Claude Code / Cursor / Windsurf / Antigravity / Cline / Roo / Trae / Kiro / Claude Desktop 等)
 
 ```json
 {
@@ -87,20 +135,52 @@ finai setup-ide --target cc --profile academic --scope user --apply
 }
 ```
 
-### 3.2 OpenAI Codex (`codex`)
+### 4.2 VS Code / GitHub Copilot (`servers` — `.vscode/mcp.json`)
 
-- **规则与技能**：仓库根目录已自带 `AGENTS.md`（保持 < 32 KiB 预算），Codex 自动加载；技能目录为 `.agents/skills/`。
-- **导入 MCP（TOML 格式）**：
-
-```bash
-# 写入项目级 .codex/config.toml（推荐）
-finai setup-ide --target codex --profile academic --apply
-
-# 如需写入用户级 ~/.codex/config.toml：
-finai setup-ide --target codex --profile academic --scope user --apply
+```json
+{
+  "servers": {
+    "openalex": {
+      "type": "stdio",
+      "command": "/path/to/finai-research/.venv/bin/python",
+      "args": ["-c", "import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"],
+      "env": {}
+    }
+  }
+}
 ```
 
-示例片段（`.codex/config.toml`）：
+### 4.3 Zed (`context_servers` — `~/.config/zed/settings.json`)
+
+```json
+{
+  "context_servers": {
+    "openalex": {
+      "source": "custom",
+      "command": "/path/to/finai-research/.venv/bin/python",
+      "args": ["-c", "import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"],
+      "env": {}
+    }
+  }
+}
+```
+
+### 4.4 OpenCode (`mcp` — `opencode.json`)
+
+```json
+{
+  "mcp": {
+    "openalex": {
+      "type": "local",
+      "command": ["/path/to/finai-research/.venv/bin/python", "-c", "import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"],
+      "environment": {},
+      "enabled": true
+    }
+  }
+}
+```
+
+### 4.5 TOML (`mcp_servers` — OpenAI Codex `.codex/config.toml` / OpenHands `.openhands/config.toml`)
 
 ```toml
 [mcp_servers.openalex]
@@ -110,51 +190,26 @@ args = ["-c", "import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/
 [mcp_servers.openalex.env]
 ```
 
-### 3.3 Windsurf / Workbench (`wb` / `windsurf` / `workbench`)
+### 4.6 YAML (`extensions` / `mcpServers` / `mcp_servers` — Block Goose / Continue / Aider / Devin CLI)
 
-- **规则文件**：加 `--write-rules` 可自动生成仓库根目录 `.windsurfrules`（指引 Cascade 遵循 `AGENTS.md` 的学术诚实与 fail-closed 契约）。
-- **导入 MCP**：
-
-```bash
-# 写入全局 ~/.codeium/windsurf/mcp_config.json 并生成 .windsurfrules
-finai setup-ide --target wb --profile academic --apply --write-rules
-
-# 如仅想写入工作区 .windsurf/mcp_config.json：
-finai setup-ide --target wb --profile academic --scope workspace --apply --write-rules
-```
-
-### 3.4 Cursor (`cursor`)
-
-- **规则与技能**：仓库已内置 `.cursor/rules/` 与 `.cursor/skills/`，用 Cursor 打开本仓库即可触发完整规则与 18 个技能。
-- **导入 MCP**：
-
-```bash
-# 写入项目级 .cursor/mcp.json（推荐）
-finai setup-ide --target cursor --profile academic --apply
-
-# 如需写入用户级 ~/.cursor/mcp.json：
-finai setup-ide --target cursor --profile academic --scope user --apply
-```
-
-### 3.5 Antigravity / 反重力 (`antigravity` / `agy` / `反重力`)
-
-- **规则与技能**：Antigravity 自动读取仓库根目录 `AGENTS.md` 以及 `.agents/skills/`（同时支持 Antigravity Plugin/Skill 发现机制）。
-- **导入 MCP**：
-
-```bash
-# 写入 ~/.gemini/antigravity/mcp_config.json（支持中文别名「反重力」或 agy）
-finai setup-ide --target antigravity --profile academic --apply
-# 或：
-finai setup-ide --target 反重力 --profile academic --apply
-# 或工作区级：
-finai setup-ide --target agy --profile academic --scope workspace --apply
+```yaml
+# Block Goose (~/.config/goose/config.yaml)
+extensions:
+  openalex:
+    type: stdio
+    cmd: /path/to/finai-research/.venv/bin/python
+    args:
+      - -c
+      - "import asyncio, sys; sys.path.insert(0, '/path/to/finai-research/mcp_servers'); from user_openalex.server import main; asyncio.run(main())"
+    envs: {}
+    enabled: true
 ```
 
 ---
 
-## 4. 验证安装 / Verification Steps
+## 5. 验证安装 / Verification Steps
 
-完成导入并重启/刷新对应 IDE 后，按顺序运行以下两条命令确认环境与实证流水线就绪：
+完成导入并重启/刷新对应 IDE 或客户端后，按顺序运行以下命令确认环境与实证流水线就绪：
 
 ```bash
 # 1. 诊断环境变量、.env.local 与 LLM/API Key 来源
