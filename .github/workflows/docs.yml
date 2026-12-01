@@ -41,7 +41,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mkdocs-site
-          path: site
+          path: .site
           retention-days: 7
 
   deploy:

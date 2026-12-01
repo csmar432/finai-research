@@ -1,99 +1,64 @@
 # FinAI Research Workflow — Roadmap
 
-> Last updated: 2026-09-16
-> Status: v0.3.1
+> Last updated: 2026-12-01
+> Current Status: **v0.6.0+** (Production Trustworthy Empirical Research OS)
 
-This document outlines the development roadmap for FinAI Research Workflow.
-星标（Star）和社区反馈会优先影响 roadmap 优先级。
+This document outlines completed milestones and upcoming horizons for FinAI Research Workflow.
+Community feedback and GitHub Issues/Discussions directly shape prioritization.
 
 ---
 
 ## Vision
 
-**FinAI** — an AI-powered research workflow for economics and finance — reduces the time from research idea to submission-ready manuscript by 15-20x while maintaining journal-standard rigor.
-
-**Target users**: Academic researchers, graduate students, and quantitative analysts in economics, finance, and related fields.
+**FinAI** is an end-to-end trustworthy AI research operating system for empirical economics and finance — connecting governed local/MCP panels, a 6-method causal engine, and Offline Empirical Lab Studio v2.5 with `\empval{}` zero-drift LaTeX drafting, 3-layer anti-DOI-hijacking citation verification, executable red-team refereeing, and AEA replication packages.
 
 ---
 
-## Release Horizons
+## Delivered Milestones (v0.3 – v0.6)
 
-### 🚀 v0.3.0 — "First Release" (Target: 2026-Q3)
-*Focus: visibility and first-time user experience*
+### ✅ v0.3 – v0.4 — Foundation, Fail-Closed Governance & Multi-Method Econometrics
+- [x] Stable GitHub Releases & PyPI distribution (`finai-research-workflow[extras]`)
+- [x] Fail-closed data governance (`allow_synthetic=False`, `MCP_MOCK_MODE=disabled` by default)
+- [x] 43 MCP servers with hardware/use-case profiles (`minimal`, `academic`, `quant`, `full`)
+- [x] 63 econometric method modules (`61/63` tested) & 19 automated robustness checks
+- [x] 30 EN/ZH/JP/DE journal LaTeX templates (`AER`, `JF`, `JFE`, `RFS`, `经济研究`, `金融研究`, `管理世界`, etc.)
+- [x] Streamlined `<300`-line bilingual READMEs with deterministic guided workflow preview GIF
+- [x] 7-job CI matrix across Ubuntu, macOS, and Windows (Python 3.10–3.13) + 26-check `audit_guard.py`
 
-- [x] **First stable GitHub Release** (v0.3.0) with CHANGELOG + PyPI Trusted Publishing
-- [x] GitHub Discussions enabled and community categories configured
-- [ ] README restructured: ≤300 lines, quick-start demo GIF
-- [x] MCP server tiering (`register_mcp_servers.py --profile academic`, PROJECT_NUMBERS `recommended_academic_servers`)
-- [ ] arXiv preprint submission (finai.pdf, English)
-- [ ] Discord community server created and linked in README
-- [x] Codecov token added to CI, coverage target raised to 60%
-
-### 📦 v0.4.0 — "Benchmark & Trust" (Target: 2026-Q4)
-*Focus: credibility, reproducibility, academic adoption*
-
-- [ ] arXiv paper revised with reviewer feedback (if any)
-- [ ] Zenodo DOI updated with each release
-- [ ] All econometric methods benchmarked against published results (DID/IV/RDD/SDID/IFE)
-- [ ] `pytest --m smoke` integrated in CI (0-second pre-merge gate)
-- [ ] Docker Compose single-command setup (`docker compose up`)
-- [ ] CONTRIBUTING.md with PR template and code style guide
-
-### 🎯 v1.0.0 — "Production Ready" (Target: 2027-H1)
-*Focus: reliability, breadth, community*
-
-- [ ] Test coverage ≥ 75% across all research framework modules
-- [ ] Stata integration for IV/Panel GMM alongside Python
-- [ ] Multi-language paper support (English + Chinese + Japanese)
-- [ ] Automated journal template checker (latexcheck workflow)
-- [ ] 5 community-contributed research direction templates
-- [ ] Documentation site (MkDocs / GitHub Pages) with full API reference
-
-### 🌟 v2.0.0 — "Ecosystem" (Target: 2027-H2)
-*Focus: scale, integrations, platform lock-in removal*
-
-- [ ] Plugin architecture: custom MCP servers as pip-installable packages
-- [ ] Web dashboard: Streamlit UI for non-CLI users
-- [ ] Collaborative review: multi-user review sessions
-- [ ] Real-time data pipelines: webhook integration with Tushare/FRED
-- [ ] R integration (tidyverse + causalinfer)
-- [ ] Institutional case studies published (with permission)
+### ✅ v0.5 – v0.6 — Trustworthy Empirical OS & 36-Harness Ecosystem
+- [x] Unified `finai` CLI (`init`, `setup-ide`, `doctor`, `lab`, `studio`, `audit`, `novelty`, `draft`, `review`)
+- [x] One-click non-destructive setup for **36 AI IDEs, VSCode extensions, CLI agents, and desktop MCP hosts** (`finai setup-ide` with `.bak` backups) & 5-way synchronized 18 AI skills (`sync_skills.py --check`)
+- [x] **Offline Empirical Lab Studio v2.5** (Light/Dark editorial UI, 5-card KPI ribbon, interactive SVG hover probes, Quick Export)
+- [x] **6-Method `CausalMethodRouter`** + **`d-separation` `CausalDAGAuditor`** (bad-control & collider detection)
+- [x] **DSL & PPI++ Statistical Debiasing** (`dsl_ppi_econometrics.py`) for LLM-annotated variables
+- [x] **`\empval{}` `NumericLedger`** + **`manuscript_trace.py`** zero-drift manuscript binding
+- [x] **3-Layer Anti-DOI-Hijacking & Stance Auditor** (`CitationVerifier` + `ClaimCitationAuditor`)
+- [x] **Executable Adversarial Referee #2** (8 empirical falsification attacks) + **`econ-review` Findings Ledger & Prioritized Fix Plan** + **`RRWorkbench`** point-by-point response generator
+- [x] **Schema-Aware `EmpiricalCatalog`**, **`ProxyLaunderingAuditor`**, **`PolicyGrounder`**, **5-Tuple `StructuredNoveltyEngine`**, and **AEA Data Editor `replication_package.py`**
+- [x] Automated MkDocs Material documentation site deployed to GitHub Pages
 
 ---
 
-## Ongoing / Backlog
+## Upcoming Horizons
 
-### High Priority
-| Item | Description | Ticket |
-|------|-------------|--------|
-| MCP tiering | Restructure 43 MCP dirs into Core/Recommended/Optional tiers | #TBD |
-| Demo GIF | Replace SVG/PNG with ≤15s GIF for README | #TBD |
-| Coverage +10% | Add tests for fin_charts, report_generator, robustness_runner | #TBD |
-| arXiv submission | Submit finai.pdf with revised abstract and case studies | #TBD |
+### 🎯 v0.7 — Deep Empirical Replication & Cross-Language Bridges (2027-Q1)
+- [ ] Native Stata `.do` & R (`fixest` / `did` / `rdrobust`) bidirectional parity runners from `empirical_package.json`
+- [ ] Expanded policy shock knowledge base (global central bank, industrial, and trade shocks with automated overlap matrices)
+- [ ] Interactive DAG visual editor inside Empirical Lab Studio
+- [ ] Aggregate test coverage gate raised from 60% → 70%+
 
-### Medium Priority
-| Item | Description |
-|------|-------------|
-| Stata bridge | Auto-generate Stata .do files from REFINED_DESIGN.md |
-| Jupyter notebooks | Tutorial notebooks for each research direction |
-| Dataset registry | Central manifest of all supported data sources |
-| Method comparison table | DID vs IV vs RDD decision tree |
-
-### Lower Priority (Community Request)
-| Item | Description |
-|------|-------------|
-| R plugin | R integration via `reticulate` |
-| Multi-user auth | Web dashboard user management |
-| Mobile companion | Query pipeline status via Telegram bot |
+### 🌟 v1.0 — Institutional & Collaborative Research OS (2027-H1)
+- [ ] Plugin SDK for pip-installable third-party econometric estimators and institutional data connectors
+- [ ] Multi-coauthor shared `NumericLedger` & `RRWorkbench` review sessions
+- [ ] End-to-end arXiv & journal submission preflight archive builder with reproducible container lockfiles
 
 ---
 
 ## Transparency Notes
 
-- **MCP servers requiring institutional accounts** (CSMAR, Wind) return mock data by default. Users must explicitly enable with `MCP_MOCK_MODE=allow`.
-- **Mock data policy**: All mock outputs include explicit "MOCK DATA" warnings. Do not use mock data for publication.
-- **GitHub Stars** drive priority: items that attract stars get accelerated.
+- **Fail-Closed Mock Policy**: Mock/demo branches across MCP servers and pipelines are **disabled by default** (`MCP_MOCK_MODE=disabled`, `allow_synthetic=False`). Users must pass `--allow-demo` or `MCP_MOCK_MODE=allow` for demos, and mock outputs carry explicit watermarks prohibiting publication use.
+- **Legal-Risk Opt-In**: `user-cnki`, `user-wanfang`, and `user-chinese-literature` remain excluded from all default profiles; see [LEGAL_CONSENT.md](LEGAL_CONSENT.md).
 
 ---
 
-*Maintained by [csmar432](https://github.com/csmar432).  Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).*
+*Maintained by [csmar432](https://github.com/csmar432). Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).*

@@ -27,8 +27,11 @@
 - 字体：Times New Roman / 宋体（中文期刊）
 - 尺寸：单栏（3.5 inch）/ 双栏（7 inch）
 
-## 核心脚本
+## 核心脚本与 v0.4/v0.5 顶刊绘图引擎
 
+- `scripts/research_framework/pub_styles.py` — `aer` / `jingji_yanjiu` / grayscale-safe 期刊样式预设与亮度对比度校验
+- `scripts/research_framework/empirical_figures.py` — 7 大核心实证图（`plot_event_study_pub`、`plot_placebo_dual_axis`、`plot_bacon_decomposition`、`plot_sensitivity_bounds`、`plot_heterogeneity_forest_pub`、`plot_grouped_event_study`、`plot_spec_curve`）
+- `Empirical Lab Studio v2.5`（`finai lab`）— 浏览器交互式实证探索与 300+ DPI 矢量导出
 - `scripts/core/chart_factory.py` — 图表工厂（20+模板）
 - `scripts/core/chart_pipeline.py` — CoDA 优化流水线
 - `scripts/research_framework/fin_charts.py` — 金融图表

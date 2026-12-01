@@ -1,218 +1,189 @@
-# AGENTS.md — Codex / Copilot / Claude Code entry point
+# AGENTS.md — Canonical Agent Entry Point (36 IDEs & Agent Harnesses)
 
-> **Purpose**: This is the canonical agent entry point for tools that
-> read `AGENTS.md` (OpenAI Codex, GitHub Copilot, Claude Code, Lovable, etc.).
-> It is equivalent to `CLAUDE.md` (Claude Code legacy) and
-> `.cursor/rules/system-init.mdc` (Cursor IDE).
+> **Purpose**: Canonical entry point for tools reading `AGENTS.md` (OpenAI Codex,
+> Antigravity / 反重力, GitHub Copilot, Sourcegraph Amp, OpenCode, Factory Droid,
+> Devin/Sweep, Cherry Studio, LM Studio, Jan/ChatWise, etc.), paired with
+> `CLAUDE.md` (Claude Code) and `.cursor/rules/system-init.mdc` (Cursor IDE).
 >
-> **Size budget**: keep under 32 KiB (Codex's `project_doc_max_bytes`).
-> Defer deep reference to other files.
+> **Size budget**: strictly under 32 KiB (Codex's `project_doc_max_bytes`).
+> Defer deep reference to `使用指南.md` and `docs/`.
 
 ---
 
-## Project: 论文-研报工作流 · FinResearch Agent
+## Project: 论文-研报工作流 · FinAI Research Workflow
 
-**One-liner:** Describe your research topic → receive submission-ready LaTeX draft.
+**One-liner:** Trustworthy empirical economics & finance AI OS — from governed panels and a 6-method causal engine to `\empval{}` zero-drift LaTeX manuscripts, executable red-team refereeing, and AEA replication packages.
 
-A finance & economics AI research workflow that automates the 8-stage research
-pipeline (idea → lit review → novelty → design → data → analysis → draft → review)
-with 43 MCP data sources, 58 econometric method modules, 30 journal templates, and
-18 AI skills.
+Automates the dual-track 8-stage research workflow (idea → lit review → 5-tuple novelty → causal & DAG design → fail-closed data → empirical lab & Studio v2.5 → `\empval{}` draft → executable review) with **43 MCP data servers**, **63 econometric method modules** (`19` automated robustness checks), **30 journal templates**, **18 AI skills** (5-way synced), and **36 supported IDEs & agent harnesses**.
 
-**Repo:** https://github.com/csmar432/finai-research
+**Repo:** https://github.com/csmar432/finai-research  
 **License:** MIT
 
 ---
 
-## Quick Start (3 commands)
+## Quick Start
 
 ```bash
-# 1. Install (one of:)
-pip install -e ".[extras]"           # from source (recommended)
-pip install 'finai-research-workflow[extras]'  # from PyPI
+# 1. Install (Python 3.10–3.13)
+pip install -e ".[extras]"                      # from source (recommended)
+pip install "finai-research-workflow[extras]"   # from PyPI
 
-# 2. Configure LLM (DeepSeek is free for Chinese use)
-cp .env.example .env.local
-# Edit .env.local: set DEEPSEEK_API_KEY=sk-...
+# 2. Configure LLM & connect your IDE / CLI harness (36 platforms, safe-merge + .bak)
+cp .env.example .env.local                      # set DEEPSEEK_API_KEY=sk-...
+finai setup-ide --detect
+finai setup-ide --target all --profile academic --apply
+finai doctor
 
-# 3. Run (pick one path)
-# 3a. Clarify first (recommended for new topics; does not auto-run writing)
+# 3a. Empirical Track: 6-Method Causal Engine + Offline Empirical Lab Studio v2.5
+finai lab --panel data/firm_panel.csv --topic "Carbon trading and green innovation"
+# (or zero-data demo with explicit opt-in: --allow-demo --output-dir ./output/demo_lab)
+finai audit ./output/empirical_package.json
+finai studio ./output/empirical_explorer.html
+
+# 3b. Clarify + Writing Track (HITL-governed)
 python scripts/start_research.py --topic "Carbon trading and green innovation"
-# optional: python scripts/start_research.py --topic "..." --continue --use-hitl
-
-# 3b. Direct writing pipeline
-python scripts/agent_pipeline.py --topic "Carbon trading and green innovation" --use-hitl
+finai draft --topic "Carbon trading and green innovation" --venue "经济研究" --use-hitl
+finai review --draft output/fin-manuscript/draft_v1/main.tex --venue "经济研究" --adversarial --panel data/firm_panel.csv
 
 # 3c. Agent-host / isolation slot (non-interactive, no Mock, fail-closed)
-#    Writes output/SKIPPED_CONFIG.md + output/FINAL.md when blocked (e.g. no LLM).
-#    Do NOT invent a parallel pipeline outside FinAI when this exits non-zero.
+#     Writes output/SKIPPED_CONFIG.md + output/FINAL.md when blocked (e.g. no LLM).
+#     Do NOT invent a parallel pipeline outside FinAI when this exits non-zero.
 python scripts/agent_host_entry.py --topic "Carbon trading and green innovation"
-# or: place TOPIC.md in cwd, then: python scripts/agent_host_entry.py
 ```
 
 ---
 
-## Agent-host / isolation protocol
+## Agent-Host / Isolation Protocol
 
 When a host agent is told **not to ask**, **not to wait**, and **not to use Mock**:
 
 1. Prefer `python scripts/agent_host_entry.py` (reads `TOPIC.md` if `--topic` omitted).
-2. If the run is blocked (no LLM, missing topic, preflight refuse), **stop** after
-   `output/SKIPPED_CONFIG.md` + `output/FINAL.md` are written. Exit `4` = LLM/config block; `2` = bad/missing topic.
+2. If blocked (no LLM, missing topic, preflight refuse), **stop** after `output/SKIPPED_CONFIG.md` + `output/FINAL.md` are written (`exit 4` = LLM/config block; `exit 2` = bad/missing topic).
 3. **Do not** freestyle a second research stack, fabricate citations/coefficients, or silently enable Mock.
-4. Empirical work (DID/IV/data fetch) remains a **separate hand-off** from the writing pipeline; see dual-track notes in `docs/ARCHITECTURE.md`.
+4. Empirical work (`finai lab` / `enhanced_pipeline`) and writing (`agent_pipeline` / `finai draft`) are **separate tracks** connected via `empirical_package.json` — see `docs/ARCHITECTURE.md` §0.
 5. Batch HITL off: default for `agent_host_entry`; or `FINAI_NO_HITL=1` / `--no-use-hitl` on other CLIs.
-6. **Local empirics first**: set `FINAI_EMPIRICAL_DATA_ROOT` (e.g. `/data/实证分析`).
-   Universal + CachedDataFetcher Layer 0 read this root before MCP/CLI. Skipping local
-   panels and substituting city patents / overseas revenue / interest coverage for
-   firm green patents / customs HS / bond spreads is **proxy laundering** — forbidden.
-7. **Deepen inside FinAI, don't fork outside**: if results are thin, use
-   `python -m scripts.research_framework.enhanced_pipeline --topic "..." --explore
-   [--panel path]` (multi-estimator + comprehensive robustness). Freestyle
-   `run_real_*.py` that bypasses FinAI APIs / local root is the anti-pattern.
-8. **TOPIC integrity**: `agent_host_entry` records hard-gaps in `SKIPPED_CONFIG.md`.
-   Writing may continue as `status=partial` with non-claims; use `--block-on-topic-gaps`
-   to refuse the whole run. Causal PDF delivery is not "completed" while gaps remain.
-9. **Delivery contract**: required artifacts are `FINAL.md` + `SKIPPED_CONFIG.md`
-   (`CODEX_FINAL.md` alone is insufficient). Optional: `--check-delivery` → `DELIVERY.md`.
-10. Interactive Cursor chats still greet / HITL per `.cursor/rules/system-init.mdc`;
-    isolation autopilot overrides that via `FINAI_AUTOPILOT=1` + `agent_host_entry` only.
+6. **Layer-0 local empirics first**: set `FINAI_EMPIRICAL_DATA_ROOT`. `EmpiricalCatalog`, `UniversalDataFetcher`, and `CachedDataFetcher` check local panels before MCP/API. Substituting city patents / overseas revenue / interest coverage for firm green patents / customs HS / bond spreads is **proxy laundering** (`ProxyLaunderingAuditor`) — forbidden.
+7. **Deepen inside FinAI, don't fork outside**: use `finai lab` or `python -m scripts.research_framework.enhanced_pipeline --topic "..." --explore [--panel path]`.
+8. **TOPIC integrity & delivery contract**: required artifacts are `FINAL.md` + `SKIPPED_CONFIG.md` (optional `--check-delivery` → `DELIVERY.md`). Use `--block-on-topic-gaps` to hard-stop on missing constructs.
 
 ---
 
-## 8-Stage Pipeline
+## Dual-Track 8-Stage Pipeline
 
+```text
+Stage 0   Health Check       → finai doctor / python scripts/health_check.py
+Stage 1   Idea Generation    → start_research.py (5-round clarify) / fin-idea-discovery
+Stage 2   Literature Review  → scripts/literature_download.py + OpenAlex / ArXiv / SS MCP
+Stage 3   Novelty Positioning→ finai novelty (StructuredNoveltyEngine 5-Tuple T,Y,I,S,K)
+                               or scripts/agent_pipeline.py --novelty-check
+Stage 4   Causal & DAG Design→ CausalMethodRouter (6 methods) + CausalDAGAuditor (d-separation)
+                               + PolicyGrounder (concurrent policy overlap)
+Stage 5   Data Acquisition   → EmpiricalCatalog + ProxyLaunderingAuditor + universal_data_fetcher.py
+Stage 6   Empirical Lab      → finai lab / python -m scripts.research_framework.enhanced_pipeline
+                               (gold tables + two-family T→M channels + 19 robustness checks
+                                + DSL/PPI++ debiasing + Studio v2.5 + empirical_package.json)
+Stage 6.5 Write-Gate Audit   → finai audit output/empirical_package.json
+Stage 7   Zero-Drift Draft   → finai draft / agent_pipeline.py / report_generator.py 【Writing Track】
+                               (NumericLedger \empval{} + 3-Layer ClaimCitationAuditor + 30 venues)
+Stage 8   Red-Team Review    → finai review --adversarial (AdversarialRefereeAgent 8 attacks
+                               + econ-review Findings Ledger + RRWorkbench + AEA replication_package)
 ```
-Stage 0: Health Check        → python scripts/health_check.py
-Stage 1: Idea Generation     → IDE handles via prompt
-Stage 2: Literature Review   → scripts/literature_download.py
-Stage 3: Novelty Check       → scripts/agent_pipeline.py --novelty-check
-                               (NoveltyGate: SS/OpenAlex search + Jaccard; LLM only if search down)
-Stage 4: Empirical Design    → scaffold: pipeline.py --mode design
-                               real design: fin-experiment-design / REFINED_DESIGN.md
-Stage 5: Data Acquisition    → scripts/universal_data_fetcher.py
-Stage 6: Analysis            → python -m scripts.research_framework.enhanced_pipeline
-                               or import scripts.research_framework.modern_did
-                               step2b runs the gold slots (structure facts / stepwise /
-                               tighter / sample flow / T→M with --mechanism M ...),
-                               writes GOLD_TABLES.md + empirical_package.json;
-                               slots that did not run stay dropped with a reason
-Stage 6.5 Write-gate         → python -m scripts.core.empirical_package audit <package.json>
-Stage 7: Paper Draft         → scripts/agent_pipeline.py / report_generator.py  【写作轨】
-Stage 8: Review              → scripts/core/llm_reviewer.py
-```
-Writing (7) and empirics (4–6) are separate hand-offs — see `docs/ARCHITECTURE.md` §0.
-
-Each stage should pause for user confirmation when HITL is enabled.
-Use `python scripts/agent_pipeline.py --topic "..." --use-hitl` (defaults to
-outline/literature/draft gates). `run_research.py` also defaults to HITL;
-set `FINAI_NO_HITL=1` or `--no-use-hitl` for batch. Do NOT auto-continue past a stage.
 
 HITL protocol (`AgentOrchestrator` / `AgentPipeline`):
-1. Stage agent runs first; gate holds **after** output exists (review real content).
+1. Stage agent runs first; gate holds **after** output exists so human reviews real content.
 2. `approve_step(stage)` then `resume_pipeline(paused)` → keep output, run next stage.
-3. `reject_step(stage, feedback)` then `resume_pipeline(paused)` → re-run same stage
-   with feedback injected; do not call resume while the gate is still PENDING.
+3. `reject_step(stage, feedback)` then `resume_pipeline(paused)` → re-run same stage with feedback.
 
 ---
 
-## Key Entry Scripts
+## Key CLI & Script Entrypoints
 
 | I want to... | Run this |
 |---|---|
-| Check system health | `python scripts/health_check.py` |
+| Diagnose keys, deps & data root | `finai doctor` or `python scripts/health_check.py` |
+| Connect 36 IDEs / CLI harnesses | `finai setup-ide --detect` / `finai setup-ide --target all --profile academic --apply` |
 | Clarify topic (5 rounds) | `python scripts/start_research.py --topic "..."` |
-| Run full pipeline | `python scripts/agent_pipeline.py --topic "..." --use-hitl` |
+| Evaluate 5-Tuple novelty matrix | `finai novelty --topic "..."` |
+| Run 6-method causal lab + Studio v2.5 | `finai lab --panel data/panel.csv --topic "..." [--method auto]` |
+| Open Offline Empirical Lab Studio v2.5 | `finai studio output/empirical_explorer.html` |
+| Audit empirical package write-gate | `finai audit output/empirical_package.json` |
+| Draft manuscript with HITL | `finai draft --topic "..." --venue "经济研究" --use-hitl` |
+| Run executable red-team referee #2 | `finai review --draft output/main.tex --venue "AER" --adversarial --panel data/panel.csv` |
 | Agent-host batch (fail-closed) | `python scripts/agent_host_entry.py --topic "..."` |
-| Generate paper draft | `python scripts/research_framework/report_generator.py --outline FILE.md` |
-| Run empirics (modern DID) | `python -m scripts.research_framework.enhanced_pipeline --topic "..." [--mechanism M1 M2]` or `from scripts.research_framework import modern_did` |
-| Audit empirical package / write-gate | `python -m scripts.core.empirical_package audit output/empirical_package.json` |
-| List journal templates | `python scripts/journal_template.py --list` |
-| List / register MCP servers | `python scripts/register_mcp_servers.py --list` / `--profile academic --prune` |
-| Verify project integrity | `python scripts/audit_guard.py` (26/26 checks) |
+| List / generate 30 journal templates | `python scripts/journal_template.py --list` |
+| Verify 5-way 18-skill zero drift | `python scripts/sync_skills.py --check` |
+| Verify project integrity (26 checks) | `python scripts/audit_guard.py --offline` (26/26 checks) |
 
 ---
 
 ## Mandatory Conventions
 
-1. **Data provenance required** — every fetched dataset must call `DataFetcher.fetch()` not bypass it. The default `allow_synthetic=False`. Mock data needs explicit user authorization.
-2. **Cite papers by DOI/ArXiv ID** — never invent citations. Use Semantic Scholar / OpenAlex MCP for searches.
-3. **Statistical sanity** — cluster-robust SE at firm level; wild bootstrap for small-N; pre-trend tests for DID.
-4. **Journals** — 30 templates available. Default venue: 经济研究 (Chinese) / JF (English). User can override via `--venue`.
-5. **HITL** — pause at every stage transition. Never auto-skip a confirmation gate.
-6. **No silent fallback to mock data** — fetch() raises if all layers fail unless user opts in.
-7. **Empirical package before causal claims** — a policy DID is gold slots + live T→M table + a retellable story page, not one TWFE coefficient. Controls need jobs attached to *this* Y. Core needs ≥2 named channels from constructs other than Y, two mechanism methods from *different inference families*, and an `inference` block (staggered estimator as a baseline-table column; wild bootstrap if treated clusters <50; pre-trend sensitivity). Do not drop mechanism on core mode. Do not write 「研究发现」 when `main_p>0.10` or the event-study figure is dirty. Do not write 「H1 被拒绝」 / "H1 is rejected" — rewrite the question. Claim ≤ tables; do not ship a whole output folder as the submission.
+1. **Layer-0 local panels & fail-closed provenance** — route through `EmpiricalCatalog` / `DataFetcher.fetch()` (`allow_synthetic=False`, `MCP_MOCK_MODE=disabled` by default). Mock/demo data requires explicit opt-in (`--allow-demo`) and must never enter manuscripts.
+2. **3-layer verified citations** — verify references across OpenAlex, CrossRef, and Semantic Scholar via `CitationVerifier` & `ClaimCitationAuditor` (`citation_stance.py`). Never invent DOIs or cite retracted/hijacked works.
+3. **`\empval{}` zero-drift numbers** — bind every manuscript coefficient, SE, $p$-value, and $N$ to `NumericLedger` (`numeric_provenance.py` + `manuscript_trace.py`).
+4. **Causal DAG & statistical rigor** — check backdoor/bad-control/collider paths via `CausalDAGAuditor`; cluster SE at firm/treatment level; Webb wild cluster bootstrap when treated clusters < 50; HonestDiD ($\bar{M}$) & Oster ($\delta$) bounds; apply `DSLEstimator` / `PPIRegressor` whenever variables use LLM text labels.
+5. **Empirical package before causal claims** — policy DID requires gold slots + live two-step $T \to M$ channels from $\ge 2$ distinct inference families (never Baron-Kenny post-treatment bad controls or Sobel share claims) + clean event-study figure. Do not write 「研究发现」 when `main_p > 0.10`; do not write 「H1 被拒绝」 / "H1 is rejected".
+6. **Journals & replication** — 30 templates (`经济研究` / `AER` / `JF` / `JFE` / `RFS`, etc.) + AEA Data Editor `replication_package.py` manifest.
 
 ---
 
-## File Layout (skim-level)
+## File Layout (Skim-Level)
 
-```
+```text
 scripts/
-├── agent_pipeline.py       # Entry: writing pipeline
-├── agent_host_entry.py     # Entry: non-interactive agent-host (SKIPPED/FINAL)
-├── research_framework/     # 58 econometric method modules
-├── core/                   # agent orchestration (LLM, checkpoint, telemetry)
-├── health_check.py         # System diagnostics
-├── audit_guard.py          # 25-check project integrity
-├── journal_template.py     # 30 journal templates
-├── register_mcp_servers.py # 43 MCP servers
-└── universal_data_fetcher.py # 7-layer data fallback
+├── cli.py                   # Unified `finai` CLI (lab, setup-ide, audit, studio, review, doctor...)
+├── agent_pipeline.py        # Writing track orchestrator (HITL gates)
+├── agent_host_entry.py      # Non-interactive fail-closed agent-host entry
+├── research_framework/      # 63 econometric method modules (CausalMethodRouter, modern_did, DSL/PPI++, pub_styles...)
+├── core/                    # 119+ governance & agent modules (NumericLedger, CitationVerifier, AdversarialReferee, Studio v2.5...)
+├── research_directions/     # 14 Python domain modules + directions.yaml
+├── sync_skills.py           # 5-way skill mirror sync (`--check` zero-drift gate)
+├── audit_guard.py           # 26-check deterministic project integrity guard
+├── journal_template.py      # 30 EN/ZH/JP/DE journal LaTeX templates
+└── register_mcp_servers.py  # 43 stdio MCP server profiles
 
-mcp_servers/                # 43 MCP directories (28 free + 12 keyed + 3 opt-in)
-docs/
-├── tutorials/              # Step-by-step guides
-├── adr/                    # Architecture Decision Records
-└── api_reference.md        # API documentation
-papers/                     # 2 demo papers (sample data)
+mcp_servers/                 # 43 MCP directories (28 free + 12 keyed + 3 opt-in disabled by default)
+knowledge/skills/            # 18 flat skill docs SSOT (-> .claude/skills & .github/skills)
+.cursor/skills/              # 18 operational SKILL.md folders SSOT (-> .agents/skills)
+docs/                        # MkDocs site, ARCHITECTURE.md, IDE_HARNESS_SETUP.md, tutorials/
 ```
 
 ---
 
-## Skill Triggers (if your tool supports them)
+## All 18 Skill Triggers
 
-- `Skill: fin-full-pipeline` — end-to-end topic → paper PDF
-- `Skill: fin-lit-review` — systematic literature review
-- `Skill: fin-novelty-check` — JF/JFE/RFS novelty verification
-- `Skill: fin-experiment-design` — DID/IV/RDD design
-- `Skill: fin-paper-draft` — body text generation
-- `Skill: fin-paper-figure` — 20+ chart types, ≥300 DPI
-- `Skill: fin-data-acquisition` — auto-fetch + regression scripts
-
----
-
-## Cross-Platform Notes
-
-- **macOS / Linux**: fully supported. CI matrix includes both.
-- **Windows**: most features work. Known limitations:
- - `event_monitor.py --daemon` (uses `os.fork`) → **not supported on Windows**.
-   Use `scripts/install_service.ps1 -Action Install` (Task Scheduler wrapper) instead.
-   Polling mode (`--interval 300`) works on all platforms.
- - `keychain_setup.py` (mac-specific) → use `scripts/keychain_manager.py`
-   instead.
-- **Python**: 3.10, 3.11, 3.12, 3.13 all supported. Some `asyncio.get_event_loop()`
-  calls emit DeprecationWarning on 3.10+ (harmless but adds noise).
+- `Skill: fin-full-pipeline` — end-to-end research workflow orchestration
+- `Skill: fin-idea-discovery` — research direction discovery + early data feasibility check
+- `Skill: fin-generate-idea` — 8–12 ranked falsifiable research ideas
+- `Skill: fin-lit-review` — systematic multi-source literature review & citation graph
+- `Skill: fin-novelty-check` — 5-Tuple $(T,Y,I,S,K)$ novelty check & `NOVELTY_POSITIONING.md`
+- `Skill: fin-experiment-design` — 6-method causal routing, DAG audit & DSL/PPI++ debiasing
+- `Skill: fin-data-acquisition` — Layer-0 catalog, anti-proxy-laundering, policy grounding & 43 MCP
+- `Skill: fin-paper-plan` — structured outline across 30 journal templates + prose thresholds
+- `Skill: fin-paper-draft` — `\empval{}` zero-drift LaTeX drafting, citation audit & AEA package
+- `Skill: fin-paper-writing` — multi-section consistency & anti-AI-prose quality gate
+- `Skill: fin-paper-figure` — grayscale-safe top-journal figures (≥300 DPI) & Studio v2.5
+- `Skill: fin-viz-launch` — natural-language statistical chart launcher
+- `Skill: fin-arch-diagram` — architecture, process-flow & CONSORT diagrams (graphviz/matplotlib)
+- `Skill: fin-paper-convert` — LaTeX compilation & anonymous / arXiv / Word export
+- `Skill: fin-review-loop` — `econ-review` Findings Ledger, Adversarial Referee #2 & R&R Workbench
+- `Skill: fin-submit-check` — pre-submission automated audit & 10-category checklist
+- `Skill: fin-brief-generator` — generate `FIN_BRIEF.md` context brief
+- `Skill: fin-ref-paper` — BibTeX reference curation & metadata verification
 
 ---
 
-## First-Touch Protocol (recommended)
+## Cross-Platform & First-Touch Protocol
 
-When the user opens a session for the first time:
+- **OS & Python**: macOS, Linux, and Windows supported across Python 3.10–3.13 (`event_monitor.py --interval 300` polling & `keychain_manager.py` work cross-platform).
+- **Interactive First-Touch**: (1) Greet concisely & list top capabilities; (2) run `finai doctor` / `health_check.py` in background; (3) ask for research direction; (4) wait before starting the pipeline.
 
-1. Greet them, list capabilities (5 max).
-2. Run `python scripts/health_check.py` (no args) in background; show top 3 issues only.
-3. Ask: "Describe your research direction."
-4. Do NOT auto-start the pipeline. Wait for the topic.
+## Reference
 
----
-
-## Reference (read if needed)
-
+- `使用指南.md` — Chinese full manual (718 lines, 13 chapters)
 - `CLAUDE.md` — Claude Code detailed instructions
-- `README.md` — project overview
-- `使用指南.md` — Chinese full guide (993 lines, 13 chapters)
-- `.cursor/rules/system-init.mdc` — Cursor IDE rules
-- `.github/copilot-instructions.md` — Copilot detailed instructions
+- `docs/IDE_HARNESS_SETUP.md` — 36 IDE & Agent Harness setup matrix
+- `docs/ARCHITECTURE.md` — Dual-track & empirical contract architecture
 
 > **CAUTION**: AI-generated causal identification strategies, statistical results,
 > and citations MUST be independently verified by the human researcher before

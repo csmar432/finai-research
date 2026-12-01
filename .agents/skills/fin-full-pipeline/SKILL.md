@@ -11,9 +11,8 @@ argument-hint: "[research-direction]"
 
 > **Agent-host / 隔离槽位（重要）**  
 > 若任务要求「不要询问、不要 Mock、缺失配置则跳过并写报告」：  
-> **先运行** `python scripts/agent_host_entry.py`（或读取其写出的 `output/SKIPPED_CONFIG.md` / `output/FINAL.md`）。  
-> 若该入口因无 LLM 等原因以非 0 退出，**停止本 Skill**，不要自建平行复现流水线或编造结果。  
-> 交互式 HITL 路径仍用 `start_research.py` / `agent_pipeline.py --use-hitl`。
+> **先运行** `python scripts/agent_host_entry.py`。若非 0 退出，**停止本 Skill**，  
+> 不要自建平行复现流水线或编造结果。见 `AGENTS.md` → Agent-host protocol。
 
 ```
 研究方向输入
@@ -761,31 +760,47 @@ Skill: fin-paper-figure
 
 ---
 
-### 阶段10：对抗性 Review
+### 阶段10：对抗性 Review（econ-review + AdversarialReferee + RRWorkbench）
 
-**目标：** 对论文正文草稿进行多轮严格评审。
+**目标：** 对论文正文草稿与实证面板同时执行 `econ-review` 级证据锚定审稿与 8 项可执行计量证伪攻击，生成分离的 *Referee Report*、*Editing Comments*、*Findings Ledger*、*Prioritized Fix Plan* 及 R&R 回复包。
 
-**调用技能：**
+**调用技能与核心引擎：**
 
 ```
 Skill: fin-review-loop
 "[draft_v1/main.tex]"
 ```
 
-**Review 维度：**
+- `scripts/core/llm_reviewer.py`：`LLMReviewer`（`AER` / `QJE` / `JF` / `经济研究` 专属匿名审稿量表）+ `ReviewFinding` Findings Ledger + `build_prioritized_fix_plan` + `render_referee_report_markdown`（严格分离 Referee Report 与 Editing Comments，零未核验主张）
+- `scripts/core/adversarial_referee.py`：`AdversarialRefereeAgent`（8 项可执行计量证伪攻击：事前趋势违背与 HonestDiD $\bar{M}^*$、单聚类异常值剔除、安慰剂置换等）
+- `scripts/core/rr_workbench.py`：`RRWorkbench`（点对点 R&R 回复信 Markdown/LaTeX 导出）
+
+**全链路 v0.4/v0.5 旗舰工具路由速查：**
+
+| 阶段 | 技能 | 核心 FinAI 引擎 |
+|------|------|----------------|
+| 阶段4 新颖性 | `fin-novelty-check` | `StructuredNoveltyEngine` 5-Tuple $(T,Y,I,S,K)$ + `NOVELTY_POSITIONING.md` |
+| 阶段5 实证设计 | `fin-experiment-design` | `CausalMethodRouter` + `CausalDAGAuditor` + `DSL`/`PPI++` 去偏 |
+| 阶段6 数据获取 | `fin-data-acquisition` | `EmpiricalCatalog` + `ProxyLaunderingAuditor` + `PolicyGrounder` |
+| 阶段8 正文写作 | `fin-paper-draft` | `NumericLedger` (`\empval{}`) + `ClaimCitationAuditor` + `AER`/`经济研究` 模板 + `replication_package.py` |
+| 阶段9 图表生成 | `fin-paper-figure` | `pub_styles.py` + 7 大 `empirical_figures.py` + `Empirical Lab Studio v2.5` (`finai lab`) |
+| 阶段10 审稿闭环 | `fin-review-loop` | `AdversarialRefereeAgent` + `RRWorkbench` + `econ-review` Findings Ledger & Prioritized Fix Plan |
+
+**Review 维度（econ-review 六维审计）：**
 
 | 维度 | 检查项 |
 |------|--------|
-| 理论贡献 | 研究缺口是否真正填补？ |
-| 识别策略 | DID/IV/RDD 是否正确使用？ |
-| 数据质量 | 样本选择是否存在偏误？ |
-| 稳健性 | 是否有足够的稳健性检验？ |
-| 写作质量 | 逻辑是否清晰？表述是否准确？ |
+| Identification（识别策略） | DID/IV/RDD 识别假设、交错负权重、bad-control/collider、混淆政策 |
+| Inference（统计推断） | 聚类层级、小聚类野靴带/随机化推断、多重假设检验 |
+| Economic Magnitude（经济显著性） | 1-SD/均值占比、福利/MDE、基准可比性 |
+| External Validity（外部有效性） | 样本边界与局部估计量外推约束 |
+| Mechanism（机制严谨性） | 独立于控制变量的 $T \to M$ 渠道检验与竞争解释排除 |
+| Replication（复现与数据透明） | `NumericLedger` 零漂移、反 DOI 劫持、AEA Data Editor 复现包 |
 
 **输出文件：**
-- `output/fin-review/REVIEW_REPORT.md` — 完整 review 报告
-- `output/fin-review/REVIEW_STATE.json` — 每轮评分和状态
-- `output/fin-review/round_*/` — 各轮详细 review
+- `output/fin-review/REVIEW_REPORT.md` — 含 Referee Report / Editing Comments / Findings Ledger / Prioritized Fix Plan
+- `output/fin-review/REVIEW_STATE.json` — 每轮评分、Findings Ledger 与状态
+- `output/fin-review/rr_round_*/` — `RRWorkbench` 点对点回复信包（Markdown + LaTeX）
 
 **checkpoint 交互：**
 

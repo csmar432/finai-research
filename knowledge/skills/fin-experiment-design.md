@@ -41,6 +41,12 @@
 
 **I. 特色变量与政策库**：A股特色变量（8种）、中国政策实验数据库（25项政策）、PRISMA 合规报告
 
+### v0.4/v0.5 因果设计自动化审计
+
+- **自动识别路由**：`CausalMethodRouter`（`scripts/research_framework/causal_router.py`，覆盖 DID / IV / RDD / SDID / SC / Causal ML）
+- **因果 DAG 审计**：`CausalDAGAuditor`（`scripts/core/causal_dag_auditor.py`，执行 `d-separation` 后门准则、坏控制与碰撞偏误 `detect_bad_controls` / `detect_collider_bias` 拦截）
+- **LLM 标注变量去偏**：`DSLEstimator` / `PPIRegressor`（`scripts/research_framework/dsl_ppi_econometrics.py`，基于 `StratifiedAuditSampler` 审计样本执行 DSL / PPI++ 无偏估计与有效推断）
+
 ## 输出文件
 
 | 文件 | 说明 |

@@ -55,9 +55,9 @@
 
 所有教程的前置条件相同：
 
-- Python 3.11+
-- `.env` 中配置至少一个 LLM API Key
-- 按[快速入门](01-quickstart.md)完成依赖安装
+- **Python 3.10+**（支持 3.10 / 3.11 / 3.12 / 3.13，推荐 3.12）
+- `.env.local` 中配置至少一个 LLM API Key（纯实证轨 `finai lab` 亦可离线运行）
+- 按[快速入门](01-quickstart.md)完成 `pip install -e ".[extras]"` 与 `finai setup-ide` 接入
 
 ---
 
@@ -65,11 +65,12 @@
 
 | 操作 | 命令 |
 |------|------|
-| 健康检查 | `python scripts/health_check.py` |
-| 运行研报 | `python scripts/demo_research_report.py` |
-| 运行测试 | `python -m pytest tests/ -q` |
-| MCP 诊断 | `python scripts/mcp_diagnostic.py` |
-| 查看帮助 | `python scripts/agent_pipeline.py --help` |
+| 环境与密钥自检 | `finai doctor` 或 `python scripts/health_check.py` |
+| 一键接入 36 款 IDE | `finai setup-ide --detect` / `finai setup-ide --target all --profile academic --apply` |
+| 启动实证实验室 Studio v2.5 | `finai lab --panel data/panel.csv --topic "..."` |
+| 运行研报演示 | `python scripts/demo_research_report.py --stock 000001.SZ` |
+| 运行测试套件 | `python -m pytest tests/ -q` |
+| 查看流水线帮助 | `finai --help` / `python scripts/agent_pipeline.py --help` |
 
 ---
 

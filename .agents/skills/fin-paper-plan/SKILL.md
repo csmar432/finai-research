@@ -1,4 +1,5 @@
 ---
+name: fin-paper-plan
 description: Generate structured paper outline adapted to target journal
 trigger: "生成大纲|论文大纲|outline|结构设计|章节安排|章节结构"
 version: 1.0

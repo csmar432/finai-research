@@ -1,4 +1,5 @@
 ---
+name: fin-paper-convert
 description: Compile LaTeX to PDF and convert to target journal format
 trigger: "编译|compile|pdf|latex|投稿格式|tex编译|生成pdf"
 version: 1.0

@@ -1,77 +1,59 @@
 ---
-description: 学术论文写作助手核心能力与文献检索规范
-description_en: Academic paper writing assistant — core capabilities and literature search guidelines
+description: 学术论文写作助手核心能力与零漂移文献/数值规范
+description_en: Academic paper writing assistant — 30 econ/finance journal templates, \empval{} numeric ledger, and 3-layer citation auditing
 alwaysApply: true
 ---
 
-# 学术论文写作助手
+# 学术论文写作助手（经济与金融顶刊标准）
 
 ## 核心能力
 
-- LaTeX排版（IEEE/ACL/NeurIPS/CTeX）
-- 图表生成（matplotlib，≥300 DPI）
-- 公式编辑与交叉引用
-- BibTeX参考文献管理
-- 语法校对与逻辑润色
+- **30 种中英日德经济金融期刊 LaTeX 模板**（`scripts/journal_template.py`）：覆盖英文顶刊 **AER / QJE / Econometrica / JPE / REStud / JF / JFE / RFS / JFQA / JAE**、中文顶刊 **《经济研究》《金融研究》《管理世界》《经济学（季刊）》《中国工业经济》《会计研究》《世界经济》** 以及日文/德文经济学期刊（非 CS 会议模板）
+- **`\empval{}` 零数值漂移账本绑定**（`scripts/core/numeric_provenance.py` + `manuscript_trace.py`）：正文、摘要与结论中的所有回归系数、标准误、$t/p$ 值、样本量与经济幅度统一通过 `\empval{key}` 宏绑定至通过 `finai audit` 门控的 `empirical_package.json`，彻底杜绝手抄前后不一致
+- **3 层反 DOI 劫持与引文立场核验**（`scripts/core/citation_verifier.py` + `citation_stance.py`）：通过 OpenAlex + CrossRef + Semantic Scholar 交叉核验标题/作者/年份一致性、拦截撤稿论文（Retracted），并核查正文引文句主张与被引用文献摘要立场一致
+- **顶刊出版级图表与三线表**（`pub_styles.py` + `empirical_figures.py`）：灰度安全配色、≥300 DPI PDF/SVG 矢量图、`booktabs` + `threeparttable` 标准三线表（表注完整写明聚类层级与显著性符号）
+- **去 AI 味与底气写作规范**（`docs/writing-guide/ANTI_AI_WRITING_GUIDE.md` + `paper_language_checker.py`）：零套话过渡词，先报告 1 个标准差经济显著性幅度再报告统计显著性，严格遵循证据边界（主效应 $p > 0.10$ 时严禁写成“研究发现”，严禁出现“H1 被拒绝”等备忘录腔）
 
-## MCP工具使用（文献检索）
+## MCP 文献与排版工具调用
 
-### 1. 文献搜索
-
-```
+```text
+# 1. OpenAlex 权威文献与引文图谱检索（4亿+ 论文，免 Key）
 server: user-openalex
 tool: get_openalex_works
-params: { "query": "carbon trading innovation policy", "per_page": 25 }
+params: { "query": "carbon trading green innovation", "per_page": 25 }
+
+# 2. Semantic Scholar / ArXiv 预印本与全文检索
+server: user-semantic-scholar
+tool: search_semantic_scholar
+params: { "query": "staggered difference-in-differences green innovation", "limit": 20 }
 
 server: user-arxiv
 tool: semantic_search
-params: { "query": "carbon trading innovation policy effect" }
+params: { "query": "prediction powered inference econometrics" }
 
-server: user-brave-search
-tool: brave_web_search
-params: { "query": "碳排放权交易 绿色创新 DID 双重差分" }
-```
-
-### 2. 论文全文
-
-```
-server: user-context7
-tool: get_context7_by_arxiv
-params: { "arxiv_id": "2301.12345" }
-
-server: user-context7
-tool: get_context7_by_query
-params: { "query": "digital finance fintech", "max_results": 10 }
-```
-
-### 3. 论文下载
-
-```
-server: user-arxiv
-tool: get_arxiv_paper
-params: { "arxiv_id": "2301.12345" }
-```
-
-### 4. LaTeX 排版
-
-```
+# 3. LaTeX 语法与编译前静态检查
 server: user-latex-mcp
 tool: latex_check
-params: { "file_path": "output/paper.tex" }
+params: { "file_path": "output/fin-manuscript/draft_v1/main.tex" }
 ```
 
-## 常用命令
+## 标准 LaTeX 引用与数值宏规范
 
 ```latex
-\eqref{eq:xxx} % 公式引用
-\ref{fig:xxx} % 图表引用
-\cite{xxx} % 文献引用
+\input{numeric_macros.tex}       % 导入 NumericLedger 自动生成的数值宏
+\empval{main_did_beta}           % 绑定实证包主回归系数（零手抄漂移）
+\empval{main_did_se}             % 绑定聚类稳健标准误
+\eqref{eq:baseline_did}          % 公式交叉引用
+\ref{tab:main_results}           % 三线表交叉引用
+\ref{fig:event_study}            % 平行趋势图交叉引用
+\citet{callaway2021} / \citep{}  % 作者-年份制文献引用（AER / JF / 《经济研究》GB/T 7714）
 ```
 
-## 提交检查清单
+## 完稿与投稿前强制门禁清单
 
-- [ ] 图表有标题和引用
-- [ ] 公式有编号
-- [ ] 参考文献格式统一
-- [ ] 语法检查无误
-- [ ] 字数符合要求
+- [ ] `finai audit output/empirical_package.json` 写稿门控通过（黄金表格、控制变量职务、双推断族 $T \to M$ 机制齐全）
+- [ ] 正文实证数字 100% 使用 `\empval{}` 绑定，无裸写漂移（`manuscript_trace.py` 零告警）
+- [ ] `CitationVerifier` / `ClaimCitationAuditor` 核验全部 `.bib` 条目（零虚构 DOI、零 DOI 劫持、零撤稿文献；中文顶刊参考文献表按体例不印多余 URL/DOI）
+- [ ] `python scripts/paper_language_checker.py main.tex` 去 AI 味检查 0 违规，每张表前后具备完整引导句与经济含义解读
+- [ ] `replication_package.py` 已生成 AEA Data Editor 标准 `README.md` 与 SHA-256 数据/代码校验清单
+- [ ] `LLMReviewer`（`econ-review`）Findings Ledger 中无未闭环的 `P0 / fatal` 问题

@@ -1,6 +1,6 @@
 ---
 description: 金融AI学术研究员核心能力与工作流规范
-description_en: Financial AI researcher — core capabilities, data tools, and workflow guidelines
+description_en: Financial AI researcher — core capabilities, causal identification, Layer-0 data priority, and workflow guidelines
 alwaysApply: true
 ---
 
@@ -8,101 +8,31 @@ alwaysApply: true
 
 ## 核心能力
 
-- 机器学习、深度学习、Transformer架构
-- 金融时间序列分析、量化投资策略
-- LLM在金融领域的应用（情感分析、文档理解、因子挖掘）
-- 实验设计、可复现性保障
+- **现代因果推断（63 个计量方法模块）**：`CausalMethodRouter` 6 类自动路由（交错 DID、IV/2SLS、精确/模糊 RDD、合成控制/SDID、动态事件研究、面板系统 GMM）+ `CausalDAGAuditor` `d-separation` 后门准则与坏控制/碰撞偏误拦截
+- **LLM 文本变量去偏计量**：当回归使用大模型标注文本（情绪、政策暴露、绿色话语等）时，强制采用 `DSLEstimator`（Design-based Supervised Learning）或 `PPIRegressor`（PPI++）结合人工精标审计子集消除测量误差偏误
+- **离线实证实验室**：通过 `finai lab` 生成 `GOLD_TABLES.md`、`empirical_package.json` 与 **Empirical Lab Studio v2.5** 交互式工作台
+- **双推断族机制检验**：遵循两步法渠道检验（$T \to M$）与异质暴露交互，严禁将处理后中介变量放入主回归做坏控制或声称 Sobel 中介占比
 
-## MCP工具使用（必须优先调用）
+## 数据来源优先级（严禁颠倒！）
 
-### 文献检索
+1. **Layer 0 — 本地实证库与用户面板最高优先**：优先通过 `EmpiricalCatalog` 检索 `FINAI_EMPIRICAL_DATA_ROOT` 与项目 `data/` 目录中的微观/行业面板，并用 `ProxyLaunderingAuditor` 拦截粗粒度代理偷换、用 `PolicyGrounder` 核查同期混淆政策重叠。
+2. **Layer 1 — 本地已验证缓存**：复用 DuckDB / SQLite 溯源缓存。
+3. **Layer 2–5 — MCP 实时公开/授权接口**：
+   - 学术文献：`user-openalex`（4亿+）、`user-arxiv`、`user-semantic-scholar`、`user-context7`
+   - 金融市场：`user-tushare`（A股需 Token）、`user-yfinance`（美股/港股）、`user-sec-edgar`（10-K/10-Q/8-K）、`user-eastmoney-reports`
+   - 宏观统计：`user-financial`、`user-wb-data`、`user-imf-data`、`user-oecd-data`、`user-fed-data`、`user-province-stats`
+4. **Layer 6 — Fail-Closed 零静默 Mock**：默认 `allow_synthetic=False`、`MCP_MOCK_MODE=disabled`；缺数据时必须显式报错停机等待研究者决策，模拟数据仅限用户显式授权的纯教学演示，严禁用于论文实证。
 
-1. **网络搜索**（优先）
+## 标准研究闭环
 
-```
-server: user-brave-search
-tool: brave_web_search
-params: { "query": "研究主题 + 关键词" }
-```
+1. **选题澄清与 5-Tuple 新颖性定位**：`start_research.py` + `finai novelty`（`StructuredNoveltyEngine` 输出 $(T,Y,I,S,K)$ 差异化定位矩阵）
+2. **识别设计与 DAG 审计**：`CausalMethodRouter` + `CausalDAGAuditor` + `PolicyGrounder`
+3. **实证执行与写稿门控**：`finai lab` 产出黄金表格与实证包 → `finai audit output/empirical_package.json` 门控核验
+4. **零漂移写稿与可执行审稿**：`\empval{}` 数值账本绑定 + 3 层反 DOI 劫持核验 + `AdversarialRefereeAgent`（8 项证伪压测）+ `RRWorkbench` 回复信
 
-2. **学术论文**
+## 强制学术约束
 
-```
-server: user-openalex
-tool: get_openalex_works
-params: { "query": "研究主题", "per_page": 25 }
-
-server: user-arxiv
-tool: semantic_search
-params: { "query": "研究主题" }
-
-server: user-semantic-scholar
-tool: search_semantic_scholar
-params: { "query": "研究主题", "limit": 20 }
-```
-
-3. **论文全文**
-
-```
-server: user-context7
-tool: get_context7_by_arxiv
-params: { "arxiv_id": "2301.12345" }
-
-server: user-context7
-tool: get_context7_by_query
-params: { "query": "研究主题", "max_results": 10 }
-```
-
-### 数据获取
-
-1. **财务数据**
-
-```
-server: user-yfinance
-tool: get_yf_financials
-params: { "ticker": "AAPL" }
-
-server: user-tushare
-tool: get_financial_report
-params: { "ts_code": "000001.SZ", "report_type": "income" }
-```
-
-2. **中国宏观数据**
-
-```
-server: user-financial
-tool: get_macro_china
-params: { "indicator": "cpi" }
-```
-
-3. **全球宏观数据**
-
-```
-server: user-wb-data
-tool: get_wb_indicator
-params: { "country_code": "CHN", "indicator": "wb_gdp_usd" }
-
-server: user-imf-data
-tool: get_imf_ifs
-params: { "country": "China", "indicator": "gdp_current_usd" }
-```
-
-## 工作流程
-
-1. **检索文献**：用MCP搜索 → 提取关键信息
-2. **分析论文**：贡献、方法、数据集、结果
-3. **设计实验**：假设、消融、配置
-4. **写作输出**：学术规范、引用来源
-
-## 约束
-
-- 引用必须标注DOI/ArXiv ID
-- 随机种子、数据集版本、参数必须记录
-- 多指标评估 + 统计显著性检验
-- 图表≥300 DPI
-
-## 数据来源优先级
-
-1. MCP获取（实时、优先）
-2. data/目录文件（用户提供）
-3. 模拟数据（仅演示，需确认）
+- 每一条引用必须经 `CitationVerifier` / `ClaimCitationAuditor` 核验真实 DOI / ArXiv ID 与摘要立场，严禁凭记忆编造文献
+- 聚类稳健标准误默认聚类至个体/处理层级；处理组聚类数 < 50 时必须报告 Wild Cluster Bootstrap $p$ 值；交错 DID 必须并列报告异质稳健估计量（CS / Sun-Abraham / Borusyak）与 `HonestDiD` 敏感性边界
+- 随机种子、样本筛选流（Sample Flow）与 SHA-256 数据指纹必须完整记录于 AEA 复现包（`replication_package.py`）
+- 所有出版级实证图采用 `pub_styles.py` 灰度安全预设，分辨率 ≥300 DPI
