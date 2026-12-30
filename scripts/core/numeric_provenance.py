@@ -717,6 +717,21 @@ class NumericLedger:
                         table_ref="tab:robustness",
                         raw_label=f"Multiple-testing {mht_key}",
                     )
+            adj_pvals = mht.get("adjusted_pvals")
+            if isinstance(adj_pvals, Mapping):
+                for ch_name in sorted(adj_pvals):
+                    p_val = _safe_float(adj_pvals[ch_name])
+                    if p_val is not None:
+                        ch_slug = _slugify(str(ch_name))
+                        ledger.add(
+                            f"mht.{ch_slug}.pval",
+                            p_val,
+                            unit="p",
+                            precision=4,
+                            source=f"empirical_package.multi_testing.adjusted_pvals.{ch_name}",
+                            table_ref="tab:robustness",
+                            raw_label=f"MHT adjusted p-value ({ch_name})",
+                        )
 
         # Keep deterministic sorted order
         ledger.entries = {k: ledger.entries[k] for k in sorted(ledger.entries)}

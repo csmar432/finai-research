@@ -153,7 +153,7 @@ def _get_mcp_server_cmd(server_name: str) -> list[str] | None:
         # Try all known MCP config paths
         for config_file in _MCP_CONFIG_PATHS:
             if config_file.exists():
-                with open(config_file) as f:
+                with open(config_file, encoding="utf-8") as f:
                     config = json.load(f)
                 servers = config.get("mcpServers", {})
                 if server_name in servers:
@@ -197,7 +197,7 @@ def _get_server_module_info(server_name: str) -> tuple[str, str] | None:
         if arg.startswith("-c"):
             continue
         import_match = re.search(
-            r"from\s+([\w_]+)\.server\s+import\s+(\w+)", arg
+            r"from\s+(?:mcp_servers\.)?([\w_]+)\.server\s+import\s+(\w+)", arg
         )
         if import_match:
             return (import_match.group(1), import_match.group(2))
@@ -231,16 +231,22 @@ def _call_via_venv_subprocess(server: str, tool: str, arguments: dict,
                 sys_path_insert = m.group(1)
                 break
 
-    # Build the invocation code
-    # sys_path_insert is the server directory (mcp_servers/) containing user_xxx/ packages
-    # module_path is "user_xxx" — import as module, not a function from it
-    path_setup = f"import sys; sys.path.insert(0, '{sys_path_insert}');" if sys_path_insert else ""
+    # Build the invocation code safely (use repr for Windows backslashes)
+    path_setup = f"import sys; sys.path.insert(0, {sys_path_insert!r});" if sys_path_insert else ""
     code = (
-        f"import json;"
+        f"import importlib, json;"
         f"{path_setup}"
-        f"import {module_path}.server as _mcp_mod;"
-        f"_a = {json.dumps(arguments)};"
-        f"_res = _mcp_mod._invoke({repr(tool)}, _a);"
+        f"_mcp_mod = None\n"
+        f"for _cand in ('mcp_servers.{module_path}.server', '{module_path}.server'):\n"
+        f"    try:\n"
+        f"        _mcp_mod = importlib.import_module(_cand)\n"
+        f"        break\n"
+        f"    except ImportError:\n"
+        f"        pass\n"
+        f"if _mcp_mod is None:\n"
+        f"    raise ImportError({module_path!r})\n"
+        f"_a = {json.dumps(arguments)}\n"
+        f"_res = _mcp_mod._invoke({repr(tool)}, _a)\n"
         f"print(json.dumps(_res, ensure_ascii=False, default=str))"
     )
 
@@ -271,6 +277,17 @@ def _call_via_venv_subprocess(server: str, tool: str, arguments: dict,
             server, tool, exc
         )
         return None
+
+
+def _has_mock_flag(obj: Any) -> bool:
+    """Recursively detect mock/simulated flags in an MCP tool payload."""
+    if isinstance(obj, dict):
+        if obj.get("_mock") is True or obj.get("data_source") == "MOCK" or obj.get("provenance") == "MOCK":
+            return True
+        return any(_has_mock_flag(v) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_has_mock_flag(item) for item in obj)
+    return False
 
 
 @dataclass
@@ -330,8 +347,14 @@ def call_mcp_tool(server: str, tool: str, arguments: dict,
     start = time.time()
     result = _call_via_venv_subprocess(server, tool, arguments, timeout)
     if result is not None:
-        return MCPResult(success=True, data=result, server=server, tool=tool,
-                         latency_ms=(time.time() - start) * 1000)
+        return MCPResult(
+            success=True,
+            data=result,
+            server=server,
+            tool=tool,
+            latency_ms=(time.time() - start) * 1000,
+            is_mock=_has_mock_flag(result),
+        )
 
     cmd = _get_mcp_server_cmd(server)
     if cmd is None:
@@ -346,6 +369,7 @@ def call_mcp_tool(server: str, tool: str, arguments: dict,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
         )
     except Exception as exc:
         return MCPResult(success=False, error=str(exc), server=server, tool=tool,
@@ -364,25 +388,27 @@ def call_mcp_tool(server: str, tool: str, arguments: dict,
         "params": {"name": tool, "arguments": arguments}
     }
 
+    payload = json.dumps(init_msg) + "\n" + json.dumps(call_msg) + "\n"
     try:
-        for msg in [init_msg, call_msg]:
-            proc.stdin.write(json.dumps(msg) + "\n")
-            proc.stdin.flush()
-        proc.stdin.close()
-        # v2.2 (2026-07-13, PR-2.3): removed the hard ``time.sleep(0.5)``.
-        # The original comment claimed to "let the MCP server start up",
-        # but in practice MCP servers respond within tens of ms once they
-        # receive the call message.  ``proc.wait(timeout=timeout)`` already
-        # blocks until the process exits, so the extra sleep just added
-        # 500ms of wall time to every MCP call.
-        proc.wait(timeout=timeout)
+        stdout, _stderr = proc.communicate(input=payload, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+        return MCPResult(
+            success=False,
+            error=f"MCP call timed out after {timeout}s",
+            server=server,
+            tool=tool,
+            latency_ms=(time.time() - start) * 1000,
+        )
     except Exception as exc:
+        proc.kill()
+        proc.communicate()
         return MCPResult(success=False, error=str(exc), server=server, tool=tool,
                          latency_ms=(time.time() - start) * 1000)
 
     try:
-        stdout = proc.stdout.read()
-        for line in stdout.split('\n'):
+        for line in (stdout or "").split("\n"):
             if not line.strip():
                 continue
             try:
@@ -390,25 +416,14 @@ def call_mcp_tool(server: str, tool: str, arguments: dict,
                 if resp.get("id") == 2:
                     if "result" in resp:
                         result_data = resp["result"]
-                        is_mock = False
-                        if isinstance(result_data, dict):
-                            def _has_mock(obj) -> bool:
-                                if isinstance(obj, dict):
-                                    if obj.get("_mock") is True:
-                                        return True
-                                    for v in obj.values():
-                                        if _has_mock(v):
-                                            return True
-                                elif isinstance(obj, list):
-                                    for item in obj:
-                                        if _has_mock(item):
-                                            return True
-                                return False
-                            is_mock = _has_mock(result_data)
-                        return MCPResult(success=True, data=result_data,
-                                         server=server, tool=tool,
-                                         latency_ms=(time.time() - start) * 1000,
-                                         is_mock=is_mock)
+                        return MCPResult(
+                            success=True,
+                            data=result_data,
+                            server=server,
+                            tool=tool,
+                            latency_ms=(time.time() - start) * 1000,
+                            is_mock=_has_mock_flag(result_data),
+                        )
                     if "error" in resp:
                         return MCPResult(success=False,
                                          error=resp["error"].get("message", str(resp["error"])),
@@ -688,6 +703,9 @@ class LLMGateway:
         list[LLMCallResult]
             Results in the same order as input prompts.
         """
+        if not prompts:
+            return []
+
         if not parallel:
             return [
                 self.generate(
@@ -701,7 +719,7 @@ class LLMGateway:
                 for p in prompts
             ]
 
-        # Parallel execution using ThreadPoolExecutor
+        # Parallel execution using ThreadPoolExecutor while preserving input order
         import concurrent.futures
 
         def _call_one(p: str) -> LLMCallResult:
@@ -717,7 +735,7 @@ class LLMGateway:
         results: list[LLMCallResult] = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(prompts), 8)) as executor:
             futures = [executor.submit(_call_one, p) for p in prompts]
-            for future in concurrent.futures.as_completed(futures):
+            for future in futures:
                 try:
                     results.append(future.result())
                 except Exception as exc:
@@ -732,7 +750,6 @@ class LLMGateway:
                         task_type="unknown",
                         latency_ms=0.0,
                     ))
-        # Restore original order
         return results
 
     def classify_task(self, text: str) -> RouterTask:
@@ -899,6 +916,8 @@ class LLMGateway:
         success: bool,
     ):
         """Append a record of the LLM call to short-term memory."""
+        if self.memory is None or getattr(self.memory, "short_term", None) is None:
+            return
         truncated_prompt = prompt[:200] + "..." if len(prompt) > 200 else prompt
 
         self.memory.short_term.append(Operation(
@@ -994,3 +1013,54 @@ class LLMGateway:
     def unregister_agent(self, agent_name: str) -> None:
         """Remove an agent from the tool-whitelist registry."""
         _agent_registry.unregister(agent_name)
+
+
+def serve_gateway_health(host: str = "0.0.0.0", port: int = 8000) -> None:
+    """Run a lightweight stdlib HTTP health/status server for container deployments."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    gateway = LLMGateway(memory=None)
+    started_at = time.time()
+
+    class _GatewayHandler(BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: Any) -> None:
+            return
+
+        def _write_json(self, status: int, payload: dict[str, Any]) -> None:
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:
+            if self.path in ("/health", "/status", "/"):
+                self._write_json(
+                    200,
+                    {
+                        "status": "healthy",
+                        "service": "llm_gateway",
+                        "uptime_seconds": round(time.time() - started_at, 1),
+                        "total_calls": gateway.stats.total_calls,
+                        "cached_calls": gateway.stats.cached_calls,
+                    },
+                )
+            else:
+                self._write_json(404, {"error": "Not Found"})
+
+    srv = ThreadingHTTPServer((host, port), _GatewayHandler)
+    print(f"LLMGateway health server listening on http://{host}:{port}/health", file=sys.stderr, flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+
+
+if __name__ == "__main__":
+    serve_gateway_health(
+        host=os.environ.get("HOST", "0.0.0.0"),
+        port=int(os.environ.get("PORT", "8000")),
+    )

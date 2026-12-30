@@ -374,10 +374,15 @@ def _check_llm(verify: bool = False) -> tuple[bool, str, list[ProblemItem]]:
 
     ds_key = all_env.get("DEEPSEEK_API_KEY", "").strip()
     relay_key = all_env.get("RELAY_API_KEY", "").strip()
+    openai_key = all_env.get("OPENAI_API_KEY", "").strip()
+    anthropic_key = all_env.get("ANTHROPIC_API_KEY", "").strip()
     ds_url = all_env.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip()
     relay_url = all_env.get("RELAY_BASE_URL", "https://api.b.ai").strip()
+    openai_url = all_env.get("OPENAI_BASE_URL", "https://api.openai.com").strip()
+    anthropic_url = all_env.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com").strip()
     ds_v1 = _normalize_openai_v1_base(ds_url)
     relay_v1 = _normalize_openai_v1_base(relay_url)
+    openai_v1 = _normalize_openai_v1_base(openai_url)
 
     available: list[str] = []
     problems: list[ProblemItem] = []
@@ -430,20 +435,47 @@ def _check_llm(verify: bool = False) -> tuple[bool, str, list[ProblemItem]]:
                     ))
             else:
                 available.append(f"DeepSeek ({_mask(ds_key)}) ⚠️基础检查")
-    else:
-        problems.append(ProblemItem(
-            category=ProblemCategory.API_KEY,
-            name="DEEPSEEK_API_KEY",
-            name_zh="DeepSeek API Key",
-            message="DeepSeek API Key 未配置",
-            fix_steps=[
-                "1. 访问 https://platform.deepseek.com 注册账号",
-                "2. 在 API Keys 页面创建新 Key（免费额度充足）",
-                "3. 将 Key 填入 .env: DEEPSEEK_API_KEY=sk-xxxx",
-                "4. 保存后重启 Cursor / Claude Code",
-            ],
-            severity="high",
-        ))
+
+    # ── OpenAI ─────────────────────────────────────────────────────────────
+    if openai_key:
+        if verify:
+            ok2, msg2 = _llm_chat_completion(
+                f"{openai_v1}/chat/completions",
+                openai_key,
+                "gpt-4o-mini",
+                timeout=15,
+            )
+            if ok2:
+                available.append(f"OpenAI ({_mask(openai_key)}) ✅ [gpt-4o-mini]")
+            else:
+                problems.append(ProblemItem(
+                    category=ProblemCategory.API_KEY,
+                    name="OPENAI_API_KEY",
+                    name_zh="OpenAI API Key",
+                    message=f"OpenAI Key 无效或不可达: {msg2}",
+                    fix_steps=["1. 检查 OPENAI_API_KEY 与 OPENAI_BASE_URL 配置"],
+                    severity="medium",
+                ))
+        else:
+            available.append(f"OpenAI ({_mask(openai_key)}) ⚠️基础检查")
+
+    # ── Anthropic ──────────────────────────────────────────────────────────
+    if anthropic_key:
+        if verify:
+            ok_ant, msg_ant = _probe_url(f"{anthropic_url.rstrip('/')}/v1/models", timeout=6)
+            if ok_ant:
+                available.append(f"Anthropic ({_mask(anthropic_key)}) ✅")
+            else:
+                problems.append(ProblemItem(
+                    category=ProblemCategory.NETWORK,
+                    name="ANTHROPIC_API_KEY",
+                    name_zh="Anthropic API",
+                    message=f"无法连接到 Anthropic API（{msg_ant}）",
+                    fix_steps=[f"1. 检查网络是否可访问 {anthropic_url}"],
+                    severity="medium",
+                ))
+        else:
+            available.append(f"Anthropic ({_mask(anthropic_key)}) ⚠️基础检查")
 
     # ── Relay 中转 ─────────────────────────────────────────────────────
     if relay_key:
@@ -545,13 +577,28 @@ def _check_llm(verify: bool = False) -> tuple[bool, str, list[ProblemItem]]:
         status = "，".join(available)
         return True, f"✅ LLM 可用: {status}", problems
 
-    if ds_key and any(
+    if not any(p.category == ProblemCategory.API_KEY for p in problems) and not ds_key:
+        problems.append(ProblemItem(
+            category=ProblemCategory.API_KEY,
+            name="DEEPSEEK_API_KEY",
+            name_zh="DeepSeek API Key",
+            message="未配置任何可用的 LLM API Key（DEEPSEEK_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY / RELAY_API_KEY）",
+            fix_steps=[
+                "1. 访问 https://platform.deepseek.com 注册账号（或配置 OPENAI_API_KEY / ANTHROPIC_API_KEY）",
+                "2. 在 API Keys 页面创建新 Key（免费额度充足）",
+                "3. 将 Key 填入 .env.local: DEEPSEEK_API_KEY=sk-xxxx",
+                "4. 保存后重启 Cursor / Claude Code",
+            ],
+            severity="high",
+        ))
+
+    if (ds_key or relay_key or openai_key or anthropic_key) and any(
         p.category == ProblemCategory.NETWORK and p.name != "HOST_AGENT_CONTEXT"
         for p in problems
     ):
         return False, "❌ LLM 不可用（网络问题）", problems
 
-    return False, "❌ 没有可用的 LLM（请配置 DEEPSEEK_API_KEY 或启动 ollama serve）", problems
+    return False, "❌ 没有可用的 LLM（请配置 DEEPSEEK_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY 或启动 ollama serve）", problems
 
 
 # ─────────────────────────────────────────────────────────────────────────────

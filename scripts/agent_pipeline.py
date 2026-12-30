@@ -1953,25 +1953,35 @@ class AgentPipeline:
                     interaction=ir,
                 )
         elif ir.needs_input and not _setup_already_handled:
-            # Agent 宿主必须读取 interaction.questions 并向用户转述；此处停止推进
-            qs = "; ".join(ir.questions) if ir.questions else ir.action_needed
-            print(
-                f"\n⚠️  需要用户确认（非 TTY / Agent 模式，已停止自动继续）:\n"
-                f"   action={ir.action_needed}\n"
-                f"   {qs}\n"
-                f"   limitations={ir.limitations or []}\n",
-                file=sys.stderr,
-            )
-            return AgentPipelineResult(
-                config=self.config,
-                success=False,
-                errors=[
-                    f"InteractionResult.needs_input=True ({ir.action_needed}); "
-                    "host agent must ask the user before retrying.",
-                ],
-                total_latency_ms=(time.time() - start_time) * 1000,
-                interaction=ir,
-            )
+            if ir.action_needed == "ask_api_key" and ir.llm_available:
+                # Optional paid data MCP keys (TUSHARE/CSMAR/EODHD) must NOT abort
+                # non-TTY / FINAI_AUTOPILOT writing runs when an LLM is available.
+                lim_str = ", ".join(ir.limitations) if ir.limitations else "none"
+                print(
+                    f"\nℹ️  非交互模式下跳过可选数据源 API Key 提示，继续执行写作流水线 "
+                    f"(受限数据源: {lim_str})\n",
+                    file=sys.stderr,
+                )
+            else:
+                # Agent 宿主必须读取 interaction.questions 并向用户转述；此处停止推进
+                qs = "; ".join(ir.questions) if ir.questions else ir.action_needed
+                print(
+                    f"\n⚠️  需要用户确认（非 TTY / Agent 模式，已停止自动继续）:\n"
+                    f"   action={ir.action_needed}\n"
+                    f"   {qs}\n"
+                    f"   limitations={ir.limitations or []}\n",
+                    file=sys.stderr,
+                )
+                return AgentPipelineResult(
+                    config=self.config,
+                    success=False,
+                    errors=[
+                        f"InteractionResult.needs_input=True ({ir.action_needed}); "
+                        "host agent must ask the user before retrying.",
+                    ],
+                    total_latency_ms=(time.time() - start_time) * 1000,
+                    interaction=ir,
+                )
 
         # ── 可视化延迟启动 ─────────────────────────────────────────────────
         # 可视化服务器在用户首个 HITL gate 触发后才启动。
@@ -2099,7 +2109,7 @@ class AgentPipeline:
                 hasattr(self._orchestrator._hitl_gate, "get_pending")):
             pending_records = self._orchestrator._hitl_gate.get_pending()
             if pending_records:
-                hitl_gates = {rec.gate_id: rec for rec in pending_records}
+                hitl_gates = {rec.stage: rec for rec in pending_records}
 
         push_wf_to_canvas(
             steps,
@@ -3065,24 +3075,94 @@ class AgentPipeline:
             result.outline = orchestrator_result.stage_results[
                 PipelineStage.OUTLINE
             ].output
+            outline_text = self._extract_stage_text(result.outline)
+            if outline_text:
+                qg = self._run_quality_check("outline", outline_text)
+                arr = self._run_auto_review("outline", outline_text)
+                if qg:
+                    result.quality_reports["outline"] = qg
+                if arr:
+                    result.auto_review_reports["outline"] = arr
         if PipelineStage.LITERATURE in orchestrator_result.stage_results:
             result.literature = orchestrator_result.stage_results[
                 PipelineStage.LITERATURE
             ].output
+            lit_text = self._extract_stage_text(result.literature)
+            if lit_text:
+                qg = self._run_quality_check("literature", lit_text)
+                arr = self._run_auto_review("literature", lit_text)
+                if qg:
+                    result.quality_reports["literature"] = qg
+                if arr:
+                    result.auto_review_reports["literature"] = arr
+        if PipelineStage.PLOTTING in orchestrator_result.stage_results:
+            result.plotting = orchestrator_result.stage_results[
+                PipelineStage.PLOTTING
+            ].output
+            plotting_text = self._extract_stage_text(result.plotting)
+            if plotting_text:
+                qg = self._run_quality_check("plotting", plotting_text)
+                if qg:
+                    result.quality_reports["plotting"] = qg
+
+        pre_gate_blocked = False
         if PipelineStage.WRITING in orchestrator_result.stage_results:
             result.writing = orchestrator_result.stage_results[
                 PipelineStage.WRITING
             ].output
+            writing_text = self._extract_stage_text(result.writing)
+            if writing_text:
+                qg = self._run_quality_check("writing", writing_text)
+                arr = self._run_auto_review("writing", writing_text)
+                if qg:
+                    result.quality_reports["writing"] = qg
+                if arr:
+                    result.auto_review_reports["writing"] = arr
+                if not self._run_writing_pre_gate(
+                    result, writing_text, output_dir=self.config.output_dir
+                ):
+                    pre_gate_blocked = True
+                    result.success = False
         if PipelineStage.REFINEMENT in orchestrator_result.stage_results:
             result.refinement = orchestrator_result.stage_results[
                 PipelineStage.REFINEMENT
             ].output
+            refinement_text = self._extract_stage_text(result.refinement)
+            if refinement_text:
+                qg = self._run_quality_check("refinement", refinement_text)
+                arr = self._run_auto_review("refinement", refinement_text)
+                if qg:
+                    result.quality_reports["refinement"] = qg
+                if arr:
+                    result.auto_review_reports["refinement"] = arr
 
-        # Mirror run(): PDF only when the pipeline fully completes (no HITL pause).
+        hitl_gates: dict = {}
+        if (
+            self._orchestrator._hitl_gate
+            and hasattr(self._orchestrator._hitl_gate, "get_pending")
+        ):
+            pending_records = self._orchestrator._hitl_gate.get_pending()
+            if pending_records:
+                hitl_gates = {rec.stage: rec for rec in pending_records}
+        push_wf_to_canvas(
+            steps,
+            orchestrator_result.stage_results,
+            topic=self.config.topic or "",
+            hitl_gates=hitl_gates if hitl_gates else None,
+            trace=orchestrator_result.trace,
+            hitl_paused_at=(
+                orchestrator_result.hitl_paused_at.value
+                if orchestrator_result.hitl_paused_at
+                else None
+            ),
+        )
+
+        # Mirror run(): PDF only when the pipeline fully completes (no HITL pause and pre-gate passed).
         if (
             _REPORT_GEN_AVAILABLE
             and orchestrator_result.hitl_paused_at is None
             and orchestrator_result.success
+            and not pre_gate_blocked
         ):
             resume_pdf_outline: dict = {}
             if result.outline and isinstance(result.outline, dict):
@@ -3170,19 +3250,14 @@ class AgentPipeline:
         node_data["_status"] = status
         self._live_stages[stage.value] = node_data
 
-        # Convert to step-like dict
-        class _FakeStep:
-            def __init__(self, stage_val):
-                self.stage = type("FakeStage", (), {"value": stage_val})()
-        class _FakeResult:
-            def __init__(self, status_val, data):
-                self.status = status_val
-                for k, v in data.items():
-                    setattr(self, k, v)
-
-        _LiveUpdateResult(status, node_data)
         fake_steps = [_LiveUpdateStep(s) for s in self._live_stages.keys()]
-        fake_results = {type("S", (), {"value": k}): _LiveUpdateResult(v.get("_status", "pending"), v) for k, v in self._live_stages.items()}
+        fake_results = {
+            st.stage: _LiveUpdateResult(
+                self._live_stages[st.stage.value].get("_status", "pending"),
+                self._live_stages[st.stage.value],
+            )
+            for st in fake_steps
+        }
 
         push_wf_to_canvas(
             fake_steps,

@@ -47,6 +47,13 @@ try:
 except ImportError:
     HAS_MCP = False
     import asyncio
+    from types import SimpleNamespace as _SimpleNamespace
+
+    def Tool(**kwargs):  # type: ignore[misc]
+        return _SimpleNamespace(**kwargs)
+
+    def TextContent(**kwargs):  # type: ignore[misc]
+        return _SimpleNamespace(**kwargs)
 
 from mcp_servers.mcp_mock_helper import check_mock_permission
 

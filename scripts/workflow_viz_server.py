@@ -612,9 +612,26 @@ def get_empirical_html(html_path: Path | None = None) -> tuple[bytes, int]:
                 if trace_path.exists()
                 else None
             )
+            dag_data = None
+            for dag_name in ("causal_dag_payload.json", "causal_dag.json"):
+                dag_path = target.parent / dag_name
+                if dag_path.exists():
+                    dag_data = json.loads(dag_path.read_text(encoding="utf-8"))
+                    break
+            rr_path = target.parent / "rr_workbench.json"
+            rr_data = (
+                json.loads(rr_path.read_text(encoding="utf-8"))
+                if rr_path.exists()
+                else None
+            )
             figs = collect_figure_assets(target.parent / "figures")
             rendered = render_empirical_explorer_html(
-                pkg, figures=figs, gold_tables_md=gold_md, trace_index=trace_data
+                pkg,
+                figures=figs,
+                gold_tables_md=gold_md,
+                trace_index=trace_data,
+                causal_dag_payload=dag_data,
+                rr_workbench_payload=rr_data,
             )
             return rendered.encode("utf-8"), 200
         except Exception:
@@ -644,7 +661,58 @@ def get_trace_html(output_dir: Path | None = None) -> tuple[bytes, int]:
             if isinstance(raw, list):
                 claims = [c for c in raw if isinstance(c, dict)]
             elif isinstance(raw, dict):
-                claims = list(raw.get("claims") or raw.get("entries") or [])
+                if raw.get("claims") or raw.get("entries"):
+                    claims = [c for c in (raw.get("claims") or raw.get("entries") or []) if isinstance(c, dict)]
+                else:
+                    for m in raw.get("macros") or []:
+                        if isinstance(m, dict):
+                            claims.append({
+                                "section": m.get("section") or "Manuscript",
+                                "claim": f"{m.get('raw') or m.get('key')} -> {m.get('formatted', 'UNBOUND')}",
+                                "table_ref": m.get("table_ref") or m.get("source") or "—",
+                                "verified": m.get("bound", True) is not False,
+                            })
+                    for t in raw.get("table_refs") or []:
+                        if isinstance(t, dict):
+                            claims.append({
+                                "section": t.get("section") or "Manuscript",
+                                "claim": t.get("snippet") or t.get("raw") or f"Table {t.get('label', '')}",
+                                "table_ref": t.get("resolved_slot") or t.get("slot") or t.get("label") or "—",
+                                "verified": t.get("resolved", True) is not False,
+                            })
+                    for f in raw.get("figure_refs") or []:
+                        if isinstance(f, dict):
+                            fig_obj = f.get("figure") if isinstance(f.get("figure"), dict) else {}
+                            claims.append({
+                                "section": f.get("section") or "Manuscript",
+                                "claim": f.get("snippet") or f.get("raw") or f"Figure {f.get('label', '')}",
+                                "figure_ref": fig_obj.get("path") or fig_obj.get("id") or f.get("figure_path") or f.get("label") or "—",
+                                "verified": f.get("resolved", True) is not False,
+                            })
+                    for n in raw.get("inline_numbers") or []:
+                        if isinstance(n, dict):
+                            claims.append({
+                                "section": n.get("section") or "Manuscript",
+                                "claim": f"{n.get('kind', 'number')}: {n.get('raw', n.get('value'))}",
+                                "source": n.get("matched_key") or "inline",
+                                "verified": n.get("status") not in ("drifted", "unbound"),
+                            })
+                    for oc in raw.get("causal_overclaims") or []:
+                        if isinstance(oc, dict):
+                            claims.append({
+                                "section": oc.get("section") or "Manuscript",
+                                "claim": oc.get("snippet") or oc.get("phrase") or "Causal overclaim",
+                                "source": oc.get("reason") or oc.get("pattern") or "overclaim",
+                                "verified": False,
+                            })
+                    for af in raw.get("audit_findings") or []:
+                        if isinstance(af, dict):
+                            claims.append({
+                                "section": af.get("location") or af.get("section") or "Manuscript",
+                                "claim": af.get("message") or af.get("code") or "Audit finding",
+                                "source": af.get("code") or "audit",
+                                "verified": af.get("severity") != "error",
+                            })
         except Exception:
             claims = []
 
@@ -848,6 +916,37 @@ class WFHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 self.send_json({"error": str(e)}, 500)
 
+        elif path == "/gate_approved":
+            try:
+                content_length = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(content_length)
+                payload = json.loads(body.decode("utf-8")) if body else {}
+                stage_name = str(payload.get("stage") or "")
+                gate_file = PROJECT_ROOT / ".cache" / "wf_gate_approved.json"
+                gate_file.parent.mkdir(parents=True, exist_ok=True)
+                gate_file.write_text(
+                    json.dumps(payload, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+                cur = load_data()
+                nodes = cur.get("nodes", [])
+                if isinstance(nodes, list) and stage_name:
+                    changed = False
+                    for node in nodes:
+                        if isinstance(node, dict) and node.get("id") in (stage_name, f"gate_{stage_name}"):
+                            node["status"] = "已通过" if node.get("type") == "gate" else "已完成"
+                            node["is_paused"] = False
+                            changed = True
+                    if changed:
+                        if isinstance(cur.get("meta"), dict) and cur["meta"].get("hitl_paused_at") == stage_name:
+                            cur["meta"]["hitl_paused_at"] = None
+                        save_data(cur)
+                self.send_json({"ok": True, "stage": stage_name})
+            except json.JSONDecodeError as e:
+                self.send_json({"error": f"Invalid JSON: {e}"}, 400)
+            except Exception as e:
+                self.send_json({"error": str(e)}, 500)
+
         elif path == "/clear_queue":
             write_queue([])
             save_data(dict(DEFAULT_DATA))
@@ -882,7 +981,7 @@ class VisualizationServer:
         try:
             import urllib.request
 
-            with urllib.request.urlopen(f"http://localhost:{self.port}/wf_status", timeout=1) as resp:
+            with urllib.request.urlopen(f"http://localhost:{self.port}/status", timeout=1) as resp:
                 return resp.status == 200
         except Exception:
             return False

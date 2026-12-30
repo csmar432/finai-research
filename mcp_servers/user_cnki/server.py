@@ -241,6 +241,15 @@ def _build_cnki_search_params(query: str, year_from: int, year_to: int,
     }
 
 
+def _make_soup(html: str):
+    if BeautifulSoup is None:
+        return None
+    try:
+        return BeautifulSoup(html, "lxml")
+    except Exception:
+        return BeautifulSoup(html, "html.parser")
+
+
 def _parse_cnki_search_results(html: str, max_results: int = 20) -> dict:
     """Parse CNKI search results page.
 
@@ -251,7 +260,9 @@ def _parse_cnki_search_results(html: str, max_results: int = 20) -> dict:
     papers = []
     total = 0
 
-    soup = BeautifulSoup(html, "lxml")
+    soup = _make_soup(html)
+    if soup is None:
+        return {"total": 0, "papers": [], "error": "beautifulsoup4 is not installed"}
 
     # Try to find result count
     count_elem = soup.select_one(".total, .result-count, .count")
@@ -418,7 +429,9 @@ def _parse_cnki_detail_page(html: str, base_info: dict) -> dict:
     if not html:
         return {**base_info, "error": "Failed to fetch page"}
 
-    soup = BeautifulSoup(html, "lxml")
+    soup = _make_soup(html)
+    if soup is None:
+        return {**base_info, "error": "beautifulsoup4 is not installed"}
 
     result = {**base_info}
 
@@ -641,8 +654,7 @@ TOOL_HANDLERS = {
 
 # ─── MCP Server Entry Point ────────────────────────────────────────────────────
 
-def main():
-    import asyncio
+async def main():
     from mcp.server import Server, NotificationOptions
     from mcp.server.stdio import stdio_server
     from mcp.types import Tool, TextContent
@@ -680,22 +692,20 @@ def main():
             return [TextContent(type="text", text=json.dumps(
                 {"error": str(exc)}, ensure_ascii=False))]
 
-    async def amain():
-        async with stdio_server() as (read_stream, write_stream):
-            await server.run(
-                read_stream, write_stream,
-                InitializationOptions(
-                    server_name="user-cnki",
-                    server_version="1.0.0",
-                    capabilities=server.get_capabilities(
-                        notification_options=NotificationOptions(),
-                        experimental_capabilities={},
-                    ),
+    async with stdio_server() as (read_stream, write_stream):
+        await server.run(
+            read_stream, write_stream,
+            InitializationOptions(
+                server_name="user-cnki",
+                server_version="1.0.0",
+                capabilities=server.get_capabilities(
+                    notification_options=NotificationOptions(),
+                    experimental_capabilities={},
                 ),
-            )
-
-    asyncio.run(amain())
+            ),
+        )
 
 
 if __name__ == "__main__":
-    main()
+    import asyncio
+    asyncio.run(main())

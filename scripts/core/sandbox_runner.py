@@ -25,7 +25,10 @@ Usage:
 
 from __future__ import annotations
 
+import ast
+import importlib.util
 import logging
+import os
 import time
 from dataclasses import dataclass, field
 from enum import Enum
@@ -146,6 +149,7 @@ class LocalSandboxRunner:
         self.allowed_files = set(allowed_files or [])
         self.blocked_imports = blocked_imports or set(self.BLOCKED_IMPORTS.values())
         self.timeout = timeout_seconds
+        self.tier = SandboxTier.PROCESS
         self._execution_log: list[SandboxResult] = []
 
     def run(
@@ -177,24 +181,50 @@ class LocalSandboxRunner:
         start = time.time()
         blocked: list[str] = []
 
-        # 检查危险代码模式
-        code_lower = code.lower()
-
-        # 危险导入检查
-        for imp in self.blocked_imports:
-            if f"import {imp}" in code or f"from {imp} import" in code:
-                blocked.append(f"blocked_import:{imp}")
-
-        # 危险内置函数检查
-        for dangerous in ["eval", "exec", "__import__"]:
-            if dangerous in code_lower:
-                blocked.append(f"dangerous_builtin:{dangerous}")
-
-        # 危险文件操作检查（如果不是允许的文件）
-        if not allowed_files and not self.allowed_files:
-            for op in ["open(", "read(", "write(", ".to_csv(", ".to_excel("]:
-                if op in code_lower:
-                    blocked.append(f"file_operation:{op}")
+        # AST-based security inspection (avoids false positives on identifiers like
+        # `evaluate` / `execute` while catching multi-module `import sys, os` and dunder access)
+        try:
+            tree = ast.parse(code)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        root = alias.name.split(".")[0]
+                        if root in self.blocked_imports:
+                            tag = f"blocked_import:{root}"
+                            if tag not in blocked:
+                                blocked.append(tag)
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    root = node.module.split(".")[0]
+                    if root in self.blocked_imports:
+                        tag = f"blocked_import:{root}"
+                        if tag not in blocked:
+                            blocked.append(tag)
+                elif isinstance(node, ast.Name):
+                    if node.id in ("eval", "exec", "__import__"):
+                        tag = f"dangerous_builtin:{node.id}"
+                        if tag not in blocked:
+                            blocked.append(tag)
+                elif isinstance(node, ast.Attribute):
+                    if node.attr.startswith("__") and node.attr.endswith("__"):
+                        tag = f"dangerous_dunder:{node.attr}"
+                        if tag not in blocked:
+                            blocked.append(tag)
+                if isinstance(node, ast.Call) and not allowed_files and not self.allowed_files:
+                    if isinstance(node.func, ast.Name) and node.func.id == "open":
+                        if "file_operation:open(" not in blocked:
+                            blocked.append("file_operation:open(")
+                    elif isinstance(node.func, ast.Attribute) and node.func.attr in (
+                        "read",
+                        "write",
+                        "to_csv",
+                        "to_excel",
+                    ):
+                        tag = f"file_operation:{node.func.attr}("
+                        if tag not in blocked:
+                            blocked.append(tag)
+        except SyntaxError:
+            # Let subprocess surface Python's native SyntaxError without bypassing AST for runnable code
+            pass
 
         # 如果有危险操作，返回阻止结果
         if blocked:
@@ -292,26 +322,30 @@ class E2BRunner:
         network_whitelist: list[str] | None = None,
         verbose: bool = False,
     ):
-        self.api_key = api_key
+        self.api_key = api_key or os.environ.get("E2B_API_KEY")
         self.template = template
         self.default_timeout = timeout_seconds
         self.allowed_files = allowed_files or []
         self.network_whitelist = network_whitelist or []
         self.verbose = verbose
+        self.tier = SandboxTier.MICROVM
         self._e2b_available = self._check_e2b()
         self._execution_log: list[SandboxResult] = []
 
     def _check_e2b(self) -> bool:
-        """检查 E2B SDK 是否可用。"""
-        try:
-            return True
-        except ImportError:
+        """检查 E2B SDK 是否已安装（无导入副作用）。"""
+        has_sdk = (
+            importlib.util.find_spec("e2b_code_interpreter") is not None
+            or importlib.util.find_spec("e2b") is not None
+        )
+        if not has_sdk:
             logger.warning(
-                "[E2BRunner] e2b-sdk not installed. "
-                "Run: pip install e2b-sdk. "
+                "[E2BRunner] e2b-code-interpreter not installed. "
+                "Run: pip install e2b-code-interpreter. "
                 "Falling back to LocalSandboxRunner."
             )
             return False
+        return True
 
     def run(
         self,
@@ -357,13 +391,37 @@ class E2BRunner:
 
         # E2B 执行
         try:
+            if importlib.util.find_spec("e2b_code_interpreter") is not None:
+                from e2b_code_interpreter import Sandbox as E2BSandbox
+
+                sb_kwargs: dict[str, Any] = {"timeout": int(timeout)}
+                if self.api_key:
+                    sb_kwargs["api_key"] = self.api_key
+                with E2BSandbox(**sb_kwargs) as sandbox:
+                    exec_res = sandbox.run_code(code, envs=env_vars or {})
+                    stdout_str = "\n".join(getattr(exec_res.logs, "stdout", []) or []) if hasattr(exec_res, "logs") else getattr(exec_res, "stdout", "")
+                    stderr_str = "\n".join(getattr(exec_res.logs, "stderr", []) or []) if hasattr(exec_res, "logs") else getattr(exec_res, "stderr", "")
+                    has_err = getattr(exec_res, "error", None) is not None
+                    res_obj = SandboxResult(
+                        stdout=stdout_str,
+                        stderr=stderr_str or (str(exec_res.error) if has_err else ""),
+                        exit_code=1 if has_err else getattr(exec_res, "exit_code", 0),
+                        execution_time_ms=(time.time() - start) * 1000,
+                        tier=SandboxTier.MICROVM,
+                        sandbox_id=getattr(sandbox, "sandbox_id", ""),
+                        is_safe=True,
+                    )
+                    self._execution_log.append(res_obj)
+                    return res_obj
+
             import e2b
 
-            sandbox_config = {
+            sandbox_config: dict[str, Any] = {
                 "template": self.template,
                 "timeout": int(timeout),
             }
-
+            if self.api_key:
+                sandbox_config["api_key"] = self.api_key
             if allowed_files or self.allowed_files:
                 sandbox_config["allowed_files"] = allowed_files or self.allowed_files
             if network_whitelist or self.network_whitelist:
@@ -373,8 +431,7 @@ class E2BRunner:
 
             with e2b.Sandbox(**sandbox_config) as sandbox:
                 result = sandbox.run(code, env_vars=env_vars or {})
-
-                return SandboxResult(
+                res_obj = SandboxResult(
                     stdout=result.stdout,
                     stderr=result.stderr,
                     exit_code=result.exit_code,
@@ -383,6 +440,8 @@ class E2BRunner:
                     sandbox_id=sandbox.sandbox_id,
                     is_safe=True,
                 )
+                self._execution_log.append(res_obj)
+                return res_obj
 
         except Exception as exc:
             logger.error(f"[E2BRunner] E2B execution failed: {exc}")
@@ -475,7 +534,7 @@ class E2BRunner:
             "success_count": sum(1 for r in self._execution_log if r.success),
             "blocked_count": sum(1 for r in self._execution_log if r.blocked_operations),
             "avg_time_ms": sum(r.execution_time_ms for r in self._execution_log) / len(self._execution_log),
-            "tier": self.tier.value if self._execution_log else "none",
+            "tier": self._execution_log[-1].tier.value if self._execution_log else self.tier.value,
             "e2b_available": self._e2b_available,
         }
 
@@ -498,7 +557,7 @@ def create_runner(
         runner = create_runner(SandboxTier.MICROVM)
     """
     if tier == SandboxTier.MICROVM:
-        api_key = kwargs.pop("api_key", None) or __import__("os").get("E2B_API_KEY")
+        api_key = kwargs.pop("api_key", None) or os.environ.get("E2B_API_KEY")
         if api_key:
             return E2BRunner(api_key=api_key, **kwargs)
         else:

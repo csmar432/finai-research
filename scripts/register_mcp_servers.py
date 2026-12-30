@@ -106,10 +106,10 @@ def get_server_entry(module: str) -> dict:
         "args": [
             "-c",
             (
-                f"import asyncio; import sys; "
-                f"sys.path.insert(0, '{ROOT}/mcp_servers'); "
-                f"from {module}.server import main; "
-                f"asyncio.run(main())"
+                f"import asyncio, inspect, sys; "
+                f"sys.path.insert(0, {str(ROOT)!r}); "
+                f"from mcp_servers.{module}.server import main; "
+                f"_r = main(); asyncio.run(_r) if inspect.iscoroutine(_r) else None"
             ),
         ],
         "env": {},

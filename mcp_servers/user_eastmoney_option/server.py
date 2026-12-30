@@ -32,11 +32,11 @@ from pathlib import Path
 warnings.filterwarnings("ignore")
 _log = logging.getLogger("user-eastmoney-option")
 
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mcp_servers.mcp_mock_helper import MOCK_WARNING, check_mock_permission
-
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(_PROJECT_ROOT))
 
 try:
     from dotenv import load_dotenv
@@ -54,7 +54,7 @@ try:
     from mcp.types import Tool, TextContent
     from mcp.server.models import InitializationOptions
 except ImportError:
-    print("ERROR: mcp package required. pip install mcp", flush=True)
+    print("ERROR: mcp package required. pip install mcp", file=sys.stderr, flush=True)
     sys.exit(1)
 
 server = Server("user-eastmoney-option")

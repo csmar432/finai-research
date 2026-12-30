@@ -261,7 +261,9 @@ def _normalize_seeds(
     # Also inspect inference block in pkg for stochastic methods needing seeds
     inference = pkg.get("inference") or {}
     if isinstance(inference, Mapping):
-        few_cluster = str(inference.get("few_cluster_method") or "").lower()
+        few_cluster = str(
+            inference.get("few_cluster") or inference.get("few_cluster_method") or ""
+        ).lower()
         existing_procs = {entry["procedure"].lower() for entry in out}
         if few_cluster in ("wild_cluster_bootstrap", "randomization_inference", "both"):
             if not any("bootstrap" in p or "wild" in p or "randomization" in p for p in existing_procs):

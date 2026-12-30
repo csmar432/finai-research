@@ -193,7 +193,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ── review ───────────────────────────────────────────────
     p_review = subparsers.add_parser("review", help="稿件规范审计与可执行证伪审稿")
-    p_review.add_argument("--manuscript", required=True, help="待审稿件路径 (.md/.tex)")
+    p_review.add_argument(
+        "--manuscript",
+        "--draft",
+        dest="manuscript",
+        required=True,
+        help="待审稿件路径 (.md/.tex)",
+    )
     p_review.add_argument("--package", default="", help="可选 empirical_package.json 路径")
     p_review.add_argument(
         "--venue",
@@ -221,6 +227,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ── studio ───────────────────────────────────────────────
     p_studio = subparsers.add_parser("studio", help="启动 Unified Studio Hub HTTP 服务")
+    p_studio.add_argument(
+        "target",
+        nargs="?",
+        default="",
+        help="可选：empirical_explorer.html 路径或包含实证产物的目录",
+    )
     p_studio.add_argument("--output-dir", default="./output", help="包含 empirical_explorer.html 的目录")
     p_studio.add_argument("--port", type=int, default=8502, help="监听端口")
     p_studio.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
@@ -498,6 +510,7 @@ def lab_cmd(args: Any) -> int:
     pipeline.step3_robustness()
     pkg_path = pipeline._write_empirical_package()
     fig_summary = pipeline.step3b_generate_figures(style=style)
+    pkg_path = pipeline._write_empirical_package() or pkg_path
 
     explorer_html = fig_summary.get("explorer_html")
     print("\n✅ Empirical Lab Run Complete:")
@@ -723,8 +736,15 @@ def studio_cmd(args: Any) -> int:
     """Start Unified Studio Hub HTTP server."""
     from scripts.workflow_viz_server import main as viz_main
 
+    raw_target = str(getattr(args, "target", "") or "").strip()
+    if raw_target:
+        tp = Path(raw_target)
+        out_dir = tp.parent if (tp.is_file() or tp.suffix.lower() in (".html", ".htm", ".json")) else tp
+    else:
+        out_dir = Path(str(getattr(args, "output_dir", "./output") or "./output"))
+
     cli_args = [
-        "--output-dir", str(getattr(args, "output_dir", "./output")),
+        "--output-dir", str(out_dir),
         "--port", str(getattr(args, "port", 8502)),
     ]
     if getattr(args, "no_open", False):

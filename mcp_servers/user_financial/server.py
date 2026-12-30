@@ -46,7 +46,7 @@ try:
     from mcp.types import Tool, TextContent
     from mcp.server.models import InitializationOptions
 except ImportError:
-    print("ERROR: mcp package required. pip install mcp", flush=True)
+    print("ERROR: mcp package required. pip install mcp", file=sys.stderr, flush=True)
     sys.exit(1)
 
 server = Server("user-financial")

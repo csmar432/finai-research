@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,7 +48,7 @@ try:
     from mcp.types import Tool, TextContent
     from mcp.server.models import InitializationOptions
 except ImportError:
-    print("ERROR: mcp package required. Run: pip install mcp", flush=True)
+    print("ERROR: mcp package required. Run: pip install mcp", file=sys.stderr, flush=True)
     sys.exit(1)
 
 server = Server("user-latex-mcp")
@@ -56,43 +57,67 @@ server = Server("user-latex-mcp")
 # ─────────────────────────────────────────────────────────────────────────────
 # 路径配置
 # ─────────────────────────────────────────────────────────────────────────────
-LATEXMK_BIN = "/Library/TeX/Distributions/.DefaultTeX/Contents/Programs/texbin/latexmk"
-for _p in [
-    "/opt/homebrew/bin/latexmk",
-    "/usr/local/bin/latexmk",
-    "/usr/bin/latexmk",          # Linux (Debian/Ubuntu/Arch)
-    "/Library/TeX/texbin/latexmk",
-]:
-    if Path(_p).exists():
-        LATEXMK_BIN = _p
-        break
+def _resolve_tex_bin(name: str, fallbacks: list[str]) -> str:
+    found = shutil.which(name)
+    if found:
+        return found
+    for cand in fallbacks:
+        if Path(cand).exists():
+            return cand
+    return fallbacks[0] if fallbacks else name
 
-CHKTEX_BIN = "/opt/homebrew/bin/chktex"
-for _p in [
-    "/opt/homebrew/bin/chktex",
-    "/usr/local/bin/chktex",
-    "/usr/bin/chktex",           # Linux (Debian/Ubuntu)
-]:
-    if Path(_p).exists():
-        CHKTEX_BIN = _p
-        break
 
-INKSCAPE_BIN = "/opt/homebrew/bin/inkscape"
-for _p in [
-    "/opt/homebrew/bin/inkscape",
-    "/Applications/Inkscape.app/Contents/Resources/bin/inkscape",
-    "/usr/bin/inkscape",         # Linux
-    "/snap/bin/inkscape",        # Linux snap
-]:
-    if Path(_p).exists():
-        INKSCAPE_BIN = _p
-        break
+LATEXMK_BIN = _resolve_tex_bin(
+    "latexmk",
+    [
+        "/Library/TeX/texbin/latexmk",
+        "/opt/homebrew/bin/latexmk",
+        "/usr/local/bin/latexmk",
+        "/usr/bin/latexmk",
+        "/Library/TeX/Distributions/.DefaultTeX/Contents/Programs/texbin/latexmk",
+    ],
+)
 
-PDFLATEX_BIN = "/opt/homebrew/bin/pdflatex"
+CHKTEX_BIN = _resolve_tex_bin(
+    "chktex",
+    [
+        "/opt/homebrew/bin/chktex",
+        "/usr/local/bin/chktex",
+        "/usr/bin/chktex",
+    ],
+)
+
+INKSCAPE_BIN = _resolve_tex_bin(
+    "inkscape",
+    [
+        "/opt/homebrew/bin/inkscape",
+        "/Applications/Inkscape.app/Contents/Resources/bin/inkscape",
+        "/usr/bin/inkscape",
+        "/snap/bin/inkscape",
+    ],
+)
+
+PDFLATEX_BIN = _resolve_tex_bin(
+    "pdflatex",
+    [
+        "/Library/TeX/texbin/pdflatex",
+        "/opt/homebrew/bin/pdflatex",
+        "/usr/local/bin/pdflatex",
+        "/usr/bin/pdflatex",
+    ],
+)
+
+_DANGEROUS_TEX_RE = re.compile(
+    r"\\(?:write18|input|include|openin|openout|catcode|csname|newwrite|newread|immediate)\b",
+    re.IGNORECASE,
+)
 
 
 def _find_bin(name: str) -> str | None:
-    for p in [f"/opt/homebrew/bin/{name}", f"/usr/local/bin/{name}"]:
+    found = shutil.which(name)
+    if found:
+        return found
+    for p in [f"/Library/TeX/texbin/{name}", f"/opt/homebrew/bin/{name}", f"/usr/local/bin/{name}", f"/usr/bin/{name}"]:
         if Path(p).exists():
             return p
     return None
@@ -441,16 +466,24 @@ async def handle_latex_compile(args: dict) -> list[TextContent]:
 
     if latexmk_path:
         r = _run(
-            [latexmk_path, f"-{engine}", "-synctex=1", "-interaction=nonstopmode", "-pdf", str(tex_path)],
+            [
+                latexmk_path,
+                f"-{engine}",
+                "-no-shell-escape",
+                "-synctex=1",
+                "-interaction=nonstopmode",
+                "-pdf",
+                str(tex_path),
+            ],
             cwd=tex_dir,
             timeout=120,
         )
     else:
         base_cmd = {
-            "pdflatex": [PDFLATEX_BIN, "-interaction=nonstopmode", "-synctex=1"],
-            "xelatex": ["xelatex", "-interaction=nonstopmode"],
-            "lualatex": ["lualatex", "-interaction=nonstopmode"],
-        }.get(engine, [PDFLATEX_BIN, "-interaction=nonstopmode"])
+            "pdflatex": [PDFLATEX_BIN, "-no-shell-escape", "-interaction=nonstopmode", "-synctex=1"],
+            "xelatex": [_find_bin("xelatex") or "xelatex", "-no-shell-escape", "-interaction=nonstopmode"],
+            "lualatex": [_find_bin("lualatex") or "lualatex", "-no-shell-escape", "-interaction=nonstopmode"],
+        }.get(engine, [PDFLATEX_BIN, "-no-shell-escape", "-interaction=nonstopmode"])
 
         for _i in range(passes):
             r = _run(base_cmd + [str(tex_path)], cwd=tex_dir, timeout=60)
@@ -537,7 +570,7 @@ async def handle_latex_to_pdf(args: dict) -> list[TextContent]:
     try:
         for _i in range(3):
             r = _run(
-                [PDFLATEX_BIN, "-interaction=nonstopmode", "-halt-on-error", tmp_tex],
+                [PDFLATEX_BIN, "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", tmp_tex],
                 timeout=30,
             )
         pdf_out = Path(tmp_tex).with_suffix(".pdf")
@@ -566,6 +599,13 @@ async def handle_latex_render_formula(args: dict) -> list[TextContent]:
     fmt = args.get("format", "svg")
     scale = args.get("scale", 2.0)
 
+    bad_match = _DANGEROUS_TEX_RE.search(formula or "")
+    if bad_match:
+        return [TextContent(type="text", text=json.dumps({
+            "success": False,
+            "error": f"Formula contains disallowed TeX primitive: {bad_match.group(0)}",
+        }, ensure_ascii=False))]
+
     latex_code = (
         "\\documentclass[border=2pt]{standalone}\n"
         "\\usepackage{amsmath}\n"
@@ -583,7 +623,11 @@ async def handle_latex_render_formula(args: dict) -> list[TextContent]:
         tmp_tex = f.name
 
     try:
-        subprocess.run([PDFLATEX_BIN, "-interaction=nonstopmode", tmp_tex], capture_output=True, timeout=30)
+        subprocess.run(
+            [PDFLATEX_BIN, "-no-shell-escape", "-interaction=nonstopmode", tmp_tex],
+            capture_output=True,
+            timeout=30,
+        )
         pdf_out = Path(tmp_tex).with_suffix(".pdf")
         if not pdf_out.exists():
             return [TextContent(type="text", text=json.dumps({"success": False, "error": "PDF not generated"}))]
