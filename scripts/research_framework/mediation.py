@@ -57,6 +57,13 @@ import pandas as pd
 import statsmodels.api as sm
 
 
+__all__ = [
+    "MediationResult",
+    "sobel",
+    "bootstrap",
+    "classify_mediation",
+]
+
 warnings.warn(
     "scripts.research_framework.mediation is DEPRECATED as of v1.8.6 "
     "(2026-07-12). Use scripts.research_framework.mediation_test.MediationTest "

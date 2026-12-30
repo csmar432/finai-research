@@ -26,6 +26,8 @@ from scripts.research_directions import (
 
 from scripts.core.data_warning_notifier import warn as _data_warn
 
+__all__ = ["InternationalFinanceDirection"]
+
 
 class InternationalFinanceDirection(BaseResearchDirection):
     """

@@ -7,10 +7,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /workspace
 
-# Copy only deps first (for Docker layer caching)
-COPY pyproject.toml requirements.txt .env.example ./
-RUN pip install --no-cache-dir -e ".[all]" 2>/dev/null || \
-    pip install --no-cache-dir pandas numpy scipy statsmodels scikit-learn matplotlib seaborn requests
+# Copy Hatchling force-included paths and package sources before editable install
+# so build failures surface loudly instead of being masked.
+COPY pyproject.toml requirements.txt README.md .env.example ./
+COPY config/ ./config/
+COPY templates/ ./templates/
+COPY knowledge/ ./knowledge/
+COPY mcp_servers/ ./mcp_servers/
+COPY scripts/ ./scripts/
+RUN pip install --no-cache-dir -e ".[all]"
 
 COPY . .
 

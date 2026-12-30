@@ -1,7 +1,7 @@
 # Scripts Index · 脚本索引
 
 > 本文件是 `scripts/` 目录的权威索引。每个脚本都有分类标签和使用说明。
-> 最后更新: 2026-12-01（`v0.6.2` 自动对账）
+> 最后更新: 2026-12-30（`v0.6.3` 自动对账）
 
 ---
 
@@ -9,15 +9,15 @@
 
 | 分类 | 数量 | 说明 |
 |------|------|------|
-| 🚀 Entry Points (`scripts/*.py`) | 106 | 顶级入口脚本（含统一 `finai` CLI） |
+| 🚀 Entry Points (`scripts/*.py`) | 106 | 顶级入口脚本（含 CLI） |
 | 📦 Core Modules (`scripts/core/`) | 123 | 核心库（被其他模块导入）|
-| 📊 Research Framework (`scripts/research_framework/`) | 64 | 计量方法模块（63 个非 `__init__` 模块） |
+| 📊 Research Framework (`scripts/research_framework/`) | 64 | 计量方法模块 |
 | 🧭 Research Directions (`scripts/research_directions/`) | 15 | 研究方向领域 |
-| 🧪 Tests (`tests/`) | 703 | 测试文件 |
+| 🧪 Tests (`tests/`) | 706 | 测试文件 |
 | 🔌 MCP Servers (`mcp_servers/user_*/`) | 43 | MCP 数据源 |
-| **合计（仅 Python 文件）** | **1011** | 不含 MCP / docs / tests fixtures |
+| **合计（仅 Python 文件）** | **1014** | 不含 MCP / docs / tests fixtures |
 
-> 自动生成于 2026-12-01 (`v0.6.2`)
+> 自动生成于 2026-12-30
 ---
 
 ## 一、Entry Points · 用户入口
@@ -221,4 +221,4 @@ report_*.py           # 报告生成（小写下划线）
 
 ---
 
-*本索引由 `scripts/SCRIPTS_INDEX.md` 维护，最后更新: 2026-12-01（`v0.6.2` 自动对账）*
+*本索引由 `scripts/SCRIPTS_INDEX.md` 维护，最后更新: 2026-12-30（自动对账）

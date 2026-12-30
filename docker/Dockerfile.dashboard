@@ -25,9 +25,8 @@ COPY config/ ./config/
 COPY templates/ ./templates/
 COPY knowledge/ ./knowledge/
 COPY mcp_servers/ ./mcp_servers/
-RUN pip install --no-cache-dir -e .
-
 COPY scripts/ ./scripts/
+RUN pip install --no-cache-dir -e ".[web]" "plotly>=5.21.0,<8.0"
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app

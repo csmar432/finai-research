@@ -25,6 +25,16 @@ from scripts.research_directions import (
     get_registry,
 )
 
+__all__ = [
+    "DigitalFinanceDataError",
+    "DigitalFinanceDirection",
+    "MCP_TUSHARE",
+    "MCP_FINANCIAL",
+    "MCP_YFINANCE",
+    "DEFAULT_DFI_DIR",
+    "DEFAULT_CSMAR_DIR",
+]
+
 _log = logging.getLogger(__name__)
 
 
@@ -132,20 +142,19 @@ class DigitalFinanceDirection(BaseResearchDirection):
     def _try_tushare(self) -> pd.DataFrame | None:
         """Try to fetch data via Tushare MCP."""
         try:
-            from scripts.core.dynamic_tools import get_mcp_tool
-
-            tool = get_mcp_tool(MCP_TUSHARE, "get_financial_report")
-            if tool is None:
-                return None
-
-            result = tool(
-                ts_code="000001.SZ",
-                report_type="balance",
-                start_date="20130101",
-                end_date="20231231",
+            result = self._fetch_via_mcp(
+                MCP_TUSHARE,
+                "get_financial_report",
+                {
+                    "ts_code": "000001.SZ",
+                    "report_type": "balance",
+                    "start_date": "20130101",
+                    "end_date": "20231231",
+                },
             )
-            if result and isinstance(result, list) and len(result) > 0:
-                df = pd.DataFrame(result)
+            rows = result.get("data") if isinstance(result, dict) else result
+            if isinstance(rows, list) and len(rows) > 0:
+                df = pd.DataFrame(rows)
                 df["data_source"] = "tushare"
                 return df
         except Exception as e:
@@ -155,15 +164,14 @@ class DigitalFinanceDirection(BaseResearchDirection):
     def _try_financial_mcp(self) -> pd.DataFrame | None:
         """Try to fetch macro data via financial MCP."""
         try:
-            from scripts.core.dynamic_tools import get_mcp_tool
-
-            tool = get_mcp_tool(MCP_FINANCIAL, "get_macro_china")
-            if tool is None:
-                return None
-
-            result = tool(indicator="dfi_index")
-            if result and isinstance(result, list) and len(result) > 0:
-                df = pd.DataFrame(result)
+            result = self._fetch_via_mcp(
+                MCP_FINANCIAL,
+                "get_macro_china",
+                {"indicator": "dfi_index"},
+            )
+            rows = result.get("data") if isinstance(result, dict) else result
+            if isinstance(rows, list) and len(rows) > 0:
+                df = pd.DataFrame(rows)
                 df["data_source"] = "financial_mcp"
                 return df
         except Exception as e:
@@ -479,19 +487,21 @@ class DigitalFinanceDirection(BaseResearchDirection):
             )
 
         specifications = [
-            ("(1)", ["dfi_index"], [], False, False),
-            ("(2)", ["dfi_index"], ["size", "age", "lev"], True, False),
-            ("(3)", ["dfi_index"], ["size", "age", "lev"], True, True),
+            ("(1)", "roa", ["dfi_index"], False, False),
+            ("(2)", "roa", ["dfi_index", "size", "age", "lev"], True, False),
+            ("(3)", "roa", ["dfi_index", "size", "age", "lev"], True, True),
         ]
 
         results = []
-        for spec_id, y_vars, x_vars, with_controls, with_fe in specifications:
+        for spec_id, y_col, x_cols, with_controls, with_fe in specifications:
+            eff_x = [c for c in x_cols if c in panel.columns]
             try:
                 if use_linearmodels:
                     from linearmodels.panel import PanelOLS
+                    import statsmodels.api as sm
 
                     panel_clean = panel.dropna(
-                        subset=y_vars + x_vars + ["firm_id", "year"]
+                        subset=[y_col, *eff_x, "firm_id", "year"]
                     )
                     if len(panel_clean) < 10:
                         _log.warning(
@@ -501,25 +511,28 @@ class DigitalFinanceDirection(BaseResearchDirection):
                         continue
 
                     panel_clean = panel_clean.set_index(["firm_id", "year"])
-                    y = panel_clean[y_vars[0]]
-                    X = panel_clean[x_vars]
+                    y = panel_clean[y_col]
+                    X = panel_clean[eff_x] if with_fe else sm.add_constant(panel_clean[eff_x], has_constant="add")
 
-                    if with_fe:
-                        mod = PanelOLS(y, X, entity_effects=True, time_effects=False)
-                    else:
-                        mod = PanelOLS(y, X, entity_effects=False)
-
+                    mod = PanelOLS(
+                        y,
+                        X,
+                        entity_effects=with_fe,
+                        time_effects=False,
+                        drop_absorbed=True,
+                    )
                     res = mod.fit(cov_type="clustered", cluster_entity=True)
 
-                    coef = float(res.params.iloc[0]) if len(res.params) > 0 else None
-                    se = float(res.std_errors.iloc[0]) if len(res.std_errors) > 0 else None
-                    t_stat = float(res.tstats.iloc[0]) if len(res.tstats) > 0 else None
-                    p_value = float(res.pvalues.iloc[0]) if len(res.pvalues) > 0 else None
+                    coef = float(res.params["dfi_index"])
+                    se = float(res.std_errors["dfi_index"])
+                    t_stat = float(res.tstats["dfi_index"])
+                    p_value = float(res.pvalues["dfi_index"])
                     r_squared = float(res.rsquared) if hasattr(res, "rsquared") else None
                 else:
                     import statsmodels.api as sm
 
-                    panel_clean = panel.dropna(subset=y_vars + x_vars + ["firm_id"])
+                    req = [y_col, *eff_x] + (["firm_id"] if "firm_id" in panel.columns else [])
+                    panel_clean = panel.dropna(subset=req)
                     if len(panel_clean) < 10:
                         _log.warning(
                             "[DigitalFinance] Spec %s: insufficient observations (%d)",
@@ -527,16 +540,18 @@ class DigitalFinanceDirection(BaseResearchDirection):
                         )
                         continue
 
-                    y = panel_clean[y_vars[0]]
-                    X = panel_clean[x_vars]
-                    X = sm.add_constant(X)
+                    y = panel_clean[y_col]
+                    X = sm.add_constant(panel_clean[eff_x], has_constant="add")
                     mod = sm.OLS(y, X)
-                    res = mod.fit(cov_type="cluster", cov_kwds={"groups": panel_clean["firm_id"]})
+                    if "firm_id" in panel_clean.columns and panel_clean["firm_id"].nunique() >= 2:
+                        res = mod.fit(cov_type="cluster", cov_kwds={"groups": panel_clean["firm_id"]})
+                    else:
+                        res = mod.fit(cov_type="HC1")
 
-                    coef = float(res.params.iloc[1]) if len(res.params) > 1 else None
-                    se = float(res.bse.iloc[1]) if len(res.bse) > 1 else None
-                    t_stat = float(res.tvalues.iloc[1]) if len(res.tvalues) > 1 else None
-                    p_value = float(res.pvalues.iloc[1]) if len(res.pvalues) > 1 else None
+                    coef = float(res.params["dfi_index"])
+                    se = float(res.bse["dfi_index"])
+                    t_stat = float(res.tvalues["dfi_index"])
+                    p_value = float(res.pvalues["dfi_index"])
                     r_squared = float(res.rsquared) if hasattr(res, "rsquared") else None
 
                 results.append({
@@ -878,9 +893,11 @@ class DigitalFinanceDirection(BaseResearchDirection):
                 res = mod.fit()
             idx = 1  # skip const
 
+        ses = getattr(res, "std_errors", getattr(res, "bse", None))
+        tstats = getattr(res, "tstats", getattr(res, "tvalues", None))
         coef = float(res.params.iloc[idx]) if len(res.params) > idx else None
-        se = float(res.std_errors.iloc[idx]) if len(res.std_errors) > idx else None
-        t_stat = float(res.tstats.iloc[idx]) if len(res.tstats) > idx else None
+        se = float(ses.iloc[idx]) if ses is not None and len(ses) > idx else None
+        t_stat = float(tstats.iloc[idx]) if tstats is not None and len(tstats) > idx else None
         p_value = float(res.pvalues.iloc[idx]) if len(res.pvalues) > idx else None
         r_squared = float(res.rsquared) if hasattr(res, "rsquared") else None
         n_obs = len(panel_clean)

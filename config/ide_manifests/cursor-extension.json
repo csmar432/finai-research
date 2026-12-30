@@ -1,7 +1,7 @@
 {
   "name": "finai-research-workflow",
   "displayName": "FinAI Research Workflow",
-  "description": "End-to-end AI agent for economic & financial research papers. 43 MCP data sources, 42 econometric methods, 17 Skills, 45 journal templates.",
+  "description": "Trustworthy empirical economics & finance AI OS: 43 MCP servers, 63 econometric modules, 18 AI skills, 30 journal templates.",
   "version": "1.0.0",
   "publisher": "csmar432",
   "engines": {
@@ -35,7 +35,6 @@
     "onLanguage:markdown",
     "workspaceContains:REFINED_DESIGN.md"
   ],
-  "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {

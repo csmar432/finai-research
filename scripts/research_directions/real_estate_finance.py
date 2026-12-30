@@ -26,6 +26,8 @@ from scripts.research_directions import (
 
 from scripts.core.data_warning_notifier import warn as _data_warn
 
+__all__ = ["RealEstateFinanceDirection"]
+
 logger = logging.getLogger(__name__)
 
 
@@ -264,107 +266,151 @@ class RealEstateFinanceDirection(BaseResearchDirection):
         """Run econometric regressions for real estate finance.
 
         Methods:
-            1. DID (Borusyak et al. 2024) for Three Red Lines effect
-            2. RDD for housing price at policy threshold
+            1. Staggered / Imputation DID (``ModernDiDEngine.bjs_imputation``) or TWFE/OLS
+            2. Sharp RDD (``RDDEngine``) for housing price at policy/leverage threshold
             3. Event study for urban investment bond spreads
-            4. Spatial regression for land price spillovers
+            4. Spatial Durbin / SAR regression (``SpatialRegressionEngine``)
         """
         try:
-            import pandas as pd
+            import statsmodels.api as sm
+            from scripts.research_framework.gold_tables import _absorb_twoway
+            from scripts.research_framework.modern_did import ModernDiDEngine
+            from scripts.research_framework.rdd import RDDEngine
+            from scripts.research_framework.spatial_regression import SpatialRegressionEngine
 
-            df = panel.get("df", [])
+            df = panel.get("df", panel.get("panel", []))
             if isinstance(df, list):
                 df = pd.DataFrame(df)
             if not isinstance(df, pd.DataFrame) or df.empty:
                 return {"status": "no_data", "tables": {}}
 
+            work = df.copy()
+            if "year" in work.columns and (
+                "post_three_redlines" not in work.columns or "post_property_tax" not in work.columns
+            ):
+                work = self._add_treatment_variables(work)
+
             results: dict = {"status": "success", "tables": {}}
 
-            # ── 1. DID: Three Red Lines effect (Borusyak et al. 2024) ─────
-            try:
-                from scripts.research_framework.modern_did import (
-                    BorusyakHullJaravelSpillover,
-                )
+            y_candidates = ["housing_price", "property_price", "house_price_index", "leverage_ratio"]
+            y_col = next((c for c in y_candidates if c in work.columns), None)
+            unit_col = "city" if "city" in work.columns else ("firm_id" if "firm_id" in work.columns else None)
+            covs = [c for c in ("gdp_growth", "population", "mortgage_rate") if c in work.columns]
 
-                required_cols = {
-                    "y": ["housing_price", "leverage_ratio", "land_volume"],
-                    "treatment": "post_three_redlines",
-                }
-                if all(c in df.columns for c in required_cols["y"]):
-                    did_model = BorusyakHullJaravelSpillover(
-                        data=df,
-                        outcome="housing_price",
-                        treatment="post_three_redlines",
-                        covariates=[
-                            "gdp_growth",
-                            "population",
-                            "mortgage_rate",
-                        ],
-                    )
-                    did_res = did_model.fit()
-                    results["tables"]["table1_three_redlines"] = did_res
-            except Exception as exc:
-                logger.warning("Three Red Lines Borusyak DID failed: %s", exc)
+            # Build a genuine DID treatment indicator (group × post) if not already present
+            treat_col = None
+            for cand in ("did", "post_property_tax"):
+                if cand in work.columns and work[cand].nunique() >= 2:
+                    treat_col = cand
+                    break
+            if treat_col is None and "post_three_redlines" in work.columns:
+                if "leverage_ratio" in work.columns:
+                    med_lev = float(pd.to_numeric(work["leverage_ratio"], errors="coerce").median())
+                    work["_high_lev_did"] = (
+                        (pd.to_numeric(work["leverage_ratio"], errors="coerce") >= med_lev)
+                        & (pd.to_numeric(work["post_three_redlines"], errors="coerce") > 0)
+                    ).astype(float)
+                    if work["_high_lev_did"].nunique() >= 2:
+                        treat_col = "_high_lev_did"
+                if treat_col is None and work["post_three_redlines"].nunique() >= 2:
+                    treat_col = "post_three_redlines"
 
-            # ── 2. OLS DID (fallback) ────────────────────────────────────────
-            if "table1_three_redlines" not in results.get("tables", {}):
+            # ── 1. BJS Imputation DID via ModernDiDEngine ───────────────────
+            if y_col and treat_col and unit_col and "year" in work.columns:
                 try:
-                    from scripts.econometrics import DIDRegression
-
-                    did_reg = DIDRegression(
-                        data=df,
-                        y="housing_price",
-                        treatment="post_three_redlines",
-                        post="post_three_redlines",
-                        treated_groups=["treated"],
-                        post_period="2020",
+                    did_eng = ModernDiDEngine(
+                        df=work,
+                        y_var=y_col,
+                        treat_var=treat_col,
+                        time_var="year",
+                        unit_var=unit_col,
+                        x_vars=covs,
+                        cluster_var=unit_col,
                     )
-                    results["tables"]["table1_three_redlines"] = did_reg.fit(
-                        cluster="city"
+                    bjs_res = did_eng.bjs_imputation()
+                    results["tables"]["table1_three_redlines"] = bjs_res.to_dict()
+                except Exception as exc:
+                    logger.debug("BJS imputation DID fallback to TWFE/OLS: %s", exc)
+
+            # ── 2. Real TWFE / OLS DID fallback ─────────────────────────────
+            if "table1_three_redlines" not in results["tables"] and y_col and treat_col:
+                try:
+                    reg_cols = [treat_col, *covs]
+                    req = [y_col, *reg_cols] + ([unit_col] if unit_col else []) + (["year"] if "year" in work.columns else [])
+                    sub = work.dropna(subset=list(dict.fromkeys(req))).copy()
+                    if len(sub) >= len(reg_cols) + 3:
+                        num_df = sub[[y_col, *reg_cols]].apply(pd.to_numeric, errors="coerce")
+                        use_time_fe = "year" in sub.columns and treat_col != "post_three_redlines"
+                        if unit_col and sub[unit_col].nunique() >= 2:
+                            num_df = _absorb_twoway(
+                                num_df,
+                                [y_col, *reg_cols],
+                                sub[unit_col],
+                                sub["year"] if use_time_fe else None,
+                            )
+                            X_df = num_df[reg_cols]
+                        else:
+                            X_df = sm.add_constant(num_df[reg_cols], has_constant="add")
+                        fit_ols = (
+                            sm.OLS(num_df[y_col], X_df).fit(
+                                cov_type="cluster", cov_kwds={"groups": sub[unit_col]}
+                            )
+                            if (unit_col and sub[unit_col].nunique() >= 2)
+                            else sm.OLS(num_df[y_col], X_df).fit(cov_type="HC1")
+                        )
+                        results["tables"]["table1_three_redlines"] = {
+                            "estimator": "twfe_ols",
+                            "coef": float(fit_ols.params[treat_col]),
+                            "se": float(fit_ols.bse[treat_col]),
+                            "pval": float(fit_ols.pvalues[treat_col]),
+                            "n_obs": int(len(sub)),
+                            "r_squared": float(fit_ols.rsquared),
+                        }
+                except Exception as exc:
+                    logger.warning("Three Red Lines TWFE/OLS fallback failed: %s", exc)
+
+            # ── 3. Sharp RDD via RDDEngine ──────────────────────────────────
+            if y_col and ("distance_threshold" in work.columns or "leverage_ratio" in work.columns):
+                try:
+                    run_col = "distance_threshold" if "distance_threshold" in work.columns else "leverage_ratio"
+                    cutoff_val = 0.0 if run_col == "distance_threshold" else 0.70
+                    rdd_eng = RDDEngine(
+                        df=work,
+                        y_var=y_col,
+                        x_var=run_col,
+                        cutoff=cutoff_val,
+                        covariate_vars=covs or None,
+                    )
+                    rdd_res = rdd_eng.fit()
+                    results["tables"]["table2_rdd"] = (
+                        rdd_res.to_dict() if hasattr(rdd_res, "to_dict") else vars(rdd_res)
                     )
                 except Exception as exc:
-                    logger.warning("Three Red Lines OLS DID fallback failed: %s", exc)
+                    logger.warning("Housing price RDD failed: %s", exc)
 
-            # ── 3. RDD for housing price at policy threshold ────────────────
-            try:
-                from scripts.research_framework.modern_did import (
-                    RDDRegression,
-                )
-
-                if "leverage_ratio" in df.columns and "distance_threshold" in df.columns:
-                    rdd = RDDRegression(
-                        data=df,
-                        outcome="housing_price",
-                        running="leverage_ratio",
-                        threshold=0.0,
-                        bandwidth=0.05,
-                    )
-                    results["tables"]["table2_rdd"] = rdd.fit()
-            except Exception as exc:
-                logger.warning("Housing price RDD failed: %s", exc)
-
-            # ── 4. Event study for urban investment bond spreads ──────────────
+            # ── 4. Event study for urban investment bond spreads ────────────
             if "chengtou_bond" in panel or "chengtou_bond" in (
-                v
-                for v in (panel.get("description", "") or "").split()
+                v for v in (panel.get("description", "") or "").split()
             ):
                 results["tables"]["table3_event_study"] = self._event_study_placeholder()
 
-            # ── 5. Spatial regression for land price spillovers ──────────────
-            try:
-                from scripts.econometrics_extended import SpatialRegression
-
-                spatial_cols = ["land_price", "lat", "lon"]
-                if all(c in df.columns for c in spatial_cols):
-                    sp = SpatialRegression(
-                        data=df,
-                        y="land_price",
-                        W_type="distance",
-                        model_type="SDM",
+            # ── 5. Spatial regression via SpatialRegressionEngine ───────────
+            sp_y = "land_price" if "land_price" in work.columns else ("land_revenue" if "land_revenue" in work.columns else None)
+            if sp_y and {"lat", "lon"}.issubset(work.columns) and covs:
+                try:
+                    coords = work[["lat", "lon"]].to_numpy(dtype=float)
+                    sp_eng = SpatialRegressionEngine(
+                        df=work,
+                        y_var=sp_y,
+                        x_vars=covs,
+                        coords=coords,
                     )
-                    results["tables"]["table4_spatial"] = sp.fit()
-            except Exception as exc:
-                logger.warning("Land price spatial regression failed: %s", exc)
+                    sp_res = sp_eng.fit(model_type="sdm")
+                    results["tables"]["table4_spatial"] = (
+                        sp_res.to_dict() if hasattr(sp_res, "to_dict") else vars(sp_res)
+                    )
+                except Exception as exc:
+                    logger.warning("Land price spatial regression failed: %s", exc)
 
             if not results["tables"]:
                 return {"status": "no_valid_regression", "tables": {}}

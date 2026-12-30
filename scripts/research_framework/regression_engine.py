@@ -309,72 +309,11 @@ class RegressionEngine:
     ) -> tuple[np.ndarray, np.ndarray]:
         """Compute Cameron-Gelbach-Miller (2011) two-way clustered standard errors.
 
-        V = V_cl1 + V_cl2 - V_pooled
-
-        Uses the cluster-robust variance estimator (CR0) with bias correction
-        for small samples.
-
-        Args:
-            X: Design matrix (n_obs x n_params)
-            y: Response vector (n_obs,)
-            cluster1: First clustering variable (e.g., firm_id)
-            cluster2: Second clustering variable (e.g., year)
-
-        Returns:
-            (params, se) — coefficient estimates and clustered standard errors
+        Delegates to ``modern_did._two_way_clustered_se`` (CR1 DoF + MultiIndex intersection).
         """
-        n, k = X.shape
-        residuals = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+        from scripts.research_framework.modern_did import _two_way_clustered_se
 
-        # Compute OLS Hessian (information matrix)
-        # bread = (X'X / n)^{-1} — inverse of (X'X) / n
-        XtX = X.T @ X
-        try:
-            XtX_inv = np.linalg.inv(XtX)
-        except np.linalg.LinAlgError:
-            XtX_inv = np.linalg.pinv(XtX)
-        bread = XtX_inv  # (k x k)
-
-        def _one_way_meat(X_mat, eps, cl):
-            """Compute one-way clustered meat matrix."""
-            g = cl
-            unique_g = np.unique(g)
-            M = np.zeros((k, k))
-            for gv in unique_g:
-                mask = g == gv
-                xi = X_mat[mask]  # (n_g x k)
-                ei = eps[mask]    # (n_g,)
-                mi = xi.T @ ei  # (k,) — inner product: sum over observations in cluster g
-                M += np.outer(mi, mi)  # (k, k) — outer product
-            n_groups = len(unique_g)
-            if n_groups > 1:
-                M *= n_groups / (n_groups - 1)  # BCH correction
-            return M
-
-        # Three one-way meats
-        m1 = _one_way_meat(X, residuals, cluster1)
-        m2 = _one_way_meat(X, residuals, cluster2)
-
-        # Union clustering (pooled)
-        combined = np.array([cluster1, cluster2])
-        # np.char.add handles string dtype safely across numpy 1.x
-        combined_hash = np.char.add(np.char.add(combined[0].astype(str), "_"), combined[1].astype(str))
-        _, uniq_idx = np.unique(combined_hash, return_index=True)
-        # Pooled: compute using union group IDs
-        pooled_labels, inv_pooled = np.unique(combined_hash, return_inverse=True)
-        m_pooled = _one_way_meat(X, residuals, inv_pooled)
-
-        # Two-way meat (CGM bias-corrected)
-        meat = m1 + m2 - m_pooled
-
-        # Variance-covariance: bread @ meat @ bread / n
-        vcov = bread @ meat @ bread / n
-        se = np.sqrt(np.diag(vcov))
-
-        # Recompute params using all available data
-        params = np.linalg.lstsq(X, y, rcond=None)[0]
-
-        return params, se
+        return _two_way_clustered_se(X, y, cluster1, cluster2)
 
     def two_way_clustered_fit(
         self,

@@ -81,10 +81,91 @@ class LiteratureParser:
     def __init__(self, use_mcp: bool = True):
         self.use_mcp = use_mcp
 
-    def parse_arxiv(self, arxiv_id: str) -> dict:
-        """Parse paper by ArXiv ID using Context7 MCP."""
-        # Use context7 MCP to get full text, then extract sections
-        # Returns: {"title", "authors", "year", "methodology", "sample_size", "key_findings", "limitations"}
+    def parse_arxiv(self, arxiv_id: str, raw_text: str | None = None) -> dict:
+        """Parse paper by ArXiv ID (or supplied text/Atom XML) into structured metadata."""
+        clean_id = re.sub(r"^arxiv:", "", (arxiv_id or "").strip(), flags=re.IGNORECASE)
+        if not clean_id:
+            return {
+                "arxiv_id": "",
+                "title": "",
+                "abstract": "",
+                "authors": [],
+                "year": None,
+                "sections": {},
+                "methodology": [],
+                "sample_size": None,
+                "key_findings": [],
+                "limitations": [],
+                "error": "Empty arxiv_id",
+            }
+
+        # If caller supplied raw text directly (or passed multi-line text), parse offline
+        text_source = raw_text if raw_text is not None else ("\n" in clean_id and clean_id or None)
+        title = ""
+        abstract = ""
+        authors: list[str] = []
+        year: int | None = None
+
+        # Infer approximate year from YYMM.NNNNN ArXiv ID prefix when available
+        m_id_yr = re.match(r"^(\d{2})(\d{2})\.\d+", clean_id)
+        if m_id_yr:
+            yy = int(m_id_yr.group(1))
+            year = (2000 + yy) if yy <= 80 else (1900 + yy)
+
+        if text_source is None and self.use_mcp:
+            try:
+                resp = _SESSION.get(
+                    f"https://export.arxiv.org/api/query?id_list={clean_id}",
+                    timeout=8,
+                )
+                if getattr(resp, "status_code", 0) == 200 and getattr(resp, "text", ""):
+                    xml_txt = resp.text
+                    entry_m = re.search(r"<entry>(.*?)</entry>", xml_txt, re.DOTALL)
+                    entry_body = entry_m.group(1) if entry_m else xml_txt
+                    t_m = re.search(r"<title>(.*?)</title>", entry_body, re.DOTALL)
+                    if t_m:
+                        title = re.sub(r"\s+", " ", t_m.group(1)).strip()
+                    s_m = re.search(r"<summary>(.*?)</summary>", entry_body, re.DOTALL)
+                    if s_m:
+                        abstract = re.sub(r"\s+", " ", s_m.group(1)).strip()
+                    authors = [
+                        re.sub(r"\s+", " ", n).strip()
+                        for n in re.findall(r"<author>\s*<name>(.*?)</name>", entry_body, re.DOTALL)
+                        if n.strip()
+                    ]
+                    pub_m = re.search(r"<published>(\d{4})-", entry_body)
+                    if pub_m:
+                        year = int(pub_m.group(1))
+            except Exception as exc:
+                _log.debug("ArXiv API fetch skipped for %s: %s", clean_id, exc)
+
+        combined_text = "\n".join(p for p in (text_source or "", title, abstract) if p)
+        if text_source and not title:
+            first_line = next((ln.strip() for ln in text_source.splitlines() if ln.strip()), "")
+            title = first_line[:200]
+        if text_source and not abstract:
+            abs_m = re.search(
+                r"(?is)\babstract\b[:\s]*\n?(.*?)(?=\n\s*(?:1\.?\s+)?introduction\b|\Z)",
+                text_source,
+            )
+            if abs_m:
+                abstract = re.sub(r"\s+", " ", abs_m.group(1)).strip()[:2000]
+
+        sections = self._extract_sections(text_source) if text_source else (
+            {"Abstract": abstract} if abstract else {}
+        )
+        return {
+            "arxiv_id": clean_id.splitlines()[0][:64],
+            "title": title,
+            "abstract": abstract,
+            "authors": authors,
+            "year": year,
+            "sections": sections,
+            "methodology": self._extract_methodology(combined_text) if combined_text else [],
+            "sample_size": self._extract_sample_size(combined_text) if combined_text else None,
+            "key_findings": self._extract_findings(combined_text) if combined_text else [],
+            "limitations": [],
+        }
 
     def parse_doi(self, doi: str) -> dict:
         """Parse paper by DOI using CrossRef API."""
@@ -136,12 +217,17 @@ class LiteratureParser:
 
     def _extract_sections(self, text: str) -> dict[str, str]:
         """Extract named sections from paper text."""
+        sec_names = (
+            r"(?:Abstract|Introduction|Background|Literature\s+Review|"
+            r"Empirical\s+Strategy|Methodology|Methods|Data|"
+            r"Results|Discussion|Conclusion|References)"
+        )
         section_pattern = (
-            r"(?i)((?:1\s+)?(?:Introduction|Methodology|Data|Results|Discussion|"
-            r"Conclusion|Background|Literature Review))\s*\n(.*?)(?=(?:1\s+(?:Introduction|Methodology|...)|$))"
+            rf"(?im)^[ \t]*(?:(?:\d+(?:\.\d+)*|[IVX]+)\.?\s+)?({sec_names})[ \t]*$\n"
+            rf"(.*?)(?=^[ \t]*(?:(?:\d+(?:\.\d+)*|[IVX]+)\.?\s+)?{sec_names}[ \t]*$|\Z)"
         )
         matches = re.findall(section_pattern, text, re.DOTALL)
-        return {title.strip(): content[:500] for title, content in matches}
+        return {title.strip(): content.strip()[:500] for title, content in matches}
 
     def _extract_methodology(self, text: str) -> list[str]:
         """Extract econometric methods mentioned in the paper."""
@@ -752,11 +838,7 @@ CryptoFinanceDirection = ResearchDirection(
 
 class DirectionRegistry:
     """
-    Global registry for standalone ResearchDirection classes.
-
-    These classes (e.g. CarbonEconomicsDirection) are defined in separate
-    files and registered via get_registry().register(cls()) at import time.
-    DirectionFactory._init_registry() merges them into the main registry.
+    Global registry for standalone ResearchDirection & BaseResearchDirection instances.
     """
 
     _registered: list = []
@@ -764,11 +846,25 @@ class DirectionRegistry:
     @classmethod
     def register(cls, direction_instance) -> None:
         """Register a direction instance. Called at module import time."""
+        slug = getattr(direction_instance, "slug", None) or getattr(
+            direction_instance, "direction_name", None
+        )
+        if slug:
+            cls._registered = [
+                d
+                for d in cls._registered
+                if (getattr(d, "slug", None) or getattr(d, "direction_name", None)) != slug
+            ]
         cls._registered.append(direction_instance)
 
     @classmethod
     def get_registered(cls) -> list:
         return cls._registered
+
+    @classmethod
+    def get_runner(cls, slug: str) -> BaseResearchDirection | None:
+        """Look up a registered BaseResearchDirection runner by slug."""
+        return DirectionFactory.get_runner(slug)
 
 
 # ─── Base class for standalone direction files ─────────────────────────────────
@@ -1001,33 +1097,82 @@ class DirectionFactory:
     """
 
     _registry: dict[str, ResearchDirection] = {}
+    _runner_registry: dict[str, BaseResearchDirection] = {}
     _initialized: bool = False
 
     @classmethod
-    def register(cls, direction_instance: BaseResearchDirection) -> None:
-        """Register a standalone direction class instance.
+    def register(cls, direction_instance: BaseResearchDirection | ResearchDirection) -> None:
+        """Register a standalone direction runner or ResearchDirection metadata object.
 
-        Called automatically at the end of each direction file via:
-            get_registry().register(XxxDirection())
-
-        Registers into both BaseResearchDirection._registry and the global
-        DirectionFactory._registry so the direction is discoverable via
-        DirectionFactory.get_direction().
+        Stores ``BaseResearchDirection`` runner instances in ``_runner_registry``
+        and ensures ``_registry`` ONLY ever contains ``ResearchDirection`` instances
+        (synthesizing metadata if ``slug`` is not yet in ``_registry``).
         """
         if not cls._initialized:
             cls._init_registry()
 
+        if isinstance(direction_instance, ResearchDirection):
+            slug = direction_instance.direction_name
+            if slug:
+                cls._registry[slug] = direction_instance
+                DirectionRegistry.register(direction_instance)
+            return
+
         slug = getattr(direction_instance, "slug", "") or getattr(
             direction_instance, "name", ""
         )
-        if slug:
-            # Store the instance under its slug for easy retrieval
-            cls._registry[slug] = direction_instance
-            # Also register into the global DirectionFactory registry
-            from scripts.research_directions import DirectionFactory
-            # _registry always exists after DirectionFactory module-level init;
-            # unconditionally add so new slug is discoverable even after init ran
-            DirectionFactory._registry[slug] = direction_instance
+        if not slug:
+            return
+
+        cls._runner_registry[slug] = direction_instance
+        DirectionRegistry.register(direction_instance)
+
+        if slug not in cls._registry or not isinstance(cls._registry[slug], ResearchDirection):
+            disp = getattr(direction_instance, "name", "") or slug
+            desc = getattr(direction_instance, "description", "") or disp
+            events = getattr(direction_instance, "policy_events", []) or []
+            sub_topics = [
+                str(ev[1])
+                for ev in events[:6]
+                if isinstance(ev, (tuple, list)) and len(ev) >= 2
+            ]
+            chain = getattr(direction_instance, "methodology_chain", None)
+            if not isinstance(chain, MethodologyChain):
+                chain = MethodologyChain()
+            cls._registry[slug] = ResearchDirection(
+                direction_name=slug,
+                display_name=disp,
+                literature_theme=desc,
+                methodology_chain=chain,
+                data_requirements={},
+                expected_output=desc,
+                keywords=[k for k in dict.fromkeys([slug, disp, *slug.split("_")]) if k],
+                sub_topics=sub_topics,
+            )
+
+    @classmethod
+    def get_runner(cls, name: str) -> BaseResearchDirection | None:
+        """Retrieve a domain ``BaseResearchDirection`` runner instance by slug."""
+        cls._init_registry()
+        runner = cls._runner_registry.get(name)
+        if runner is not None:
+            return runner
+        if name and not name.startswith("_"):
+            cand_file = Path(__file__).parent / f"{name}.py"
+            if cand_file.exists():
+                try:
+                    import importlib
+
+                    importlib.import_module(f"scripts.research_directions.{name}")
+                    runner = cls._runner_registry.get(name)
+                except Exception as exc:
+                    _log.debug("Auto-import of direction runner %r failed: %s", name, exc)
+        return runner
+
+    @classmethod
+    def create(cls, name: str) -> BaseResearchDirection | None:
+        """Alias for ``get_runner(name)``."""
+        return cls.get_runner(name)
 
     @classmethod
     def _init_registry(cls) -> None:
@@ -1266,32 +1411,76 @@ class DirectionFactory:
         return out_path
 
     @classmethod
+    def _load_from_legacy(cls) -> int:
+        """Fallback loader parsing ``_legacy_registry._LEGACY_INIT_REGISTRY_SOURCE`` via AST."""
+        import ast
+
+        try:
+            from scripts.research_directions._legacy_registry import (
+                _LEGACY_INIT_REGISTRY_SOURCE,
+            )
+        except Exception as exc:
+            _log.warning("Cannot import _legacy_registry fallback: %s", exc)
+            return 0
+
+        def _eval_node(node: ast.AST) -> Any:
+            if isinstance(node, ast.Constant):
+                return node.value
+            if isinstance(node, ast.List):
+                return [_eval_node(e) for e in node.elts]
+            if isinstance(node, ast.Tuple):
+                return tuple(_eval_node(e) for e in node.elts)
+            if isinstance(node, ast.Dict):
+                return {_eval_node(k): _eval_node(v) for k, v in zip(node.keys, node.values) if k is not None}
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                kw = {arg.arg: _eval_node(arg.value) for arg in node.keywords if arg.arg}
+                pos = [_eval_node(a) for a in node.args]
+                fn_name = node.func.id
+                if fn_name == "MethodologyStep":
+                    return MethodologyStep(*pos, **kw)
+                if fn_name == "MethodologyChain":
+                    return MethodologyChain(*pos, **kw)
+                if fn_name == "ResearchDirection":
+                    if "methodology_chain" not in kw and len(pos) < 4:
+                        kw["methodology_chain"] = MethodologyChain()
+                    return ResearchDirection(*pos, **kw)
+            raise ValueError(f"Unsupported AST node in legacy registry: {type(node).__name__}")
+
+        indented_src = "\n".join("    " + line for line in _LEGACY_INIT_REGISTRY_SOURCE.splitlines())
+        src = f"def _legacy():\n{indented_src}\n"
+        tree = ast.parse(src)
+        loaded = 0
+        fn_def = tree.body[0]
+        if isinstance(fn_def, ast.FunctionDef):
+            for stmt in fn_def.body:
+                if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
+                    tgt = stmt.targets[0]
+                    if isinstance(tgt, ast.Subscript):
+                        sl = tgt.slice
+                        key = sl.value if isinstance(sl, ast.Constant) else None
+                        if isinstance(key, str):
+                            direction = _eval_node(stmt.value)
+                            if isinstance(direction, ResearchDirection):
+                                cls._registry[key] = direction
+                                loaded += 1
+        _log.info("Loaded %d directions from _legacy_registry fallback", loaded)
+        return loaded
+
+    @classmethod
     def _load_from_yaml(cls, yaml_path: "str | Path") -> int:
-        """从 YAML 加载 direction 定义到 _registry。
-
-        P0-6 修复 2026-06-28: 实现 YAML 加载器，让 directions.yaml 可作为
-        内联 dataclass 的等价替代。当 YAML 迁移完成（40 个方向都搬过去），
-        可以让 _init_registry 默认调用本方法替换 2,300+ 行内联 dataclass。
-
-        Args:
-            yaml_path: YAML 文件路径
-
-        Returns:
-            成功加载的方向数量
-        """
+        """从 YAML 加载 direction 定义到 _registry（无 PyYAML 时回退至 _legacy_registry）。"""
         try:
             import yaml  # type: ignore[import-untyped]
         except ImportError:
             _log.warning(
-                "PyYAML not installed; cannot load directions from YAML. "
-                "Install with: pip install pyyaml"
+                "PyYAML not installed; falling back to _legacy_registry."
             )
-            return 0
+            return cls._load_from_legacy()
 
         yaml_path = Path(yaml_path)
         if not yaml_path.exists():
-            _log.warning("directions.yaml not found at %s", yaml_path)
-            return 0
+            _log.warning("directions.yaml not found at %s; falling back to _legacy_registry", yaml_path)
+            return cls._load_from_legacy()
 
         try:
             data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
@@ -1308,8 +1497,7 @@ class DirectionFactory:
             if not isinstance(cfg, dict):
                 continue
             try:
-                # 构建 methodology_chain（如果 YAML 含）
-                chain = None
+                chain = MethodologyChain()
                 if "methodology_chain" in cfg and isinstance(cfg["methodology_chain"], dict):
                     mc = cfg["methodology_chain"]
                     steps_cfg = mc.get("steps", [])
@@ -1604,11 +1792,13 @@ for direction in _EXTENDED_DIRECTIONS:
 
 __all__ = [
     # Core classes
+    "BaseResearchDirection",
     "ResearchDirection",
     "MethodologyChain",
     "MethodologyStep",
     # Factory & Registry
     "DirectionFactory",
+    "DirectionRegistry",
     "DirectionRecommender",
     # Legacy aliases
     "ResearchDirectionRegistry",

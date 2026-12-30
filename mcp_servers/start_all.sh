@@ -95,11 +95,13 @@ MCP 数据服务器一键启动脚本
   --pull            拉取最新镜像
   --build           构建所有镜像
 
-按组启动（减少资源占用）:
-  --group finance   仅启动金融数据服务（yfinance, eastmoney）
-  --group macro     仅启动宏观数据服务（fed-data, wb-data, imf-data...）
-  --group academic  仅启动学术数据服务（openalex, arxiv, context7...）
-  --group china     仅启动中国数据服务（tushare, esg, province...）
+按组启动（对齐 docker-compose.yml 中默认激活的服务）:
+  --group core      启动全部核心 MCP 数据与工具服务
+  --group finance   仅启动金融市场与研报服务（mcp_eastmoney_reports, mcp_financial, mcp_enhanced_finance, mcp_eodhd）
+  --group macro     仅启动全球宏观数据服务（mcp_fed_data, mcp_wb_data, mcp_imf_data, mcp_oecd_data, mcp_eodhd）
+  --group academic  仅启动学术与排版服务（mcp_latex_mcp；其余文献源可在 docker-compose.yml 取消注释后自动纳入）
+  --group china     仅启动中国市场与宏观服务（mcp_eastmoney_reports, mcp_financial）
+  --group tools     仅启动网关、流式 API、看板与工具链（llm_gateway, sse_api, dashboard, mcp_latex_mcp）
 
 示例:
   ./mcp_servers/start_all.sh              # 启动全部
@@ -113,20 +115,47 @@ EOF
 
 # ── 服务组定义 ────────────────────────────────────────────────────────────────
 
+get_active_compose_services() {
+    ${COMPOSE_CMD} -f "$COMPOSE_FILE" config --services 2>/dev/null || true
+}
+
+filter_active_services() {
+    local candidates="$1"
+    local active
+    active=$(get_active_compose_services)
+    if [ -z "$active" ]; then
+        echo "$candidates"
+        return
+    fi
+    local matched=""
+    for svc in $candidates; do
+        if echo "$active" | grep -qx "$svc"; then
+            matched="${matched:+$matched }$svc"
+        fi
+    done
+    echo "$matched"
+}
+
 get_group_services() {
     local group="$1"
     case "$group" in
+        core)
+            filter_active_services "mcp_eastmoney_reports mcp_financial mcp_enhanced_finance mcp_eodhd mcp_fed_data mcp_wb_data mcp_imf_data mcp_oecd_data mcp_latex_mcp"
+            ;;
         finance)
-            echo "mcp_yfinance mcp_eastmoney_reports mcp_eastmoney_fund mcp_eastmoney_bond mcp_eastmoney_option"
+            filter_active_services "mcp_eastmoney_reports mcp_financial mcp_enhanced_finance mcp_eodhd mcp_yfinance mcp_eastmoney_fund mcp_eastmoney_bond mcp_eastmoney_option"
             ;;
         macro)
-            echo "mcp_fed_data mcp_wb_data mcp_imf_data mcp_oecd_data mcp_bea_data mcp_macro_ceic mcp_macro_datas mcp_macro_stats mcp_eodhd"
+            filter_active_services "mcp_fed_data mcp_wb_data mcp_imf_data mcp_oecd_data mcp_eodhd mcp_bea_data mcp_macro_ceic mcp_macro_datas mcp_macro_stats"
             ;;
         academic)
-            echo "mcp_openalex mcp_arxiv mcp_context7 mcp_semantic_scholar mcp_nber_wp"
+            filter_active_services "mcp_latex_mcp mcp_openalex mcp_arxiv mcp_context7 mcp_semantic_scholar mcp_nber_wp"
             ;;
         china)
-            echo "mcp_tushare mcp_financial mcp_eastmoney_reports mcp_province_stats mcp_hubei_stats mcp_wuhan_stats"
+            filter_active_services "mcp_eastmoney_reports mcp_financial mcp_tushare mcp_province_stats mcp_hubei_stats mcp_wuhan_stats"
+            ;;
+        tools)
+            filter_active_services "mcp_latex_mcp llm_gateway sse_api dashboard mcp_filesystem_mcp mcp_pandas_mcp mcp_playwright_mcp"
             ;;
         *)
             echo ""
@@ -254,7 +283,7 @@ main() {
             ;;
         --group)
             if [ -z "$group" ]; then
-                log_error "请指定服务组: finance | macro | academic | china"
+                log_error "请指定服务组: core | finance | macro | academic | china | tools"
                 show_help
                 exit 1
             fi

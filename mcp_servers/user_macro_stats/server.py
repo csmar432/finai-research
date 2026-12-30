@@ -25,7 +25,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 try:
     import requests
 except ImportError:
-    print("ERROR: requests required.", flush=True)
+    print("ERROR: requests required.", file=sys.stderr, flush=True)
     sys.exit(1)
 
 from mcp.server import Server, NotificationOptions

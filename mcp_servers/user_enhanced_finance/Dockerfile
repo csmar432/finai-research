@@ -17,10 +17,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy server code
-COPY server.py .
-COPY SERVER_METADATA.json .
-COPY tools/ ./tools/
+# Copy server code and shared MCP helpers (build context: ./mcp_servers)
+RUN mkdir -p /app/mcp_servers && touch /app/mcp_servers/__init__.py
+COPY mcp_mock_helper.py /app/mcp_servers/mcp_mock_helper.py
+COPY mcp_healthcheck.py /app/mcp_healthcheck.py
+COPY user_enhanced_finance/server.py .
+COPY user_enhanced_finance/SERVER_METADATA.json .
+COPY user_enhanced_finance/tools/ ./tools/
 
 # Install Python dependencies (version-pinned)
 RUN pip install --no-cache-dir --break-system-packages \
@@ -31,11 +34,12 @@ RUN pip install --no-cache-dir --break-system-packages \
 # Environment
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONFAULTHANDLER=1
+    PYTHONFAULTHANDLER=1 \
+    PYTHONPATH=/app
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD kill -0 1
+HEALTHCHECK --interval=30s --timeout=15s --start-period=10s --retries=3 \
+    CMD python /app/mcp_healthcheck.py --server-dir /app --timeout 10
 
 # Labels
 LABEL org.opencontainers.image.title="Enhanced Finance MCP Server" \

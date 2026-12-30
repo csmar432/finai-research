@@ -21,9 +21,9 @@ COPY config/ ./config/
 COPY templates/ ./templates/
 COPY knowledge/ ./knowledge/
 COPY mcp_servers/ ./mcp_servers/
-RUN pip install --no-cache-dir -e .
-
 COPY scripts/ ./scripts/
+RUN pip install --no-cache-dir -e ".[web]"
+
 # data/ excluded by .dockerignore; mount at runtime:
 #   docker run -v "$PWD/data:/app/data" finai-gateway:test
 

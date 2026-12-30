@@ -5,8 +5,8 @@ services:
 
   mcp_eastmoney_reports:
     build:
-      context: ./mcp_servers/user_eastmoney_reports
-      dockerfile: Dockerfile
+      context: ./mcp_servers
+      dockerfile: user_eastmoney_reports/Dockerfile
     container_name: mcp_eastmoney_reports
     environment:
       - PYTHONUNBUFFERED=1
@@ -19,8 +19,8 @@ services:
 
   mcp_financial:
     build:
-      context: ./mcp_servers/user_financial
-      dockerfile: Dockerfile
+      context: ./mcp_servers
+      dockerfile: user_financial/Dockerfile
     container_name: mcp_financial
     environment:
       - PYTHONUNBUFFERED=1
@@ -33,8 +33,8 @@ services:
 
   mcp_enhanced_finance:
     build:
-      context: ./mcp_servers/user_enhanced_finance
-      dockerfile: Dockerfile
+      context: ./mcp_servers
+      dockerfile: user_enhanced_finance/Dockerfile
     container_name: mcp_enhanced_finance
     environment:
       - PYTHONUNBUFFERED=1
@@ -47,8 +47,8 @@ services:
 
   mcp_eodhd:
     build:
-      context: ./mcp_servers/user_eodhd
-      dockerfile: Dockerfile
+      context: ./mcp_servers
+      dockerfile: user_eodhd/Dockerfile
     container_name: mcp_eodhd
     environment:
       - PYTHONUNBUFFERED=1
@@ -62,8 +62,8 @@ services:
 
   mcp_fed_data:
     build:
-      context: ./mcp_servers/user_fed_data
-      dockerfile: Dockerfile
+      context: ./mcp_servers
+      dockerfile: user_fed_data/Dockerfile
     container_name: mcp_fed_data
     environment:
       - PYTHONUNBUFFERED=1
@@ -76,8 +76,8 @@ services:
 
   mcp_wb_data:
     build:
-      context: ./mcp_servers/user_wb_data
-      dockerfile: Dockerfile
+      context: ./mcp_servers
+      dockerfile: user_wb_data/Dockerfile
     container_name: mcp_wb_data
     environment:
       - PYTHONUNBUFFERED=1
@@ -90,8 +90,8 @@ services:
 
   mcp_imf_data:
     build:
-      context: ./mcp_servers/user_imf_data
-      dockerfile: Dockerfile
+      context: ./mcp_servers
+      dockerfile: user_imf_data/Dockerfile
     container_name: mcp_imf_data
     environment:
       - PYTHONUNBUFFERED=1
@@ -104,8 +104,8 @@ services:
 
   mcp_oecd_data:
     build:
-      context: ./mcp_servers/user_oecd_data
-      dockerfile: Dockerfile
+      context: ./mcp_servers
+      dockerfile: user_oecd_data/Dockerfile
     container_name: mcp_oecd_data
     environment:
       - PYTHONUNBUFFERED=1
@@ -242,19 +242,28 @@ services:
   #   container_name: mcp_context7
   #   environment: [PYTHONUNBUFFERED=1]
 
-  mcp_cnki:             # CNKI 中国知网论文检索（网页爬虫）
-    build: ./mcp_servers/user_cnki
-    container_name: mcp_cnki
-    environment:
-      - PYTHONUNBUFFERED=1
-    # notes: "CNKI 无免费API，通过网页爬虫实现，请遵守 robots.txt"
-
-  mcp_wanfang:          # 万方数据论文检索（网页爬虫）
-    build: ./mcp_servers/user_wanfang
-    container_name: mcp_wanfang
-    environment:
-      - PYTHONUNBUFFERED=1
-    # notes: "万方数据无免费API，通过网页爬虫实现，请遵守服务条款"
+  # ⚠️ OPT-IN LEGAL-RISK SOURCES (disabled by default — see LEGAL_CONSENT.md & docs/MCP_SERVER_TIERING.md)
+  # Automated scraping of cnki.net / wanfangdata.com.cn is restricted by site Terms of Service.
+  # Prefer free compliant sources (user_openalex, user_arxiv, user_semantic_scholar).
+  # Only uncomment after reviewing LEGAL_CONSENT.md and setting CLI_ACCEPT_RISK=1.
+  #
+  # mcp_cnki:             # CNKI 中国知网论文检索（网页爬虫，需阅读 LEGAL_CONSENT.md 后显式 opt-in）
+  #   build:
+  #     context: ./mcp_servers
+  #     dockerfile: user_cnki/Dockerfile
+  #   container_name: mcp_cnki
+  #   environment:
+  #     - PYTHONUNBUFFERED=1
+  #     - CLI_ACCEPT_RISK=${CLI_ACCEPT_RISK:-}
+  #
+  # mcp_wanfang:          # 万方数据论文检索（网页爬虫，需阅读 LEGAL_CONSENT.md 后显式 opt-in）
+  #   build:
+  #     context: ./mcp_servers
+  #     dockerfile: user_wanfang/Dockerfile
+  #   container_name: mcp_wanfang
+  #   environment:
+  #     - PYTHONUNBUFFERED=1
+  #     - CLI_ACCEPT_RISK=${CLI_ACCEPT_RISK:-}
 
   # mcp_openalex:        # 学术元数据（2亿+成果）
   #   build: ./mcp_servers/user_openalex
@@ -329,7 +338,7 @@ services:
       llm_gateway:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "/app/mcp_healthcheck.py", "--server-dir", "/app", "--timeout", "10"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/health', timeout=3)"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -352,6 +361,11 @@ services:
         condition: service_healthy
       sse_api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8050/_stcore/health', timeout=3)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
     restart: on-failure
 
   # ── Watchtower (optional — auto-update containers) ────────────────────────────

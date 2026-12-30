@@ -56,7 +56,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 try:
     import requests
 except ImportError:
-    print("ERROR: requests required. pip install requests", flush=True)
+    print("ERROR: requests required. pip install requests", file=sys.stderr, flush=True)
     sys.exit(1)
 
 TOOLS = [
@@ -532,8 +532,7 @@ TOOL_HANDLERS = {
 
 # ─── MCP Server Entry Point ───────────────────────────────────────────────────
 
-def main():
-    import asyncio
+async def main():
     from mcp.server import Server, NotificationOptions
     from mcp.server.stdio import stdio_server
     from mcp.types import Tool, TextContent
@@ -557,22 +556,20 @@ def main():
             _log.error(f"Tool {name} failed: {exc}")
             return [TextContent(type="text", text=json.dumps({"error": str(exc)}))]
 
-    async def amain():
-        async with stdio_server() as (read_stream, write_stream):
-            await server.run(
-                read_stream, write_stream,
-                InitializationOptions(
-                    server_name="user-chinese-literature",
-                    server_version="1.0.0",
-                    capabilities=server.get_capabilities(
-                        notification_options=NotificationOptions(),
-                        experimental_capabilities={},
-                    ),
+    async with stdio_server() as (read_stream, write_stream):
+        await server.run(
+            read_stream, write_stream,
+            InitializationOptions(
+                server_name="user-chinese-literature",
+                server_version="1.0.0",
+                capabilities=server.get_capabilities(
+                    notification_options=NotificationOptions(),
+                    experimental_capabilities={},
                 ),
-            )
-
-    asyncio.run(amain())
+            ),
+        )
 
 
 if __name__ == "__main__":
-    main()
+    import asyncio
+    asyncio.run(main())

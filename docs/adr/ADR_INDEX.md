@@ -5,7 +5,7 @@
 
 ---
 
-## ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略
+## ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略（[ADR-001 全文](ADR-001-fallback-strategy.md)）
 
 **状态**: ✅ **已实现（v0.6+ 升级为 Layer-0 本地面板最高优先 + Fail-Closed 零静默 Mock）**
 
@@ -27,14 +27,15 @@
 
 ---
 
-## ADR-002: ProvenanceChain 数据溯源设计
+## ADR-002: ProvenanceChain 数据溯源与 `\empval{}` 数值账本设计（[ADR-002 全文](ADR-002-provenance-chain.md)）
 
 **状态**: ✅ **已实现**
 
 | 项目 | 状态 | 对应模块 |
 |------|------|---------|
-| ProvenanceNode 数据结构 | ✅ | `scripts/core/provenance.py` |
-| ProvenanceLink 边 | ✅ | `scripts/core/provenance.py` |
+| ProvenanceNode / ProvenanceLink 图结构 | ✅ | `scripts/core/provenance.py` |
+| `\empval{}` 数值账本与表文一致性审计 | ✅ | `scripts/core/numeric_provenance.py` + `scripts/core/manuscript_trace.py` |
+| 本地可视化与 Studio 溯源服务 | ✅ | `scripts/workflow_viz_server.py` (`finai studio`) |
 | Pipeline 版本追踪 | ✅ | `scripts/core/checkpoint.py` → `PipelineTelemetry` |
 | 图表级 Provenance 报告 | ✅ | `ProvenanceChain.export_figure_provenance_report()` |
 | 数字提取（8类）| ✅ | `scripts/core/provenance_rag.py` → `NumberExtractor` |
@@ -46,7 +47,7 @@
 
 ---
 
-## ADR-003: SEPL 自我进化协议
+## ADR-003: SEPL 自我进化协议（[ADR-003 全文](ADR-003-self-evolution-protocol.md)）
 
 **状态**: ✅ **已实现**
 

@@ -1,18 +1,12 @@
 %!TEX TS-program = xelatex
 %!TEX encoding = UTF-8
-% 金融研究（Journal of Financial Research）格式模板
-% 参考来源：http://jrs.finance-cn.org/
-% 适用于货币银行、资本市场、公司金融等领域论文
-% CTeX 中文格式，使用XeLaTeX编译
+% 《金融研究》（Journal of Financial Research）LaTeX 格式模板
+% 适用于货币银行、资本市场、公司金融等领域实证论文（CTeX + XeLaTeX 编译）
 
 \PassOptionsToPackage{quiet}{xeCJK}
-\documentclass[lang=cn, aaffiliation={中国}]{ctexart}
+\documentclass[UTF8, a4paper, 12pt]{ctexart}
 
-% ── 文档类型选项 ────────────────────────────────────────────────────────────
-% 本模板采用单栏排版。如需双栏可将整段替换为：
-% \documentclass[lang=cn, twocolumn]{ctexart}
-
-% ── 必要宏包 ────────────────────────────────────────────────────────────────
+% ── 页面设置 ────────────────────────────────────────────────────────────────
 \usepackage[
     a4paper,
     top=2.5cm, bottom=2.5cm,
@@ -21,98 +15,90 @@
     heightrounded,
 ]{geometry}
 
-\usepackage{fontspec}
-\usepackage{xeCJK}
-\setmainfont{Times New Roman}
-\setsansfont{Arial}
-\setmonofont{Courier New}
-\xeCJKsetup{CJKspace=true, xCJKecglue={}}
-
-\usepackage{amsmath, mathtools}  % 数学公式
-\usepackage{booktabs}            % 表格线
-\usepackage{threeparttable}      % 表格注释
-\usepackage{longtable}           % 跨页表格
+% ── 数学、图表与排版宏包 ────────────────────────────────────────────────────
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{booktabs}
+\usepackage{threeparttable}
+\usepackage{longtable}
 \usepackage{graphicx}
 \graphicspath{{figures/}}
-\usepackage{hyperref}
-\hypersetup{
-    colorlinks=true,
-    linkcolor=blue,
-    citecolor=blue,
-    urlcolor=blue,
-    pdftitle={金融研究格式模板},
-    pdfauthor={作者姓名},
-}
-
-\usepackage{natbib}
-\bibliographystyle{gbt7714-numerical}
-
+\usepackage{caption}
 \usepackage{setspace}
 \usepackage{indentfirst}
 \usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[numbers, sort&compress]{natbib}
+\bibliographystyle{gbt7714-numerical}
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
 
-% ── 页面设置 ────────────────────────────────────────────────────────────────
+% ── 行距与缩进 ──────────────────────────────────────────────────────────────
 \setstretch{1.5}
 \setlength{\parindent}{2em}
 \setlength{\abovecaptionskip}{6pt}
 \setlength{\belowcaptionskip}{6pt}
+\captionsetup{font=small, labelfont=bf}
 
 % ── 章节标题格式 ────────────────────────────────────────────────────────────
-\titleformat*{\section}{\fontsize{13pt}{1.5em}\bfseries\center}
-\titleformat*{\subsection}{\fontsize{12pt}{1.5em}\bfseries}
-\titleformat*{\subsubsection}{\fontsize{12pt}{1.5em}\rmfamily}
+\ctexset{
+    section = {
+        name = {,、},
+        number = \chinese{section},
+        format = \centering\zihao{-3}\bfseries,
+    },
+    subsection = {
+        name = {（,）},
+        number = \chinese{subsection},
+        format = \raggedright\zihao{4}\bfseries,
+    },
+    subsubsection = {
+        format = \raggedright\zihao{-4}\bfseries,
+    },
+}
 
 % ── 页眉页脚 ────────────────────────────────────────────────────────────────
-\usepackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[C]{\footnotesize 金~融~研~究}
 \fancyfoot[C]{\thepage}
 
-% ── 图表设置 ────────────────────────────────────────────────────────────────
+% ── 数学算子与摘要环境 ──────────────────────────────────────────────────────
 \DeclareMathOperator{\Cov}{Cov}
 \DeclareMathOperator{\Var}{Var}
 \DeclareMathOperator{\E}{E}
 
+\newenvironment{cnabstract}{%
+    \par\noindent\textbf{摘\quad 要：}%
+}{\par\vspace{0.5\baselineskip}}
+
+\newcommand{\keywords}[1]{\par\noindent\textbf{关键词：}#1\par\vspace{0.8\baselineskip}}
+
 % ── 标题与作者 ─────────────────────────────────────────────────────────────
-\title{论文标题（中文）\thanks{基金项目（编号）。}}
-\author{作者姓名\thanks{作者简介：\dots，E-mail: \dots}}
+\title{论文标题（中文）\thanks{本文受国家自然科学基金项目（编号：XXXX）资助。文责自负。}}
+\author{作者姓名\thanks{作者简介：某某大学金融学院，电子信箱：author@example.edu.cn。}}
 \date{\today}
 
-% ── 摘要 ────────────────────────────────────────────────────────────────────
-\newenvironment{cnabstract}{%
-    \par\textbf{摘要：}
-}{\par\vspace{\baselineskip}\par\textbf{关键词：}...}
-
 % ═══════════════════════════════════════════════════════════════════════════
-% 正文
+%                                  正文
 % ═══════════════════════════════════════════════════════════════════════════
 
 \begin{document}
 
-\thispagestyle{empty}
 \maketitle
-\thispagestyle{fancy}
+\thispagestyle{empty}
 
 \begin{cnabstract}
-    本文利用\dots数据，考察了\dots对\dots的影响。研究发现：
-    （1）\dots；（2）\dots；（3）\dots。
-    机制检验表明，\dots是重要的传导路径。
+本文利用2010—2022年中国上市公司与信贷市场匹配面板数据，考察了金融政策冲击对企业融资成本与投资效率的因果效应。研究发现，政策实施显著改善了目标企业融资条件，经交错双重差分异质稳健估计、平行趋势敏感性分析与安慰剂检验后结论稳健。基于两步法渠道回归与事前基期暴露调节的双重机制检验表明，信息摩擦降低与信贷配给缓解是两条核心传导路径。
 \end{cnabstract}
 
-\textbf{关键词：}关键词1；关键词2；关键词3
+\keywords{金融市场；准自然实验；双重差分；传导机制；公司金融}
 
 % ── 一、引言 ───────────────────────────────────────────────────────────────
 \section{引言}
 \label{sec:intro}
 
-金融市场的\dots问题是当前学术研究的热点。
+金融资源配置效率与微观企业投融资行为是现代公司金融研究的核心议题。一方面，制度摩擦会影响信贷市场定价效率（\citealp{xxx}）；\citet{yyy}指出，信息披露质量提升有助于缓解逆向选择。另一方面，政策冲击在不同事前融资约束企业之间呈现显著分化（\citealp{zzz}）。
 
-一方面，\dots（\citealp{xxx}）。\citet{yyy}指出，\dots。
-
-另一方面，\dots（\citealp{zzz}）。
-
-本文可能的贡献在于：第一，\dots；第二，\dots；第三，\dots。
+本文的边际贡献主要体现在：第一，利用准自然实验提供干净的因果识别证据；第二，结合 $T \to M$ 渠道回归与基期特征调节两类独立推断框架识别传导机制，避免处理后坏控制偏误；第三，为完善金融监管与实体经济支持政策提供经验证据。
 
 % ── 二、理论分析与研究假说 ───────────────────────────────────────────────
 \section{理论分析与研究假说}
@@ -121,28 +107,26 @@
 \subsection{理论分析}
 \label{sec:theory:mech}
 
-基于\dots理论，\dots（\citealp{xxx}）。
-
-核心逻辑如下：第一，\dots（如图~\ref{fig:framework}所示）。第二，\dots。
+基于金融摩擦与信贷配给理论（\citealp{xxx}），政策冲击主要通过降低银企信息不对称与改善外部融资可得性两条渠道影响企业产出，总体分析框架如图~\ref{fig:framework}~所示。
 
 \begin{figure}[htbp]
     \centering
-    \caption{研究框架}
+    \caption{理论传导框架}
     \label{fig:framework}
     % \includegraphics[width=0.75\textwidth]{framework.pdf}
     \begin{minipage}{0.75\textwidth}\footnotesize
-        注：图中实线箭头表示直接影响，虚线箭头表示间接影响。
+        注：图中展示政策冲击 $T$ 对机制渠道 $M^{(1)}$、$M^{(2)}$ 及最终结果 $Y$ 的因果路径。
     \end{minipage}
 \end{figure}
 
 \subsection{研究假说}
 \label{sec:hypothesis}
 
-基于上述分析，本文提出：
+基于上述理论机制，本文提出如下假说：
 
-\textbf{假说 H1：}在其他条件不变的情况下，\dots对\dots有显著影响。
+\textbf{假说 H1：}在其他条件不变的情况下，金融政策冲击对企业核心结果变量 $Y$ 具有显著正向因果效应。
 
-\textbf{假说 H2：}\dots的效应在\dots样本中更为显著。
+\textbf{假说 H2：}政策冲击通过降低信息不对称（$M^{(1)}$）与缓解外部融资约束（$M^{(2)}$）两条渠道发挥作用，且在事前融资依赖度更高的企业中效应更强。
 
 % ── 三、研究设计 ──────────────────────────────────────────────────────────
 \section{研究设计}
@@ -151,55 +135,41 @@
 \subsection{样本与数据}
 \label{sec:data}
 
-本文以\dots年\dots市场的\dots家公司为研究样本。
-
-数据来源：（1）CSMAR 数据库；（2）Wind 数据库；（3）中国人民银行调查统计司。
-
-样本筛选步骤：（1）\dots；（2）\dots；（3）\dots。
-
-最终得到包含\dots个公司-\/年观测值的非平衡面板数据。
+本文以2010—2022年中国 A 股非金融上市公司为研究样本，数据来源于 CSMAR 数据库、Wind 数据库及中国人民银行公开统计资料。剔除金融行业、ST/*ST 公司及核心变量缺失观测后，对连续变量在 1\% 和 99\% 分位数进行缩尾处理。
 
 \subsection{模型设定}
 \label{sec:model}
 
-为检验假说 H1，本文构建双向固定效应模型：
-
+为检验假说 H1，构建如下双向固定效应双重差分模型：
 \begin{equation}
     \label{eq:main}
-    Y_{it} = \alpha + \beta \cdot Treat_i \times Post_t + \gamma X_{it} + \mu_i + \lambda_t + \varepsilon_{it},
+    Y_{it} = \alpha + \beta (Treat_i \times Post_{it}) + \boldsymbol{\gamma}'\mathbf{X}_{it} + \mu_i + \lambda_t + \varepsilon_{it}
 \end{equation}
-
-其中，$Treat_i \times Post_t$ 为双重差分交互项，是本文的核心解释变量。
+其中，$Treat_i \times Post_{it}$ 为核心政策处理变量，$\mathbf{X}_{it}$ 为控制变量向量，$\mu_i$ 与 $\lambda_t$ 分别为企业与年份固定效应，标准误在企业层面聚类。
 
 \subsection{变量定义}
 \label{sec:var}
 
-表~\ref{tab:var_def}~汇总了主要变量的定义。
+表~\ref{tab:var_def}~汇总了主要变量定义。
 
 \begin{table}[htbp]
     \centering
     \caption{主要变量定义}
     \label{tab:var_def}
     \begin{threeparttable}
-        \begin{tabular}{p{2.5cm}p{2.5cm}p{5.5cm}}
+        \begin{tabular}{lll}
             \toprule
             \textbf{变量类型} & \textbf{变量名称} & \textbf{变量定义} \\
             \midrule
-            \textbf{被解释变量} & $Y_{it}$ & \dots \\
-            \midrule
-            \textbf{解释变量} & $Treat_i$ & \dots \\
-              & $Post_t$ & \dots \\
-              & $Treat_i \times Post_t$ & \dots（核心变量）\\
-            \midrule
-            \textbf{控制变量} & Size & \dots \\
-              & Lev & \dots \\
-              & ROA & \dots \\
-              & Growth & \dots \\
-              & Age & \dots \\
+            被解释变量 & $Y_{it}$ & 企业核心金融/投资产出变量 \\
+            核心解释变量 & $Treat_i \times Post_{it}$ & 政策处理组与政策实施后交互项 \\
+            机制渠道变量 & $M^{(1)}_{it}, M^{(2)}_{it}$ & 信息透明度指标与融资约束指数（用于 $T \to M$ 检验） \\
+            基期调节变量 & $FinDep_{i,\text{pre}}$ & 政策实施前行业/企业外部融资依赖度 \\
+            控制变量 & $Size, Lev, ROA, Growth, Age$ & 企业规模、杠杆率、盈利能力、成长性与上市年限 \\
             \bottomrule
         \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item 缩尾处理：所有连续变量在 1\% 和 99\% 分位数进行 Winsorize 处理。
+        \begin{tablenotes}[flushleft]\footnotesize
+            \item 注：所有连续变量在 1\% 和 99\% 分位数进行 Winsorize 缩尾处理。
         \end{tablenotes}
     \end{threeparttable}
 \end{table}
@@ -211,7 +181,7 @@
 \subsection{描述性统计}
 \label{sec:summary}
 
-表~\ref{tab:desc}报告了主要变量的描述性统计。
+表~\ref{tab:desc}~报告了主要变量的描述性统计特征。
 
 \begin{longtable}{lccccccc}
     \caption{描述性统计}
@@ -220,7 +190,7 @@
     \textbf{变量} & \textbf{N} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{P25} & \textbf{P75} & \textbf{Max} \\
     \midrule
     \endfirsthead
-    \caption{(续)}\\
+    \caption{（续表~\ref{tab:desc}）}\\
     \toprule
     \textbf{变量} & \textbf{N} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{P25} & \textbf{P75} & \textbf{Max} \\
     \midrule
@@ -228,38 +198,38 @@
     \bottomrule
     \endfoot
     $Y_{it}$ & 15,320 & 0.048 & 0.092 & -0.201 & -0.002 & 0.082 & 0.298 \\
-    $Treat_i \times Post_t$ & 15,320 & 0.342 & 0.474 & 0.000 & 0.000 & 1.000 & 1.000 \\
-    Size & 15,320 & 22.08 & 1.254 & 19.68 & 21.17 & 22.73 & 25.54 \\
-    Lev & 15,320 & 0.396 & 0.194 & 0.052 & 0.238 & 0.539 & 0.852 \\
-    ROA & 15,320 & 0.048 & 0.038 & -0.056 & 0.020 & 0.071 & 0.168 \\
+    $Treat_i \times Post_{it}$ & 15,320 & 0.342 & 0.474 & 0.000 & 0.000 & 1.000 & 1.000 \\
+    $Size$ & 15,320 & 22.080 & 1.254 & 19.680 & 21.170 & 22.730 & 25.540 \\
+    $Lev$ & 15,320 & 0.396 & 0.194 & 0.052 & 0.238 & 0.539 & 0.852 \\
+    $ROA$ & 15,320 & 0.048 & 0.038 & -0.056 & 0.020 & 0.071 & 0.168 \\
 \end{longtable}
 
 \subsection{基准回归结果}
 \label{sec:baseline}
 
-表~\ref{tab:did}报告了基准回归结果。
+表~\ref{tab:did}~报告了基准双重差分与工具变量稳健估计结果。
 
 \begin{table}[htbp]
     \centering
-    \caption{基准回归结果：双重差分估计}
+    \caption{基准回归结果：双重差分与稳健估计}
     \label{tab:did}
     \begin{threeparttable}
         \begin{tabular}{lccc}
             \toprule
-            \textbf{} & \textbf{(1)} & \textbf{(2)} & \textbf{(3)} \\
-            & \textbf{OLS} & \textbf{Poisson} & \textbf{2SLS} \\
+            \textbf{变量} & \textbf{(1) 基准 TWFE} & \textbf{(2) 交错 DID (SA)} & \textbf{(3) 2SLS} \\
             \midrule
-            $Treat \times Post$ & 0.031\*** & 0.218\** & 0.045\*** \\
-              & (3.56) & (2.31) & (3.12) \\
-            Size & -0.001 & -0.008 & -0.002 \\
-              & (-0.32) & (-0.94) & (-0.44) \\
+            $Treat_i \times Post_{it}$ & 0.031*** & 0.029*** & 0.045*** \\
+              & (0.009) & (0.010) & (0.014) \\
+            $Size$ & -0.001 & -0.001 & -0.002 \\
+              & (0.003) & (0.003) & (0.005) \\
             \midrule
-            \textbf{固定效应} & \textbf{无} & \textbf{无} & \textbf{企业+年份} \\
-            \textbf{Adj. $R^2$} & 0.082 & 0.138 & 0.124 \\
+            控制变量与双向 FE & 是 & 是 & 是 \\
+            调整后 $R^2$ & 0.142 & --- & 0.124 \\
+            观测值 & 15,320 & 15,320 & 15,320 \\
             \bottomrule
         \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item 注：（1）括号内为 $t$ 值，标准误在企业层面聚类；（2）\*** $p<0.01$, \** $p<0.05$, \* $p<0.10$；（3）第（3）列采用工具变量法，工具变量为\dots。
+        \begin{tablenotes}[flushleft]\footnotesize
+            \item 注：（1）括号内为企业层面聚类稳健标准误；（2）*** $p<0.01$，** $p<0.05$，* $p<0.10$；（3）第 (2) 列汇报 Sun-Abraham (2021) 异质性稳健估计量。
         \end{tablenotes}
     \end{threeparttable}
 \end{table}
@@ -267,25 +237,20 @@
 \subsection{平行趋势检验}
 \label{sec:parallel}
 
-本文采用事件研究法（Event Study）检验平行趋势假设：
-
+本文采用事件研究法（Event Study）检验事前平行趋势：
 \begin{equation}
     \label{eq:event}
-    Y_{it} = \alpha + \sum_{k=-5, k\neq-1}^{5} \beta_k D_{it}^k + \gamma X_{it} + \mu_i + \lambda_t + \varepsilon_{it},
+    Y_{it} = \alpha + \sum_{k=-5, k\neq-1}^{5} \beta_k D_{it}^k + \boldsymbol{\gamma}'\mathbf{X}_{it} + \mu_i + \lambda_t + \varepsilon_{it}
 \end{equation}
-
-其中 $D_{it}^k$ 为相对时间虚拟变量。
-
-图~\ref{fig:event_study}~报告了事件研究回归结果，可以看出政策实施前各期系数均不显著，满足平行趋势假设。
+其中 $D_{it}^k$ 为相对政策时点虚拟变量（以 $k=-1$ 为基准期）。图~\ref{fig:event_study}~显示政策前各期系数均不显著异于零，满足平行趋势要求。
 
 \begin{figure}[htbp]
     \centering
-    \caption{事件研究图：平行趋势检验}
+    \caption{事件研究图：平行趋势与动态效应检验}
     \label{fig:event_study}
     % \includegraphics[width=0.85\textwidth]{event_study.pdf}
     \begin{minipage}{0.85\textwidth}\footnotesize
-        注：横轴表示相对时间（0 为政策实施年份），纵轴为 DID 系数估计值，
-        虚线为 95\% 置信区间。政策实施前的系数均不显著，支持平行趋势假设。
+        注：横轴表示相对政策实施年份（$-1$ 期为基准期），纵轴为事件研究系数估计值，虚线表示 95\% 置信区间。
     \end{minipage}
 \end{figure}
 
@@ -293,56 +258,50 @@
 \section{机制检验}
 \label{sec:mechanism}
 
-\subsection{中介效应}
-\label{sec:mediation}
+\subsection{传导渠道检验（两步法与基期暴露调节）}
+\label{sec:channels}
 
-借鉴\citet{xxx}的中介效应检验方法，本文构建如下递归模型：
-
+为避免将处理后机制变量直接并入主回归引发的“坏控制”偏误与不可识别的间接份额分解，本文同时采用两类互补识别策略：（1）两步法直接检验政策冲击对候选渠道变量 $M^{(1)}_{it}$（信息透明度）和 $M^{(2)}_{it}$（融资约束指数）的因果作用（$T \to M$）；（2）利用政策前基期外部融资依赖度 $FinDep_{i,\text{pre}}$ 构建调节交互模型：
 \begin{align}
-    \label{eq:mediation}
-    M_{it} &= \alpha_1 + c_1 \cdot Treat_i \times Post_t + \gamma_1 X_{it} + \mu_i + \lambda_t + \varepsilon_{it}, \\
-    Y_{it} &= \alpha_2 + c_2 \cdot Treat_i \times Post_t + b \cdot M_{it} + \gamma_2 X_{it} + \mu_i + \lambda_t + \varepsilon_{it}.
+    \label{eq:channel_tm}
+    M^{(k)}_{it} &= \alpha_1 + \theta_k (Treat_i \times Post_{it}) + \boldsymbol{\gamma}_1'\mathbf{X}_{it} + \mu_i + \lambda_t + u_{it}, \\
+    \label{eq:channel_mod}
+    Y_{it} &= \alpha_2 + \beta_1 (Treat_i \times Post_{it}) + \beta_2 (Treat_i \times Post_{it} \times FinDep_{i,\text{pre}}) + \boldsymbol{\gamma}_2'\mathbf{X}_{it} + \mu_i + \lambda_t + v_{it}
 \end{align}
 
-表~\ref{tab:mediation}~报告了中介效应检验结果。
+表~\ref{tab:channels}~汇报了上述双推断族机制检验结果，两条传导渠道均获得统计显著支撑。
 
 \begin{table}[htbp]
     \centering
-    \caption{中介效应检验}
-    \label{tab:mediation}
+    \caption{传导渠道检验结果（两步法 $T \to M$ 与基期暴露调节）}
+    \label{tab:channels}
     \begin{threeparttable}
-        \begin{tabular}{lcc}
+        \begin{tabular}{lccc}
             \toprule
-            \textbf{} & \textbf{Step 1} & \textbf{Step 2} \\
+            & \textbf{(1) 信息透明度 $M^{(1)}$} & \textbf{(2) 融资约束 $M^{(2)}$} & \textbf{(3) 基期融资依赖调节 $Y$} \\
             \midrule
-            $Treat \times Post$ & 0.182\*** & 0.025\** \\
-              & (4.21) & (2.38) \\
-            $M_{it}$（中介变量）& & 0.031\*** \\
-              & & (3.65) \\
+            $Treat_i \times Post_{it}$ & 0.064*** & -0.041*** & 0.019** \\
+              & (0.016) & (0.012) & (0.009) \\
+            $Treat_i \times Post_{it} \times FinDep_{i,\text{pre}}$ & & & 0.027*** \\
+              & & & (0.009) \\
             \midrule
-            \textbf{间接效应} & \multicolumn{2}{c}{0.006} \\
-            \textbf{直接效应} & \multicolumn{2}{c}{0.025} \\
-            \textbf{总效应} & \multicolumn{2}{c}{0.031} \\
-            \textbf{中介比例} & \multicolumn{2}{c}{18.9\%} \\
+            控制变量与双向 FE & 是 & 是 & 是 \\
+            调整后 $R^2$ & 0.231 & 0.276 & 0.154 \\
+            观测值 & 15,320 & 15,320 & 15,320 \\
             \bottomrule
         \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item 注：中介变量 $M_{it}$ 为\dots。
+        \begin{tablenotes}[flushleft]\footnotesize
+            \item 注：第 (1)—(2) 列检验政策对机制变量的直接因果效应（$T \to M$），第 (3) 列采用政策前固定的基期外部融资依赖度进行异质性机制验证；括号内为企业层面聚类标准误，*** $p<0.01$，** $p<0.05$，* $p<0.10$。
         \end{tablenotes}
     \end{threeparttable}
 \end{table}
 
-% ── 六、结论 ──────────────────────────────────────────────────────────────
-\section{结论与启示}
+% ── 六、结论与政策启示 ────────────────────────────────────────────────────
+\section{结论与政策启示}
 \label{sec:conclusion}
 
-本文以\dots为自然实验，利用\dots数据，研究了\dots的影响及其机制。
+本文基于准自然实验识别了金融政策冲击对微观企业的因果效应与两条传导渠道，并结合我国金融市场制度特征提出政策建议与适用边界讨论。
 
-主要结论：第一，\dots；第二，\dots；第三，\dots。
-
-政策启示：第一，\dots；第二，\dots。
-
-\textbf{参考文献：}
 \bibliography{references}
 
 \end{document}

@@ -10,6 +10,7 @@ stacks (``sklearn``, ``statsmodels``, ``linearmodels``, ``arch``, ``lifelines``,
 from __future__ import annotations
 
 import importlib
+from pathlib import Path
 from typing import Any
 
 # Mapping: exported_name -> (submodule_name, attr_name, optional_fallback_none)
@@ -34,25 +35,39 @@ _EXPORTS: dict[str, tuple[str, str, bool]] = {
     "PolicyDatabase": ("policy_database", "PolicyDatabase", False),
     "load_policy_database": ("policy_database", "load_policy_database", False),
     # Financial charts
-    "FinancialChartFactory": ("fin_charts", "FinancialChartFactory", False),
-    "ChartConfig": ("fin_charts", "ChartConfig", False),
-    "CHART_PRESETS": ("fin_charts", "CHART_PRESETS", False),
+    "FinancialChartFactory": ("fin_charts", "FinancialChartFactory", True),
+    "ChartConfig": ("fin_charts", "ChartConfig", True),
+    "CHART_PRESETS": ("fin_charts", "CHART_PRESETS", True),
     # Regression
-    "RegressionEngine": ("regression_engine", "RegressionEngine", False),
-    "_extract": ("regression_engine", "_extract", False),
-    "_fmt": ("regression_engine", "_fmt", False),
+    "RegressionEngine": ("regression_engine", "RegressionEngine", True),
+    "_extract": ("regression_engine", "_extract", True),
+    "_fmt": ("regression_engine", "_fmt", True),
     # Report generation
     "ReportGenerator": ("report_generator", "ReportGenerator", False),
     "TableFormatter": ("report_generator", "TableFormatter", False),
     # Data validation
     "ProvinceDataValidator": ("data_validator", "ProvinceDataValidator", False),
     # Pipeline
-    "main": ("pipeline", "main", False),
-    "run_did": ("pipeline", "run_did", False),
-    "check_dof": ("pipeline", "check_dof", False),
-    "extract": ("pipeline", "extract", False),
-    "fmt_coef": ("pipeline", "fmt_coef", False),
-    "did_to_latex": ("pipeline", "did_to_latex", False),
+    "main": ("pipeline", "main", True),
+    "run_did": ("pipeline", "run_did", True),
+    "check_dof": ("pipeline", "check_dof", True),
+    "extract": ("pipeline", "extract", True),
+    "fmt_coef": ("pipeline", "fmt_coef", True),
+    "did_to_latex": ("pipeline", "did_to_latex", True),
+    # Gold-slot tables & publication empirical figures
+    "EconomicMagnitude": ("gold_tables", "EconomicMagnitude", False),
+    "LadderColumn": ("gold_tables", "LadderColumn", False),
+    "MechanismRow": ("gold_tables", "MechanismRow", False),
+    "GoldTableSet": ("gold_tables", "GoldTableSet", False),
+    "build_gold_tables": ("gold_tables", "build_gold_tables", False),
+    "figure_gate_from_event_study": ("gold_tables", "figure_gate_from_event_study", False),
+    "plot_event_study_pub": ("empirical_figures", "plot_event_study_pub", True),
+    "plot_placebo_dual_axis": ("empirical_figures", "plot_placebo_dual_axis", True),
+    "plot_bacon_decomposition": ("empirical_figures", "plot_bacon_decomposition", True),
+    "plot_sensitivity_bounds": ("empirical_figures", "plot_sensitivity_bounds", True),
+    "plot_heterogeneity_forest_pub": ("empirical_figures", "plot_heterogeneity_forest_pub", True),
+    "plot_grouped_event_study": ("empirical_figures", "plot_grouped_event_study", True),
+    "plot_spec_curve": ("empirical_figures", "plot_spec_curve", True),
     # Enhanced pipeline
     "EnhancedPipeline": ("enhanced_pipeline", "EnhancedPipeline", False),
     "PipelineContext": ("enhanced_pipeline", "PipelineContext", False),
@@ -131,8 +146,14 @@ _EXPORTS: dict[str, tuple[str, str, bool]] = {
     "RobustnessTest": ("robustness_runner", "RobustnessTest", False),
     "RobustnessReport": ("robustness_runner", "RobustnessReport", False),
     "oster_bounds": ("robustness_runner", "oster_bounds", False),
+    "apply_fdr_correction": ("robustness_runner", "apply_fdr_correction", False),
+    "summarize_robustness_with_fdr": ("robustness_runner", "summarize_robustness_with_fdr", False),
+    "run_with_fdr_correction": ("robustness_runner", "run_with_fdr_correction", False),
     # Modern DID + HTE
     "ModernDiDEngine": ("modern_did", "ModernDiDEngine", True),
+    "DiDEstimationResult": ("modern_did", "DiDEstimationResult", True),
+    "EventStudyResult": ("modern_did", "EventStudyResult", True),
+    "EstimatorUnavailableError": ("modern_did", "EstimatorUnavailableError", True),
     "CSDIDHTE": ("modern_did", "CSDIDHTE", True),
     "cs_did_hte": ("modern_did", "cs_did_hte", True),
     # PSM-DID, RDD, Synthetic DiD, Spatial, LP-DID, DDD, Panel QR, IFE/CCE
@@ -172,6 +193,12 @@ _EXPORTS: dict[str, tuple[str, str, bool]] = {
     # Mediation analysis
     "MediationTest": ("mediation_test", "MediationTest", False),
     "MediationResult": ("mediation_test", "MediationResult", False),
+    "JiangTwoStepResult": ("mediation_test", "JiangTwoStepResult", False),
+    "BaselineModerationResult": ("mediation_test", "BaselineModerationResult", False),
+    "jiang_two_step": ("mediation_test", "jiang_two_step", False),
+    "jiang_two_step_suite": ("mediation_test", "jiang_two_step_suite", False),
+    "baseline_moderation": ("mediation_test", "baseline_moderation", False),
+    "romano_wolf_stepdown": ("mediation_test", "romano_wolf_stepdown", False),
     # Panel VAR
     "PanelVAR": ("panel_var", "PanelVAR", True),
     "PanelVARResult": ("panel_var", "PanelVARResult", True),
@@ -255,6 +282,12 @@ def __getattr__(name: str) -> Any:
                 raise
         globals()[name] = value
         return value
+    if not name.startswith("_"):
+        pkg_dir = Path(__file__).resolve().parent
+        if (pkg_dir / f"{name}.py").is_file() or (pkg_dir / name / "__init__.py").is_file():
+            submod = importlib.import_module(f"{__name__}.{name}")
+            globals()[name] = submod
+            return submod
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

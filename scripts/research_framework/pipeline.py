@@ -33,6 +33,17 @@ import statsmodels.api as sm
 
 # Bootstrap sys.path so `python scripts/research_framework/pipeline.py` works
 # without requiring `pip install -e .` first.
+__all__ = [
+    "SEED",
+    "check_dof",
+    "extract",
+    "fmt_coef",
+    "run_did",
+    "add_docx_table",
+    "add_docx_figure",
+    "did_to_latex",
+]
+
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))

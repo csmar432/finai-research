@@ -190,9 +190,14 @@ class TestGenerateHarnessConfigAll36:
 
         assert isinstance(parsed, dict)
         assert spec.mcp_key in parsed
-        assert "openalex" in parsed[spec.mcp_key]
-
-        entry = parsed[spec.mcp_key]["openalex"]
+        if spec.entry_style == "continue":
+            assert isinstance(parsed[spec.mcp_key], list)
+            by_name = {item["name"]: item for item in parsed[spec.mcp_key]}
+            assert "openalex" in by_name
+            entry = by_name["openalex"]
+        else:
+            assert "openalex" in parsed[spec.mcp_key]
+            entry = parsed[spec.mcp_key]["openalex"]
         if spec.entry_style == "vscode":
             assert entry["type"] == "stdio"
             assert entry["env"] == {}

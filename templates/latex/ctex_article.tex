@@ -18,10 +18,10 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{longtable}
-\usepackage{hyperref}
-\usepackage{cleveref}
 \usepackage{listings}
 \usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{cleveref}
 
 % 代码高亮配置
 \lstset{
@@ -34,11 +34,15 @@
     language=Python,
 }
 
+% 关键词命令定义（与 ctexart abstract 环境配套）
+\newcommand{\keywords}[1]{\par\vspace{0.5em}\noindent\textbf{关键词：}#1\par\vspace{0.5em}}
+
 % 标题设置
 \ctexset{
     section = {
         format = \raggedright\Large\bfseries,
-        number = \Chinese{section}
+        number = \chinese{section},
+        name = {,、},
     },
     subsection = {
         format = \raggedright\large\bfseries,
@@ -62,23 +66,35 @@
 本文针对金融文档理解任务，提出了一种基于预训练语言模型的金融文档分析方法。实验表明，该方法在金融文档分类、情感分析等任务上取得了显著的性能提升。
 \end{abstract}
 
-\keywords{金融文档理解; 预训练语言模型; 深度学习; 自然语言处理}
+\keywords{金融文档理解；预训练语言模型；深度学习；自然语言处理}
 
 \section{引言}
+\label{sec:intro}
+
+阐明金融文档理解的研究背景、核心问题与主要贡献。
 
 \section{相关工作}
+\label{sec:related}
+
+系统梳理金融自然语言处理与预训练模型相关研究进展。
 
 \section{方法}
+\label{sec:method}
+
+给出模型总体架构、表示学习模块与训练目标函数。
 
 \section{实验}
+\label{sec:experiments}
+
+汇报数据集构造、评估指标、对比基准与稳健性分析。
 
 \section{结论}
+\label{sec:conclusion}
 
-\section*{参考文献}
+总结核心发现、方法适用边界与未来研究方向。
 
 \begin{thebibliography}{99}
     \bibitem{ref1} Author. Title. Conference, Year.
 \end{thebibliography}
 
 \end{document}
-ibliography{references}

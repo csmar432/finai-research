@@ -1,5 +1,5 @@
 # dependabot.yml — audit-2026-07-04 PR-4 / P1-8
-# Daily scan for security updates + weekly for GitHub Actions.
+# Weekly scan for Python, GitHub Actions, and Docker base image updates.
 # PR limit: five open updates per ecosystem to avoid PR flooding.
 version: 2
 updates:
@@ -11,6 +11,7 @@ updates:
       day: "monday"
       time: "04:00"
     open-pull-requests-limit: 5
+    versioning-strategy: "increase-if-necessary"
     # Group patch + minor updates together to reduce PR count.
     groups:
       patch-and-minor:
@@ -19,10 +20,33 @@ updates:
         update-types:
           - "minor"
           - "patch"
-    # pydantic pins its companion package exactly; updating the transitive
-    # lock entry alone creates an uninstallable Dependabot PR.
+    # Root directory contains both range manifests (pyproject.toml, requirements.txt)
+    # and uv-compiled transitive lock pins (requirements-ci-lock.txt + Python <3.13
+    # numpy<2.0 ABI pin in requirements-ci.txt). Ignore companion/transitive-locked
+    # and ABI-capped major jumps that create unresolvable cross-manifest PRs.
     ignore:
       - dependency-name: "pydantic-core"
+      - dependency-name: "numpy"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "pandas"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "scipy"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "scikit-learn"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "matplotlib"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "pydantic"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "anthropic"
+        update-types:
+          - "version-update:semver-major"
       # MCP 2.x currently breaks server compatibility tests (list_tools API
       # changes). Keep the validated 1.x line until an explicit migration.
       - dependency-name: "mcp"
@@ -63,9 +87,21 @@ updates:
       - "dependencies"
       - "github-actions"
 
-  # ── Docker (only if Dockerfiles use external base images) ─────────────
+  # ── Docker (root Dockerfile + service Dockerfiles under /docker) ──────
   - package-ecosystem: "docker"
     directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "04:00"
+    open-pull-requests-limit: 3
+    rebase-strategy: "auto"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "docker"
+    directory: "/docker"
     schedule:
       interval: "weekly"
       day: "wednesday"

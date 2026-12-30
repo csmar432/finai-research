@@ -32,6 +32,11 @@ from typing import Iterable, Sequence
 import numpy as np
 
 
+__all__ = [
+    "ExactPermutationResult",
+    "exact_permutation_test",
+]
+
 @dataclass
 class ExactPermutationResult:
     """Result of an exact permutation test.

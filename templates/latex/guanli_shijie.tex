@@ -1,243 +1,189 @@
 %!TEX TS-program = xelatex
 %!TEX encoding = UTF-8
-% 管理世界（Management World）格式模板
-% 参考来源：http://www.mgmt.gov.cn/
-% 适用于管理学、经济学、社会学等领域实证论文
-% CTeX 中文格式，使用XeLaTeX编译
+% 《管理世界》（Management World）LaTeX 格式模板
+% 适用于管理学、经济学、金融学领域实证论文（CTeX + XeLaTeX 编译）
 
 \PassOptionsToPackage{quiet}{xeCJK}
-\documentclass[lang=cn, aaffiliation={中国}]{ctexart}
+\documentclass[UTF8, a4paper, 12pt]{ctexart}
 
-% ── 文档类型选项 ────────────────────────────────────────────────────────────
-% 管理世界采用单栏排版，12pt（五号）字体，1.5 倍行距
-
-% ── 必要宏包 ────────────────────────────────────────────────────────────────
+% ── 页面设置 ────────────────────────────────────────────────────────────────
 \usepackage[
     a4paper,
     top=2.54cm, bottom=2.54cm,
     left=3.17cm, right=3.17cm,
-    headheight=14pt,
+    headheight=14.5pt,
     heightrounded,
 ]{geometry}
 
-\usepackage{fontspec}
-\usepackage{xeCJK}
-\setmainfont{Times New Roman}
-\setsansfont{Arial}
-\xeCJKsetup{CJKspace=true, xCJKecglue={}}
-
+% ── 数学、图表与排版宏包 ────────────────────────────────────────────────────
+\usepackage{amsmath, amssymb}
 \usepackage{mathtools}
 \usepackage{booktabs}
 \usepackage{threeparttable}
 \usepackage{longtable}
 \usepackage{graphicx}
 \graphicspath{{figures/}}
-\usepackage{hyperref}
-\hypersetup{
-    colorlinks=true,
-    linkcolor=blue,
-    citecolor=blue,
-    urlcolor=blue,
-    pdftitle={管理世界格式模板},
-    pdfauthor={作者姓名},
-}
-
-\usepackage{natbib}
-\bibliographystyle{gbt7714-numerical}
-
+\usepackage{caption}
 \usepackage{setspace}
 \usepackage{indentfirst}
 \usepackage{enumitem}
-\usepackage{pdflscape}          % 横向表格
-\usepackage{afterpage}          % 浮动体位置控制
+\usepackage{pdflscape}
+\usepackage{afterpage}
+\usepackage{fancyhdr}
+\usepackage[numbers, sort&compress]{natbib}
+\bibliographystyle{gbt7714-numerical}
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
 
-% ── 页面设置 ────────────────────────────────────────────────────────────────
-% 管理世界要求：五号（10.5pt）字体，1.5 倍行距
+% ── 行距与缩进 ──────────────────────────────────────────────────────────────
 \setstretch{1.5}
 \setlength{\parindent}{2em}
-\linespread{1.5}
+\setlength{\abovecaptionskip}{6pt}
+\setlength{\belowcaptionskip}{6pt}
+\captionsetup{font=small, labelfont=bf}
 
-% ── 章节标题 ────────────────────────────────────────────────────────────────
-\titleformat*{\section}{\fontsize{12pt}{1.5em}\bfseries\center}
-\titleformat*{\subsection}{\fontsize{12pt}{1.5em}\bfseries}
-\titleformat*{\subsubsection}{\fontsize{12pt}{1.5em}\rmfamily}
+% ── 章节标题格式（由 ctexset 自动编号，切勿在 \section{} 内重复手写“一、”） ──
+\ctexset{
+    section = {
+        name = {,、},
+        number = \chinese{section},
+        format = \centering\zihao{-3}\bfseries,
+    },
+    subsection = {
+        name = {（,）},
+        number = \chinese{subsection},
+        format = \raggedright\zihao{4}\bfseries,
+    },
+    subsubsection = {
+        format = \raggedright\zihao{-4}\bfseries,
+    },
+}
 
 % ── 页眉页脚 ────────────────────────────────────────────────────────────────
-\usepackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[C]{\footnotesize 管~理~世~界}
 \fancyfoot[C]{\thepage}
 
-% ── 数学命令 ────────────────────────────────────────────────────────────────
+% ── 数学算子与摘要环境 ──────────────────────────────────────────────────────
 \DeclareMathOperator{\E}{E}
 \DeclareMathOperator{\Var}{Var}
 \DeclareMathOperator{\Cov}{Cov}
 
+\newenvironment{cnabstract}{%
+    \par\noindent\textbf{摘\quad 要：}%
+}{\par\vspace{0.5\baselineskip}}
+
+\newcommand{\keywords}[1]{\par\noindent\textbf{关键词：}#1\par\vspace{0.8\baselineskip}}
+
 % ── 标题与作者 ─────────────────────────────────────────────────────────────
-\title{论文标题（中文）\thanks{基金项目（编号）；基金项目（编号）。}}
-\author{作者一\thanks{简介：\dots，电话：\dots，E-mail：\dots}
-       \quad 作者二\thanks{简介：\dots，E-mail：\dots}}
+\title{论文标题（中文）\thanks{本文受国家自然科学基金项目（编号：XXXX）资助。作者感谢匿名审稿专家的宝贵建议，文责自负。}}
+\author{作者一\thanks{作者一，某某大学管理学院，电子信箱：author1@example.edu.cn。}
+       \quad 作者二\thanks{作者二，某某大学经济学院，电子信箱：author2@example.edu.cn。}}
 \date{\today}
 
-% ── 摘要 ────────────────────────────────────────────────────────────────────
-\newenvironment{cnabstract}{%
-    \par\textbf{摘\quad 要}
-    \indent
-}{\par\vspace{0.5\baselineskip}\par\textbf{关键词：}...}
-
 % ═══════════════════════════════════════════════════════════════════════════
-% 正文
+%                                  正文
 % ═══════════════════════════════════════════════════════════════════════════
 
 \begin{document}
 
-\thispagestyle{empty}
 \maketitle
-\thispagestyle{fancy}
+\thispagestyle{empty}
 
-% ── 摘要 ────────────────────────────────────────────────────────────────────
+% ── 摘要与关键词（仅保留单行关键词，杜绝重复输出） ──────────────────────────
 \begin{cnabstract}
-    本文基于\dots数据，研究了\dots的问题。实证结果表明：（1）\dots；
-    （2）\dots；（3）\dots。进一步分析发现，\dots是重要的影响机制。
-    本文的研究发现对\dots具有重要的政策启示。
+本文基于2010—2022年中国上市公司面板数据，采用交错双重差分设计考察了政策冲击 $X$ 对企业绩效与治理产出 $Y$ 的因果效应。实证结果表明，政策实施使处理组企业 $Y$ 显著提升，该结论在平行趋势检验、异质处理效应稳健估计量与安慰剂检验下保持稳健。两步法传导渠道与事前基期暴露调节检验表明，融资约束缓解与创新投入激励是两条核心作用机制。
 \end{cnabstract}
 
-\textbf{关键词：}关键词1；关键词2；关键词3；关键词4；关键词5
+\keywords{准自然实验；交错双重差分；因果识别；作用机制；管理启示}
 
 % ── 一、引言 ───────────────────────────────────────────────────────────────
-\section{一、引言}
+\section{引言}
 \label{sec:intro}
 
-\indent 在当前\dots背景下，\dots问题日益受到学术界和实践界的关注。
+在当前经济高质量发展的制度背景下，核心政策冲击如何重塑微观企业行为日益受到学术界和实践界的关注。从理论层面看，制度环境变迁会影响企业资源配置效率（\citealp{xxx}）。\citet{yyy}的研究指出，外部治理约束能够显著改善信息透明度；从实践层面看，相关改革试点已在多地分批推进（\citealp{zzz}）。
 
-从理论层面看，\dots（\citealp{xxx}）。\citet{yyy}的研究指出，\dots。
+然而，既有文献在因果识别策略、处理效应异质性与传导渠道干净识别方面仍存在改进空间。针对上述研究缺口，本文利用中国上市公司面板数据，系统评估了政策冲击对企业核心结果变量的因果效应及其传导机制，力求在识别严谨性与管理政策启示两方面提供边际贡献。
 
-从实践层面看，\dots（\citealp{zzz}）。
-
-然而，已有研究仍存在以下不足：第一，\dots；第二，\dots；第三，\dots。
-
-针对上述研究缺口，本文利用\dots数据，系统考察了\dots的影响及其机制。
-
-本文可能的边际贡献在于：（1）\dots；（2）\dots；（3）\dots。
-
-% ── 二、文献综述 ──────────────────────────────────────────────────────────
-\section{二、文献综述}
+% ── 二、文献综述与研究假说 ──────────────────────────────────────────────────
+\section{文献综述与研究假说}
 \label{sec:lit}
 
-\subsection{（一）\dots研究}
+\subsection{制度背景与相关文献}
 \label{sec:lit:topic1}
 
-\citet{xxx}最早系统研究了\dots问题。
+\citet{xxx}较早系统探讨了相关制度安排的经济后果。后续研究主要沿两条线索展开：第一，基于激励相容视角考察外部规制对企业投资行为的影响（\citealp{yyy}；\citealp{zzz}）；第二，基于信息不对称框架分析治理机制的异质性边界（\citealp{www}；\citealp{vvv}）。
 
-后续研究主要从以下两个视角展开：
-
-\textbf{视角一：}基于\dots理论，\dots（\citealp{yyy}）。\citet{zzz}进一步发现\dots。
-
-\textbf{视角二：}基于\dots框架，\citealp{www}认为\dots。
-
-\subsection{（二）\dots研究}
-\label{sec:lit:topic2}
-
-关于\dots的研究主要集中于\dots。
-
-\citet{vvv}利用\dots数据，发现\dots。
-
-综合而言，现有文献存在以下局限：（1）\dots；（2）\dots；（3）\dots。
-
-\subsection{（三）研究假说推导}
+\subsection{理论推导与研究假说}
 \label{sec:hypothesis}
 
-基于上述文献梳理，本文提出如下研究假说：
+结合上述理论分析，本文提出如下待检验研究假说：
 
-\textbf{假说 H1：}在其他条件不变的情况下，\dots对\dots有显著的正向（负向）影响。
+\textbf{假说 H1：}在其他条件不变的情况下，政策冲击 $X$ 对企业结果变量 $Y$ 具有显著正向因果影响。
 
-\textbf{假说 H2：}\dots对\dots的影响存在异质性，具体表现为\dots。
+\textbf{假说 H2：}政策冲击通过缓解融资约束（$M^{(1)}$）与强化研发投入激励（$M^{(2)}$）两条传导渠道促进企业结果改善。
 
-\textbf{假说 H3：}\dots在\dots对\dots的影响中发挥中介作用。
+\textbf{假说 H3：}政策效应在事前治理基础较弱与非国有企业子样本中更为显著。
 
 % ── 三、研究设计 ──────────────────────────────────────────────────────────
-\section{三、研究设计}
+\section{研究设计}
 \label{sec:design}
 
-\subsection{（一）样本选择与数据来源}
+\subsection{样本选择与数据来源}
 \label{sec:data}
 
-本文以\dots为研究对象，时间跨度为\dots年。
+本文以2010—2022年中国 A 股上市公司为研究样本，数据来自 CSMAR 数据库、Wind 数据库及国家统计局官方统计资料。按常规标准剔除金融类企业、ST/*ST 样本及核心变量缺失观测值，并对连续变量在 1\% 和 99\% 分位数进行缩尾处理。
 
-数据来源：（1）\dots数据库；（2）\dots数据库；（3）\dots官方统计。
-
-样本筛选过程：（1）剔除\dots样本；（2）剔除\dots样本；（3）对\dots进行处理。
-
-最终得到包含\dots个观测值的面板数据集。
-
-\subsection{（二）变量定义}
+\subsection{变量定义}
 \label{sec:var}
 
-表~\ref{tab:var_def}~详细定义了本文使用的主要变量。
+表~\ref{tab:var_def}~汇报了本文主要变量的定义与度量方法。
 
 \begin{table}[htbp]
     \centering
     \caption{主要变量定义}
     \label{tab:var_def}
     \begin{threeparttable}
-        \begin{tabular}{p{2.2cm}p{2.0cm}p{6.3cm}}
+        \begin{tabular}{lll}
             \toprule
             \textbf{变量类别} & \textbf{变量名称} & \textbf{变量定义与说明} \\
             \midrule
-            \textbf{因变量} & $Y_{it}$ & \dots \\
-            \midrule
-            \textbf{自变量} & $X_{it}$ & \dots \\
-              & $Z_{it}$ & \dots \\
-            \midrule
-            \textbf{中介变量} & $M_{it}$ & \dots \\
-            \midrule
-            \textbf{调节变量} & $W_{it}$ & \dots \\
-            \midrule
-            \textbf{控制变量} & Size & \dots \\
-              & Lev & \dots \\
-              & Age & \dots \\
-              & $ROA$ & \dots \\
-              & $Dual$ & \dots \\
-              & $Top1$ & \dots \\
-            \midrule
-            \textbf{固定效应} & $\mu_i$ & 企业固定效应 \\
-              & $\lambda_t$ & 年份固定效应 \\
+            被解释变量 & $Y_{it}$ & 企业核心产出指标（连续变量，取自然对数） \\
+            核心解释变量 & $X_{it}$ & 政策处理组与实施期后交互虚拟变量（$Treat_i \times Post_{it}$） \\
+            机制渠道变量 & $M^{(1)}_{it}, M^{(2)}_{it}$ & 融资约束指标与研发投入强度（仅用于 $T \to M$ 渠道检验） \\
+            基期调节变量 & $Exposure_{i,\text{pre}}$ & 政策前基期暴露度指标（事前固定，避免处理后坏控制） \\
+            控制变量 & $Size, Lev, ROA, Age$ & 企业规模、资产负债率、总资产收益率与上市年限 \\
             \bottomrule
         \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item（1）所有连续变量均在 1\% 和 99\% 分位数进行 Winsorize 处理；
-            （2）数据来源：CSMAR、Wind 及国家统计局。
+        \begin{tablenotes}[flushleft]\footnotesize
+            \item 注：（1）所有连续变量均在 1\% 和 99\% 分位数进行缩尾处理；（2）数据来源：CSMAR、Wind 及国家统计局。
         \end{tablenotes}
     \end{threeparttable}
 \end{table}
 
-\subsection{（三）模型设定}
+\subsection{模型设定}
 \label{sec:model}
 
-为检验假说 H1，本文构建如下双向固定效应模型：
-
+为检验假说 H1，本文构建双向固定效应基准模型：
 \begin{equation}
     \label{eq:baseline}
-    Y_{it} = \alpha + \beta_1 X_{it} + \beta_2 Z_{it} + \gamma Controls_{it} + \mu_i + \lambda_t + \varepsilon_{it},
+    Y_{it} = \alpha + \beta X_{it} + \boldsymbol{\gamma}'\mathbf{Controls}_{it} + \mu_i + \lambda_t + \varepsilon_{it}
 \end{equation}
+其中，$i$ 表示企业，$t$ 表示年份，$\mu_i$ 和 $\lambda_t$ 分别为企业固定效应和年份固定效应，标准误在企业层面聚类。
 
-其中，$i$ 表示企业，$t$ 表示年份，$\mu_i$ 和 $\lambda_t$ 分别为企业和年份固定效应，
-用于控制\dots。
-
-为检验假说 H3（中介效应），本文采用三步法：
-
+为干净识别假说 H2 所述传导机制，避免将受政策直接影响的处理后变量放入主回归造成“坏控制（Bad Control）”偏误，本文采用两步法直接检验政策冲击对各机制渠道变量 $M^{(k)}_{it}$ 的因果效应，并结合事前基期暴露度调节模型加以佐证：
 \begin{align}
-    \label{eq:mediation}
-    M_{it} &= \alpha_1 + c \cdot X_{it} + \gamma_1 Controls_{it} + \mu_i + \lambda_t + \varepsilon_{it}, \\
-    Y_{it} &= \alpha_2 + a \cdot X_{it} + b \cdot M_{it} + \gamma_2 Controls_{it} + \mu_i + \lambda_t + \varepsilon_{it}.
+    \label{eq:channel_tm}
+    M^{(k)}_{it} &= \alpha_1 + \theta_k X_{it} + \boldsymbol{\gamma}_1'\mathbf{Controls}_{it} + \mu_i + \lambda_t + u_{it}, \\
+    \label{eq:channel_mod}
+    Y_{it} &= \alpha_2 + \beta_1 X_{it} + \beta_2 (X_{it} \times Exposure_{i,\text{pre}}) + \boldsymbol{\gamma}_2'\mathbf{Controls}_{it} + \mu_i + \lambda_t + v_{it}
 \end{align}
 
 % ── 四、实证分析 ──────────────────────────────────────────────────────────
-\section{四、实证分析}
+\section{实证分析}
 \label{sec:results}
 
-\subsection{（一）描述性统计}
+\subsection{描述性统计}
 \label{sec:desc}
 
 表~\ref{tab:desc}~报告了主要变量的描述性统计结果。
@@ -249,7 +195,7 @@
     \textbf{变量} & \textbf{N} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{P25} & \textbf{P75} & \textbf{Max} \\
     \midrule
     \endfirsthead
-    \caption{(续表~\ref{tab:desc})}\\
+    \caption{（续表~\ref{tab:desc}）}\\
     \toprule
     \textbf{变量} & \textbf{N} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{P25} & \textbf{P75} & \textbf{Max} \\
     \midrule
@@ -258,20 +204,16 @@
     \endfoot
     $Y_{it}$ & 12,480 & 0.052 & 0.098 & -0.215 & -0.004 & 0.085 & 0.302 \\
     $X_{it}$ & 12,480 & 0.318 & 0.466 & 0.000 & 0.000 & 1.000 & 1.000 \\
-    $M_{it}$ & 12,480 & 0.184 & 0.388 & 0.000 & 0.000 & 0.000 & 1.000 \\
-    Size & 12,480 & 22.16 & 1.308 & 19.72 & 21.19 & 22.81 & 25.62 \\
-    Lev & 12,480 & 0.412 & 0.192 & 0.051 & 0.246 & 0.548 & 0.856 \\
-    Age & 12,480 & 2.87 & 0.302 & 2.197 & 2.708 & 3.091 & 3.466 \\
+    $M^{(1)}_{it}$ & 12,480 & 0.184 & 0.388 & 0.000 & 0.052 & 0.295 & 1.000 \\
+    $Size$ & 12,480 & 22.160 & 1.308 & 19.720 & 21.190 & 22.810 & 25.620 \\
+    $Lev$ & 12,480 & 0.412 & 0.192 & 0.051 & 0.246 & 0.548 & 0.856 \\
+    $Age$ & 12,480 & 2.870 & 0.302 & 2.197 & 2.708 & 3.091 & 3.466 \\
 \end{longtable}
 
-从表~\ref{tab:desc}~可以发现：（1）\dots；（2）\dots；（3）\dots。
-
-各主要变量之间的相关系数（未汇报，备索）均处于合理范围，不存在严重的多重共线性问题。
-
-\subsection{（二）基准回归结果}
+\subsection{基准回归结果}
 \label{sec:baseline}
 
-表~\ref{tab:regression}~报告了基准回归结果。
+表~\ref{tab:regression}~报告了基准回归与交错双重差分稳健估计结果。
 
 \begin{table}[htbp]
     \centering
@@ -280,117 +222,87 @@
     \begin{threeparttable}
         \begin{tabular}{lcccc}
             \toprule
-            \textbf{} & \textbf{(1)} & \textbf{(2)} & \textbf{(3)} & \textbf{(4)} \\
+            \textbf{变量} & \textbf{(1) 基准} & \textbf{(2) 加控制} & \textbf{(3) 双向 FE} & \textbf{(4) 交错 DID} \\
             \midrule
-            $X_{it}$ & 0.038\*** & 0.028\*** & 0.022\** & 0.019\** \\
-              & (4.12) & (3.28) & (2.47) & (2.34) \\
-            $Z_{it}$ & & 0.015\** & 0.012\** & 0.010\** \\
-              & & (2.58) & (2.31) & (2.18) \\
+            $X_{it}$ & 0.038*** & 0.028*** & 0.022** & 0.021** \\
+              & (0.009) & (0.009) & (0.009) & (0.009) \\
+            $Size$ & & -0.003 & -0.002 & -0.002 \\
+              & & (0.004) & (0.004) & (0.004) \\
+            $Lev$ & & -0.021*** & -0.019*** & -0.018*** \\
+              & & (0.005) & (0.005) & (0.005) \\
+            $ROA$ & & 0.128*** & 0.116*** & 0.114*** \\
+              & & (0.024) & (0.024) & (0.024) \\
             \midrule
-            Size & & & -0.003 & -0.002 \\
-              & & & (-0.68) & (-0.54) \\
-            Lev & & & -0.021\*** & -0.019\*** \\
-              & & & (-3.85) & (-3.52) \\
-            ROA & & & 0.128\*** & 0.116\*** \\
-              & & & (5.42) & (4.89) \\
-            \midrule
-            \textbf{固定效应} & \textbf{无} & \textbf{无} & \textbf{无} & \textbf{企业+年份} \\
-            \textbf{Adj. $R^2$} & 0.054 & 0.071 & 0.098 & 0.186 \\
-            \textbf{N} & 12,480 & 12,480 & 12,480 & 12,480 \\
+            企业固定效应 & 否 & 否 & 是 & 是 \\
+            年份固定效应 & 否 & 否 & 是 & 是 \\
+            调整后 $R^2$ & 0.054 & 0.098 & 0.186 & --- \\
+            观测值 & 12,480 & 12,480 & 12,480 & 12,480 \\
             \bottomrule
         \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item 注：（1）括号内为 $t$ 值，标准误在企业层面进行聚类调整；
-            （2）\*** $p<0.01$，\** $p<0.05$，\* $p<0.10$；
-            （3）所有回归均控制了常数项。
+        \begin{tablenotes}[flushleft]\footnotesize
+            \item 注：（1）括号内为企业层面聚类稳健标准误；（2）***、**、* 分别表示在 1\%、5\%、10\% 水平上显著；（3）第 (4) 列汇报 Sun-Abraham (2021) 异质性稳健估计量。
         \end{tablenotes}
     \end{threeparttable}
 \end{table}
 
-由表~\ref{tab:regression}~可见：（1）\dots；（2）\dots；（3）\dots。
-
-\subsection{（三）平行趋势检验}
+\subsection{平行趋势检验}
 \label{sec:parallel}
 
-为保证 DID 估计的无偏性，本文采用事件研究法（Event Study）检验平行趋势假设。
-
-图~\ref{fig:parallel}~的结果显示，政策实施前各期系数均不显著（$p>0.10$），
-表明处理组与对照组在政策实施前满足平行趋势假设。
+本文采用动态事件研究法检验平行趋势假设。图~\ref{fig:parallel}~显示，政策实施前各期估计系数均不显著异于零（$p>0.10$），支持平行趋势识别前提。
 
 \begin{figure}[htbp]
     \centering
-    \caption{平行趋势检验：事件研究图}
+    \caption{平行趋势检验：动态事件研究图}
     \label{fig:parallel}
-    % \includegraphics[width=0.9\textwidth]{event_study.pdf}
-    \begin{minipage}{0.9\textwidth}\footnotesize
-        注：横轴为相对时间（0 表示政策实施年份），纵轴为 DID 系数估计值，
-        虚线表示 95\% 置信区间。政策实施前的系数均在统计意义上与零无显著差异，
-        支持平行趋势假设。
+    % \includegraphics[width=0.88\textwidth]{event_study.pdf}
+    \begin{minipage}{0.88\textwidth}\footnotesize
+        注：横轴为政策相对年份（以 $t=-1$ 为基准期），纵轴为动态处理效应估计值，虚线为 95\% 置信区间。
     \end{minipage}
 \end{figure}
 
-% ── 五、进一步分析 ────────────────────────────────────────────────────────
-\section{五、进一步分析}
+% ── 五、机制检验与进一步分析 ──────────────────────────────────────────────
+\section{机制检验与进一步分析}
 \label{sec:additional}
 
-\subsection{（一）异质性分析}
+\subsection{传导机制与异质性分析}
 \label{sec:hetero}
 
-表~\ref{tab:hetero}~报告了分样本回归结果。
+表~\ref{tab:hetero}~第 (1)—(2) 列汇报了 $T \to M$ 两步法渠道回归结果，第 (3)—(4) 列汇报了产权异质性分组结果。
 
 \begin{table}[htbp]
     \centering
-    \caption{异质性分析}
+    \caption{传导机制与异质性分析}
     \label{tab:hetero}
     \begin{threeparttable}
         \begin{tabular}{lcccc}
             \toprule
-            \textbf{} & \textbf{(1)} & \textbf{(2)} & \textbf{(3)} & \textbf{(4)} \\
-            & \textbf{国有企业} & \textbf{非国有企业} & \textbf{东部地区} & \textbf{中西部地区} \\
+            & \textbf{(1) 渠道一 $M^{(1)}$} & \textbf{(2) 渠道二 $M^{(2)}$} & \textbf{(3) 国有企业} & \textbf{(4) 非国有企业} \\
             \midrule
-            $X_{it}$ & 0.012 & 0.028\*** & 0.024\*** & 0.008 \\
-              & (1.23) & (3.52) & (3.14) & (0.86) \\
+            $X_{it}$ & -0.034*** & 0.018** & 0.012 & 0.028*** \\
+              & (0.010) & (0.008) & (0.010) & (0.008) \\
             \midrule
-            \textbf{Adj. $R^2$} & 0.168 & 0.194 & 0.178 & 0.202 \\
-            \textbf{N} & 3,840 & 8,640 & 7,280 & 5,200 \\
+            控制变量与双向 FE & 是 & 是 & 是 & 是 \\
+            调整后 $R^2$ & 0.214 & 0.189 & 0.168 & 0.194 \\
+            观测值 & 12,480 & 12,480 & 3,840 & 8,640 \\
             \bottomrule
         \end{tabular}
-        \begin{tablenotes}\footnotesize
-            \item 注：所有控制变量与固定效应均与基准回归一致；\*** $p<0.01$，\** $p<0.05$。
+        \begin{tablenotes}[flushleft]\footnotesize
+            \item 注：所有回归均控制基准控制变量、企业固定效应与年份固定效应，括号内为企业级聚类标准误；*** $p<0.01$，** $p<0.05$，* $p<0.10$。
         \end{tablenotes}
     \end{threeparttable}
 \end{table}
 
-\subsection{（二）稳健性检验}
+\subsection{稳健性检验}
 \label{sec:robust}
 
-为确保研究结论的可靠性，本文进行了以下稳健性检验：
+为验证基准结论的可靠性，本文进一步开展如下稳健性检验：（1）替换核心被解释变量度量口径；（2）排除直辖市与政策过渡期样本；（3）参考\citet{xxx}控制同期相关政策冲击并加入行业$\times$年份高维固定效应；（4）执行 HonestDiD 事前趋势偏离敏感性分析与随机置换安慰剂检验，核心结论均保持稳健。
 
-\textbf{（1）替换核心变量的度量方式。}
-采用\dots作为\dots的替代变量，主要结论保持不变。
-
-\textbf{（2）改变样本范围。}
-剔除\dots样本后重新回归，结果仍然稳健。
-
-\textbf{（3）调整控制变量集。}
-参考\citet{xxx}的经典研究，加入\dots等变量，结果保持一致。
-
-\textbf{（4）改变标准误聚类层级。}
-同时在行业和年份层面进行双维聚类，结果依然稳健。
-
-% ── 六、结论与启示 ────────────────────────────────────────────────────────
-\section{六、结论与启示}
+% ── 六、结论与管理启示 ────────────────────────────────────────────────────
+\section{结论与管理启示}
 \label{sec:conclusion}
 
-本文以\dots为准自然实验，利用\dots数据，系统研究了\dots的影响及其机制。
+本文基于准自然实验系统评估了政策冲击对微观企业的因果效应与传导渠道，并据此提出针对政府部门制度优化与企业管理实践的政策建议。
 
-\textbf{主要结论：}
-第一，\dots；第二，\dots；第三，\dots。
-
-\textbf{政策启示：}
-第一，\dots；第二，\dots；第三，\dots。
-
-\textbf{参考文献：}
 \bibliography{references}
 
 \end{document}

@@ -44,6 +44,7 @@ __all__ = [
     "load_env",
     "init_logger",
     "check_optional_dep",
+    "main_starter",
 ]
 
 import json
@@ -192,37 +193,37 @@ def main_starter(
     server_name: str,
     version: str = "1.0.0",
     capabilities: Optional[dict] = None,
+    srv: Any = None,
 ) -> Callable:
     """Decorator factory for the standard MCP server main() entrypoint.
 
     Returns a decorator that turns a setup function into a runnable async main().
 
     Usage:
-        @main_starter("user-myserver", version="1.0.0")
+        @main_starter("user-myserver", version="1.0.0", srv=server)
         async def setup():
-            print("user-myserver ready", flush=True)
+            print("user-myserver ready", file=sys.stderr, flush=True)
     """
     from mcp.server.models import InitializationOptions  # type: ignore[import-not-found]
     from mcp.server.stdio import stdio_server  # type: ignore[import-not-found]
 
     def decorator(setup_fn: Callable) -> Callable:
         async def wrapper():
-            print(f"{server_name} MCP Server starting...", flush=True)
+            print(f"{server_name} MCP Server starting...", file=sys.stderr, flush=True)
             try:
                 await setup_fn()
             except Exception as exc:
-                print(f"[{server_name}] setup failed: {exc}", flush=True)
+                print(f"[{server_name}] setup failed: {exc}", file=sys.stderr, flush=True)
             async with stdio_server() as (read_stream, write_stream):
-                # Server reference is captured via closure on the global server var
                 from mcp.server import Server  # type: ignore[import-not-found]
-                srv: Server = Server(server_name)
-                await srv.run(
+                active_srv: Server = srv if srv is not None else Server(server_name)
+                await active_srv.run(
                     read_stream,
                     write_stream,
                     InitializationOptions(
                         server_name=server_name,
                         server_version=version,
-                        capabilities=srv.get_capabilities(
+                        capabilities=active_srv.get_capabilities(
                             notification_options=None,
                             experimental_capabilities=capabilities or {},
                         ),

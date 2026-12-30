@@ -26,6 +26,7 @@ Usage:
 from __future__ import annotations
 
 __all__ = [
+    "SafeCodeExecutor",
     "ExecutionMode",
     "ExecutionResult",
     "ValidationResult",
@@ -37,7 +38,9 @@ import ast
 import base64
 import builtins
 import io
+import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -89,7 +92,7 @@ BLOCKED_BUILTINS: set[str] = {
     "reload", "breakpoint", "exit", "quit", "license",
     "help", "dir", "vars", "object",
     "memoryview", "classmethod", "staticmethod",
-    "super", "property", "issubclass", "isinstance",
+    "super", "property", "getattr", "setattr", "delattr", "type",
     "__build_class__", "__loader__", "__spec__",
     "__import_submodules__", "__package__",
     "input",  # block input() to prevent interactive blocking
@@ -100,13 +103,25 @@ ALLOWED_BUILTINS: set[str] = {
     "len", "range", "str", "int", "float", "list", "dict",
     "tuple", "set", "bool", "sum", "min", "max", "sorted",
     "enumerate", "zip", "map", "filter", "round", "abs",
-    "any", "all", "isinstance", "issubclass", "type",
-    "hasattr", "getattr", "setattr", "delattr",
+    "any", "all", "isinstance", "issubclass",
+    "hasattr",
     "repr", "hash", "id", "format", "chr", "ord",
     "slice", "complex", "bin", "hex", "oct",
-    "frozenset", "bytearray", "bytes", "memoryview",
+    "frozenset", "bytearray", "bytes",
     "print",  # allowed via safe_print wrapper
 }
+
+
+def _safe_savefig(*args: Any, **kwargs: Any) -> Any:
+    """Module-level fallback safe savefig helper."""
+    import matplotlib.pyplot as plt
+
+    buf = io.BytesIO()
+    kw = dict(kwargs)
+    kw.pop("format", None)
+    plt.savefig(buf, format="png", **kw)
+    buf.seek(0)
+    return base64.b64encode(buf.getvalue()).decode("utf-8")
 
 # ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -186,15 +201,16 @@ class SecurityValidator(ast.NodeVisitor):
             func_name = node.func.attr
 
         if func_name in ("eval", "exec", "compile", "__import__", "open",
-                          "reload", "breakpoint", "exit", "quit", "input"):
+                          "reload", "breakpoint", "exit", "quit", "input",
+                          "getattr", "setattr", "delattr", "type"):
             self.errors.append(f"Dangerous function call: '{func_name}'")
-
-        if func_name == "getattr" and len(node.args) >= 3:
-            self.warnings.append("getattr with default may access restricted attrs")
 
         self.generic_visit(node)
 
     def visit_Attribute(self, node: ast.Attribute) -> None:
+        if node.attr.startswith("__") and node.attr.endswith("__"):
+            self.errors.append(f"Blocked dunder attribute access: '{node.attr}'")
+
         if isinstance(node.value, ast.Name) and node.value.id == "os":
             dangerous_os_attrs = {"system", "popen", "spawn", "execl",
                                   "execv", "fork", "kill", "chmod",
@@ -454,28 +470,30 @@ class SafeCodeExecutor:
         if context:
             safe_locals.update(context)
 
+        executor = ThreadPoolExecutor(max_workers=1)
+        timed_out = False
         try:
-            # Execute with timeout
-            with ThreadPoolExecutor(max_workers=1) as executor:
-                future = executor.submit(
-                    self._exec_wrapper,
-                    code,
-                    safe_globals,
-                    safe_locals,
-                    stdout_buffer,
-                    stderr_buffer,
+            future = executor.submit(
+                self._exec_wrapper,
+                code,
+                safe_globals,
+                safe_locals,
+                stdout_buffer,
+                stderr_buffer,
+            )
+            try:
+                future.result(timeout=self.timeout)
+            except FuturesTimeoutError:
+                timed_out = True
+                executor.shutdown(wait=False, cancel_futures=True)
+                return ExecutionResult(
+                    success=False,
+                    stdout=self._truncate(stdout_buffer.getvalue()),
+                    stderr=self._truncate(stderr_buffer.getvalue() + "\nExecution timeout"),
+                    charts=charts,
+                    execution_time_ms=(time.time() - start_time) * 1000,
+                    error=f"Execution timeout after {self.timeout}s",
                 )
-                try:
-                    future.result(timeout=self.timeout)
-                except FuturesTimeoutError:
-                    return ExecutionResult(
-                        success=False,
-                        stdout=self._truncate(stdout_buffer.getvalue()),
-                        stderr=self._truncate(stderr_buffer.getvalue() + "\nExecution timeout"),
-                        charts=charts,
-                        execution_time_ms=(time.time() - start_time) * 1000,
-                        error=f"Execution timeout after {self.timeout}s",
-                    )
         except Exception as e:
             return ExecutionResult(
                 success=False,
@@ -485,6 +503,9 @@ class SafeCodeExecutor:
                 execution_time_ms=(time.time() - start_time) * 1000,
                 error=f"Execution error: {str(e)}",
             )
+        finally:
+            if not timed_out:
+                executor.shutdown(wait=True)
 
         execution_time_ms = (time.time() - start_time) * 1000
         stderr_output = stderr_buffer.getvalue()
@@ -522,14 +543,18 @@ class SafeCodeExecutor:
         old_stderr = sys.stderr
         sys.stdout = stdout_buffer
         sys.stderr = stderr_buffer
+        plt_mod = None
+        original_savefig = None
 
         try:
             # Setup safe matplotlib with chart capture
-            self._setup_safe_matplotlib_with_capture()
+            plt_mod, original_savefig = self._setup_safe_matplotlib_with_capture()
 
             # Execute code
             exec(code, safe_globals, safe_locals)  # noqa: S102
         finally:
+            if plt_mod is not None and original_savefig is not None:
+                plt_mod.savefig = original_savefig
             sys.stdout = old_stdout
             sys.stderr = old_stderr
 
@@ -541,7 +566,7 @@ class SafeCodeExecutor:
         except Exception:
             pass
 
-    def _setup_safe_matplotlib_with_capture(self) -> None:
+    def _setup_safe_matplotlib_with_capture(self) -> tuple[Any, Any]:
         """Setup matplotlib with Agg backend and chart capture."""
         try:
             import matplotlib
@@ -552,7 +577,7 @@ class SafeCodeExecutor:
             import matplotlib.pyplot as plt
 
             # Reference to the charts list in outer scope
-            charts_ref = getattr(self, '_current_charts', [])
+            charts_ref = getattr(self, "_current_charts", [])
 
             # Store original savefig
             original_savefig = plt.savefig
@@ -560,7 +585,6 @@ class SafeCodeExecutor:
             def safe_savefig(*args: Any, **kwargs: Any) -> Any:
                 """Capture chart as base64 PNG."""
                 buf = io_module.BytesIO()
-                # Capture to buffer with fixed settings
                 kwargs_copy = dict(kwargs)
                 kwargs_copy.pop("format", None)
                 kwargs_copy.pop("dpi", None)
@@ -572,8 +596,9 @@ class SafeCodeExecutor:
                 return result
 
             plt.savefig = safe_savefig
+            return plt, original_savefig
         except ImportError:
-            pass
+            return None, None
 
     def _get_safe_builtins(self) -> dict[str, Any]:
         """Get safe builtins dict."""
@@ -649,27 +674,23 @@ class SafeCodeExecutor:
 
             # Determine shell command
             if sys.platform == "darwin":
-                # macOS doesn't have ulimit, use Python resource module in subprocess
-                cmd = [
-                    sys.executable,
-                    "-c",
-                    f"""
-import resource
-import sys
-# Set memory limit
-resource.setrlimit(resource.RLIMIT_AS, ({max_memory_kb * 1024}, {max_memory_kb * 1024 * 2}))
-resource.setrlimit(resource.RLIMIT_NOFILE, ({max_open_files}, max_open_files))
-resource.setrlimit(resource.RLIMIT_CPU, ({self.timeout}, {self.timeout + 10}))
-# Run the script
-exec(open('{temp_file}').read())
-"""
-                ]
+                # macOS doesn't support RLIMIT_AS reliably; guard each setrlimit and pass path via argv
+                runner_code = (
+                    "import resource, sys\n"
+                    f"try:\n    resource.setrlimit(resource.RLIMIT_AS, ({max_memory_kb * 1024}, {max_memory_kb * 1024 * 2}))\nexcept (ValueError, OSError):\n    pass\n"
+                    f"try:\n    resource.setrlimit(resource.RLIMIT_NOFILE, ({max_open_files}, {max_open_files}))\nexcept (ValueError, OSError):\n    pass\n"
+                    f"try:\n    resource.setrlimit(resource.RLIMIT_CPU, ({self.timeout}, {self.timeout + 10}))\nexcept (ValueError, OSError):\n    pass\n"
+                    "with open(sys.argv[1], encoding='utf-8') as _f:\n"
+                    "    exec(compile(_f.read(), sys.argv[1], 'exec'), {'__name__': '__main__'})\n"
+                )
+                cmd = [sys.executable, "-c", runner_code, str(temp_file)]
             else:
-                # Linux - use ulimit
+                # Linux - use ulimit with shell-quoted paths
                 cmd = [
-                    "/bin/bash", "-c",
+                    "/bin/bash",
+                    "-c",
                     f"ulimit -v {max_memory_kb} && ulimit -t {self.timeout} && "
-                    f"ulimit -n {max_open_files} && {sys.executable} {temp_file}"
+                    f"ulimit -n {max_open_files} && {shlex.quote(sys.executable)} {shlex.quote(str(temp_file))}",
                 ]
 
             # Execute with timeout
@@ -746,7 +767,7 @@ exec(open('{temp_file}').read())
     ) -> str:
         """Build subprocess wrapper script with chart capture."""
         context_str = json.dumps(context or {}, default=str) if context else "{}"
-        output_dir = str(self.output_dir / "temp")
+        charts_json_path = str(self.output_dir / "temp" / "charts.json")
 
         return f'''
 import sys
@@ -764,7 +785,7 @@ sys.stdout = stdout_capture
 sys.stderr = stderr_capture
 
 # Context
-context = json.loads('{context_str}')
+context = json.loads({context_str!r})
 
 # Setup chart capture
 charts = []
@@ -778,19 +799,19 @@ def _safe_savefig(*args, **kwargs):
     return _safe_savefig
 plt.savefig = _safe_savefig
 
-# Execute user code
-{code}
-
-# Restore stdout/stderr and print
-sys.stdout = sys.__stdout__
-sys.stderr = sys.__stderr__
+try:
+    exec(compile({code!r}, "<sandbox>", "exec"), {{"context": context, "plt": plt}})
+finally:
+    plt.savefig = _original_savefig
+    sys.stdout = sys.__stdout__
+    sys.stderr = sys.__stderr__
 
 print(stdout_capture.getvalue(), end="")
 print(stderr_capture.getvalue(), end="", file=sys.stderr)
 
 # Save charts
 if charts:
-    with open("{output_dir}/charts.json", "w") as f:
+    with open({charts_json_path!r}, "w", encoding="utf-8") as f:
         json.dump(charts, f)
 '''
 
@@ -1103,8 +1124,8 @@ def create_sandbox_runner(
     if tier == "microvm":
         # E2B microVM 模式（有 API key）
         try:
-            from scripts.core.sandbox_runner import E2BRunner, SandboxTier
-            e2b_api = api_key or __import__("os").get("E2B_API_KEY")
+            from scripts.core.sandbox_runner import E2BRunner
+            e2b_api = api_key or os.environ.get("E2B_API_KEY")
             if e2b_api:
                 return E2BRunner(
                     api_key=e2b_api,

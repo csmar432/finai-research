@@ -22,22 +22,18 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+_SERVER_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
 # 2026-06-28 P0 修复：标识为 MOCK 数据 + 默认禁用
 # 用户决策：MCP_MOCK_MODE 默认 disabled，避免基于伪造数据发表错误结论
-try:
-    from mcp_servers.mcp_mock_helper import check_mock_permission, MOCK_WARNING
-except ImportError:
-    sys.path.insert(0, str(Path(__file__).parent.parent))
-    from mcp_servers.mcp_mock_helper import check_mock_permission, MOCK_WARNING
+from mcp_servers.mcp_mock_helper import check_mock_permission, MOCK_WARNING
 
 _MOCK = True  # 标识为公开数据快照（无实时 API 接入）
 
 warnings.filterwarnings("ignore")
-
-_SERVER_DIR = Path(__file__).resolve().parent
-_PROJECT_ROOT = _SERVER_DIR.parent.parent
-if str(_PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(_PROJECT_ROOT))
 
 from mcp.server import Server, NotificationOptions
 from mcp.server.stdio import stdio_server

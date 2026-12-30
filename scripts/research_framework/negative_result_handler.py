@@ -33,6 +33,25 @@ from dataclasses import dataclass, field
 
 # ── ANSI Colors ────────────────────────────────────────────────────────────────
 
+__all__ = [
+    "RED",
+    "GREEN",
+    "YELLOW",
+    "CYAN",
+    "BOLD",
+    "DIM",
+    "RESET",
+    "c",
+    "SIG_STRONG",
+    "SIG_WEAK",
+    "SIG_NULL",
+    "classify_significance",
+    "RequiredAction",
+    "NegativeResultVerdict",
+    "NegativeResultHandler",
+    "assess_result",
+]
+
 RED = "\033[91m"
 GREEN = "\033[92m"
 YELLOW = "\033[93m"

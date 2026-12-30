@@ -29,8 +29,8 @@ def tab(header, body_rows, notes, label):
          f"\\resizebox{{0.85\\textwidth}}{{!}}{{%\n"
          f"\\begin{{threeparttable}}\n"
          f"\\begin{{tabular}}{{lccc}}\n\\toprule\n"
-         f"                               & \\mc{{1}}{{c}}{{(1)}} & \\mc{{1}}{{c}}{{(2)}} & \\mc{{1}}{{c}}{{(3)}} \\\\\n"
-         f"                               & \\mc{{1}}{{c}}{{Baseline}} & \\mc{{1}}{{c}}{{Controls}} & \\mc{{1}}{{c}}{{Heterogeneity}} \\\\\n"
+         f"                               & \\multicolumn{{1}}{{c}}{{(1)}} & \\multicolumn{{1}}{{c}}{{(2)}} & \\multicolumn{{1}}{{c}}{{(3)}} \\\\\n"
+         f"                               & \\multicolumn{{1}}{{c}}{{Baseline}} & \\multicolumn{{1}}{{c}}{{Controls}} & \\multicolumn{{1}}{{c}}{{Heterogeneity}} \\\\\n"
          f"\\midrule\n")
     for r in body_rows:
         t += r + "\n"
@@ -39,7 +39,7 @@ def tab(header, body_rows, notes, label):
           f"\\begin{{tablenotes}}\n"
           f"\\item \\textit{{Notes}}: {notes}\n"
           "\\end{tablenotes}\n"
-          "\\end{threeparttable}}\n"
+          "\\end{threeparttable}\n"
           "}\n\\end{table}\n")
     return t
 

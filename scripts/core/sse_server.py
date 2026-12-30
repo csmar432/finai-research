@@ -423,6 +423,15 @@ async function pollStatus() {{
     }}
 }}
 
+function escHtml(s) {{
+    return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}}
+
 function updateFleetStatus(status) {{
     const el = document.getElementById('fleet-status');
     if (el && status) {{
@@ -430,19 +439,19 @@ function updateFleetStatus(status) {{
             <div class="status-grid">
                 <div class="status-item">
                     <span class="status-label">总数</span>
-                    <span class="status-value">{{status.total_agents || 0}}</span>
+                    <span class="status-value">${{Number(status.total_agents) || 0}}</span>
                 </div>
                 <div class="status-item status-running">
                     <span class="status-label">运行中</span>
-                    <span class="status-value">${{status.running_count || 0}}</span>
+                    <span class="status-value">${{Number(status.running_count) || 0}}</span>
                 </div>
                 <div class="status-item status-failed">
                     <span class="status-label">失败</span>
-                    <span class="status-value">${{status.failed_count || 0}}</span>
+                    <span class="status-value">${{Number(status.failed_count) || 0}}</span>
                 </div>
                 <div class="status-item status-waiting">
                     <span class="status-label">等待审核</span>
-                    <span class="status-value">${{status.waiting_count || 0}}</span>
+                    <span class="status-value">${{Number(status.waiting_count) || 0}}</span>
                 </div>
             </div>
         `;
@@ -469,13 +478,13 @@ function updateHITLQueue(pending) {{
         el.innerHTML = pending.map(req => `
             <div class="hitl-item">
                 <div class="hitl-header">
-                    <span class="hitl-agent">${{req.agent_id}}</span>
-                    <span class="hitl-time">${{new Date(req.created_at * 1000).toLocaleString()}}</span>
+                    <span class="hitl-agent">${{escHtml(req.agent_id)}}</span>
+                    <span class="hitl-time">${{escHtml(new Date(req.created_at * 1000).toLocaleString())}}</span>
                 </div>
-                <div class="hitl-decision">${{req.decision_point}}</div>
+                <div class="hitl-decision">${{escHtml(req.decision_point)}}</div>
                 <div class="hitl-actions">
-                    <button onclick="approveHITL('${{req.request_id}}')">批准</button>
-                    <button onclick="rejectHITL('${{req.request_id}}')">拒绝</button>
+                    <button data-req-id="${{escHtml(req.request_id)}}" onclick="approveHITL(this.dataset.reqId)">批准</button>
+                    <button data-req-id="${{escHtml(req.request_id)}}" onclick="rejectHITL(this.dataset.reqId)">拒绝</button>
                 </div>
             </div>
         `).join('');
@@ -555,7 +564,10 @@ def create_flask_routes(app):
             client_events = []
 
             def on_event(event):
-                client_events.append(event.to_sse_format())
+                if hasattr(event, "to_sse_format"):
+                    client_events.append(event.to_sse_format())
+                else:
+                    client_events.append(sse_server._event_to_sse(event).to_sse_format())
 
             # 临时订阅
             event_bus.subscribe_all(on_event)
@@ -567,7 +579,10 @@ def create_flask_routes(app):
                         yield client_events.pop(0)
                     time.sleep(0.1)
             except GeneratorExit:
-                event_bus.unsubscribe(EventType.STATE_CHANGE, on_event)
+                pass
+            finally:
+                if hasattr(event_bus, "unsubscribe_all"):
+                    event_bus.unsubscribe_all(on_event)
 
         return Response(
             generate(),
@@ -720,11 +735,12 @@ class StreamingWriter:
 
     def complete(self) -> SSEEvent:
         """发送完成事件。"""
+        total = self._chunk_count
         self._chars_written = 0
         self._chunk_count = 0
         return SSEEvent(
             event_type="stream_complete",
-            data={"total_chunks": self._chunk_count},
+            data={"total_chunks": total},
         )
 
     def stream_text(self, text: str, delay_ms: float | None = None):

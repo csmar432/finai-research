@@ -15,6 +15,8 @@ literature_theme/methodology_chain.steps) 全部相同。
 
 from __future__ import annotations
 
+__all__ = ["_LEGACY_INIT_REGISTRY_SOURCE"]
+
 # 此文件包含原 _init_registry 方法的源码（备份参考），不直接导入使用。
 # 原始代码片段（作为字符串保留）：
 _LEGACY_INIT_REGISTRY_SOURCE = """        # ── Green Finance ──────────────────────────────────────────────────

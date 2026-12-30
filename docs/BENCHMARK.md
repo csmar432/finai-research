@@ -129,8 +129,8 @@ marginally relevant papers. Human judgment remains superior for niche topics.
 | Correct method selection (DID/IV/RDD) | ~95% | ~90–95% | **Comparable** |
 | Novelty assessment | Varies widely | 30–60s | **Consistent** |
 
-**Why FinAI is faster**: `empirical_advisor.py` encodes ~42 econometric methods with
-decision trees for method selection, calibrated against JF/JFE/RFS standards.
+**Why FinAI is faster**: `CausalMethodRouter` and `research_framework/` encode **63 econometric method modules** with
+decision trees for method selection, calibrated against AER/JF/JFE/RFS/《经济研究》 standards.
 
 **Caveat**: FinAI's method selection is appropriate for ~90% of standard empirical
 questions. Complex designs (bunching RDD, fuzzy IV with heterogeneous effects)
@@ -167,39 +167,38 @@ statistical claims, and methodological descriptions must be verified before subm
 | `user-eastmoney-reports` | Research reports | <5s | CN institutional | East Money |
 | `user-sec-edgar` | SEC filings | <3s | Full 10-K/10-Q | SEC.gov |
 
-### 4.2 Mock Data Governance
+### 4.2 Mock Data Governance (Fail-Closed Default)
 
-Five MCP servers return mock/hardcoded data by default. All are clearly labeled:
+FinAI enforces **`MCP_MOCK_MODE=disabled` (fail-closed)** by default across all 43 MCP directories.
+Static teaching/demo servers are **blocked by default** and never emit synthetic rows unless the user explicitly opts in (`MCP_MOCK_MODE=allow` or `--allow-demo` in isolated demo directories):
 
-| Server | Default | Flag | Acceptable Use |
-|--------|---------|------|----------------|
-| `user-nber_wp` | **Mock** | `MCP_MOCK_MODE=allow` | Demo only |
-| `user-bea_data` | **Mock** | `MCP_MOCK_MODE=allow` | Demo only |
-| `user-csmar` | **Mock** | `MCP_MOCK_MODE=allow` | Demo only |
-| `user-wuhan_stats` | Public snapshot | Default OK | Research OK |
-| `user-macro_datas` | Public snapshot | Default OK | Research OK |
+| Server | Default Policy (`MCP_MOCK_MODE=disabled`) | Explicit Demo Opt-In | Acceptable Use |
+|--------|-------------------------------------------|----------------------|----------------|
+| `user-nber_wp` | **Blocked (Fail-Closed)** | `MCP_MOCK_MODE=allow` | Teaching / demo only (use `user-openalex` / `user-arxiv` for research) |
+| `user-bea_data` | **Blocked (Fail-Closed)** | `MCP_MOCK_MODE=allow` | Teaching / demo only (use `user-fed-data` / `user-wb-data` for research) |
+| `user-csmar` | **Blocked without local CSV/key** | `MCP_MOCK_MODE=allow` | Stage real CSMAR `.dta`/`.csv` via Layer-0 `data/` |
+| `user-wuhan_stats` | **Blocked / static yearbook snapshot** | `MCP_MOCK_MODE=allow` | Upload official municipal yearbook panel to `data/macro/` |
+| `user-macro_datas` | **Blocked / static bulletin navigation** | `MCP_MOCK_MODE=allow` | Use `user-province-stats` or `user-financial` for live research |
 
-> **Full list**: See `docs/MOCK_DATA_POLICY.md`
+> **Full list**: See [MOCK_DATA_POLICY.md](MOCK_DATA_POLICY.md) and [MCP_SERVER_TIERING.md](MCP_SERVER_TIERING.md).
 
 ---
 
-## 5. Test Coverage Baseline
+## 5. Test Coverage & Quality Gate Baseline
 
-**Date**: 2026-07-08  
-**Scope**: `scripts/` (72,178 statements, 20,726 branches)  
-**Test framework**: pytest + pytest-cov 7.1.0 + pytest-xdist -n 2  
-**Hardware**: macOS Apple Silicon, Python 3.12  
-**Total tests**: 8,048 across 398 test files (was 8,038 / 397 before PR-12)  
-**Threshold (CI gate)**: 28% (`coverage report --fail-under=28`)
+**Last verified**: 2026-12 (`v0.6.3+`)  
+**Scope**: `scripts/` (`[tool.coverage.run] omit = []` — zero hidden denominators)  
+**Test framework**: pytest + pytest-cov + pytest-xdist (`-n 2`)  
+**CI Matrix**: Ubuntu, macOS, and Windows across Python 3.10–3.13  
+**Total tests**: **13,097 test functions across 701 test files**  
+**Thresholds (CI gates)**: **60%** aggregate (`coverage report -m --fail-under=60`) and **80%** critical governance & causal paths (`.github/coverage-critical-paths.txt`)
 
-| Scope | Stmts | Miss | Branch | Cover | Notes |
-|-------|------:|-----:|-------:|------:|-------|
-| **Overall** | 72,178 | 46,240 | 20,726 | **32.2%** | Passes 28% CI gate |
-| `scripts/start_research.py` | 158 | 41 | 32 | **70.5%** | Raised from 0% by PR-12; pipeline entry point now smoke-tested |
-| `scripts/research_framework/` | ~12K | ~3K | ~2K | **~80%** | All 47 econometric methods individually tested |
-| `scripts/core/` | ~6K | ~2K | ~1.5K | **~70%** | Agent orchestration, checkpoint, observability |
-| `scripts/research_directions/` | ~3K | ~3K | ~500 | **~5%** | Lightweight stubs, integration-tested via pipeline |
-| `scripts/run_research.py` | 224 | 197 | 32 | **10%** | CLI wrapper, exercised via shell integration |
+| Scope | Module / Test Coverage | CI Gate | Notes |
+|-------|-----------------------:|--------:|-------|
+| **Aggregate `scripts/`** | **≥ 60.0%** | `fail-under=60` | Enforced by `ci.yml` and `audit_guard.py` Check 12 |
+| **Critical research & governance paths** | **≥ 80.0%** | `fail-under=80` | `hitl_gate.py` (94.7%), `agent_state.py` (92.7%), `provenance.py` (84.6%) |
+| `scripts/research_framework/` | **61 / 63 modules (96.83%)** | Dedicated unit + DGP tests | DID, IV/2SLS, RDD, SDID, GMM, Causal ML, DSL/PPI++ |
+| `scripts/core/` | **119+ governance modules** | Unit + integration suite | NumericLedger, CitationVerifier, AdversarialReferee, Studio v2.5 |
 
 **Run yourself**:
 ```bash
@@ -207,11 +206,10 @@ PYTHONPATH="${PYTHONPATH:-}:." pytest tests/ \
   -n 2 \
   --cov=scripts --cov-branch \
   --cov-report=term --cov-report=html:htmlcov \
-  --maxfail=20 -q --no-header -p no:cacheprovider
+  --maxfail=1 -q
 ```
 
-Open `htmlcov/index.html` for line-by-line coverage visualization. Full report
-also written to `.coverage-final.json` for programmatic consumption.
+Open `htmlcov/index.html` for line-by-line coverage visualization.
 
 ---
 
@@ -220,14 +218,15 @@ also written to `.coverage-final.json` for programmatic consumption.
 Every benchmark above is reproducible. Run:
 
 ```bash
-# Method accuracy benchmarks
+# 1. Method accuracy benchmarks
 python scripts/benchmark_econometrics.py
 
-# Pipeline performance (no LLM keys needed for orchestration timing)
-python scripts/agent_pipeline.py --topic "Carbon trading" --dry-run
+# 2. End-to-end empirical lab smoke benchmark (explicit --allow-demo in isolated dir)
+finai lab --topic "Carbon trading and corporate green innovation" --allow-demo --no-open --output-dir ./output/bench_demo
+finai audit ./output/bench_demo/empirical_package.json
 
-# Coverage / CI
-pytest tests/test_benchmark_econometrics.py -v
+# 3. Coverage / DGP numerical correctness suite
+pytest tests/test_benchmark_econometrics.py tests/test_numerical_correctness.py -v
 ```
 
 ---

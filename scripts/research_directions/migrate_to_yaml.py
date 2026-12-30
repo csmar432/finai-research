@@ -18,6 +18,8 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+__all__ = ["main"]
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)

@@ -26,6 +26,25 @@ from typing import Optional
 
 # ── ANSI Colors ────────────────────────────────────────────────────────────────
 
+__all__ = [
+    "RED",
+    "GREEN",
+    "YELLOW",
+    "CYAN",
+    "BOLD",
+    "DIM",
+    "RESET",
+    "c",
+    "count_cjk_chars",
+    "count_words",
+    "detect_language",
+    "SectionStat",
+    "QualityIssue",
+    "QualityReport",
+    "ManuscriptQualityGate",
+    "check_manuscript",
+]
+
 RED = "\033[91m"
 GREEN = "\033[92m"
 YELLOW = "\033[93m"

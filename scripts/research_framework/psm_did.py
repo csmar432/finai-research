@@ -38,6 +38,12 @@ import statsmodels.api as sm
 # ─────────────────────────────────────────────────────────────────────
 
 
+__all__ = [
+    "PSMDIDResult",
+    "PSMDID",
+    "run_psm_did",
+]
+
 @dataclass
 class PSMDIDResult:
     """Result of a PSM-DID analysis."""

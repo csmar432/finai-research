@@ -1,7 +1,7 @@
 {
   "name": "finai-research-workflow",
   "version": "1.0.0",
-  "description": "FinAI Research Workflow as a Claude Code plugin",
+  "description": "FinAI Research Workflow plugin for Claude Code — 43 MCP servers, 63 econometric modules, 18 AI skills, 30 journal templates.",
   "author": {
     "name": "csmar432",
     "url": "https://github.com/csmar432/finai-research"

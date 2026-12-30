@@ -613,33 +613,36 @@ class TestVerify:
 
     def test_cache_hit(self, v):
         """A second verify() with the same citation must use the cache."""
-        # First call — populate cache via text verification (no network).
-        v.verify("[1] Foo (2020). 'Some really long quoted title for caching'")
-        # Now check the cache contains the entry
-        cache_key = "[1] Foo (2020). 'Some really long quoted title for caching'"[:100]
-        assert cache_key in v._cache
+        import hashlib
 
-        # Second call returns the cached value (same object reference)
-        r1 = v.verify("[1] Foo (2020). 'Some really long quoted title for caching'")
-        r2 = v.verify("[1] Foo (2020). 'Some really long quoted title for caching'")
+        text = "[1] Foo (2020). 'Some really long quoted title for caching'"
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            r1 = v.verify(text)
+            cache_key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            assert cache_key in v._cache
+            r2 = v.verify(text)
         assert r1 is r2  # exact same object from cache
 
-    def test_cache_key_truncates_to_100(self, v):
-        """Cache key is the first 100 characters of the (stripped) citation."""
+    def test_cache_key_uses_full_sha256(self, v):
+        """Cache key uses full SHA-256 of the stripped citation (no 100-char prefix collision)."""
+        import hashlib
+
         long_citation = "x" * 200
         v.verify(long_citation)
-        assert "x" * 100 in v._cache
+        assert hashlib.sha256(long_citation.encode("utf-8")).hexdigest() in v._cache
 
     def test_cache_size_eviction(self, v):
         """When the cache is full, the oldest entry is evicted (FIFO)."""
+        import hashlib
+
         small = CitationVerifier(timeout=1.0, cache_size=3)
-        # 4 distinct text citations → oldest should be evicted
-        for i in range(4):
-            small.verify(f"[{i}] Author{i} (2020). 'Some really long quoted title text here'")
-        # Last entry is present
-        assert ("[3] Author3 (2020). 'Some really long quoted title text here'"[:100]) in small._cache
-        # First entry was evicted
-        assert ("[0] Author0 (2020). 'Some really long quoted title text here'"[:100]) not in small._cache
+        with patch("urllib.request.urlopen", _fake_urlopen(b"", raises=OSError("offline"))):
+            for i in range(4):
+                small.verify(f"[{i}] Author{i} (2020). 'Some really long quoted title text here'")
+        k3 = hashlib.sha256("[3] Author3 (2020). 'Some really long quoted title text here'".encode("utf-8")).hexdigest()
+        k0 = hashlib.sha256("[0] Author0 (2020). 'Some really long quoted title text here'".encode("utf-8")).hexdigest()
+        assert k3 in small._cache
+        assert k0 not in small._cache
 
     def test_dispatches_to_doi(self, v):
         """A citation containing a DOI is routed to the DOI path."""

@@ -112,6 +112,34 @@ class TestCheckPipAudit:
             mock_run.return_value = (1, json.dumps(vuln_data), "")
             assert check_pip_audit() is True
 
+    def test_audited_unfixed_unreachable_auto_expires_on_patch(self, monkeypatch):
+        monkeypatch.setattr("shutil.which", lambda x: "/usr/bin/pip-audit")
+        unfixed = {
+            "dependencies": [
+                {
+                    "name": "pillow",
+                    "version": "13.0.0",
+                    "vulns": [{"id": "CVE-2026-137940", "fix_versions": []}],
+                }
+            ]
+        }
+        with patch("scripts.ci_security_gate.run_cmd") as mock_run:
+            mock_run.return_value = (1, json.dumps(unfixed), "")
+            assert check_pip_audit() is False
+
+        patched_upstream = {
+            "dependencies": [
+                {
+                    "name": "pillow",
+                    "version": "13.0.0",
+                    "vulns": [{"id": "CVE-2026-137940", "fix_versions": ["13.0.1"]}],
+                }
+            ]
+        }
+        with patch("scripts.ci_security_gate.run_cmd") as mock_run:
+            mock_run.return_value = (1, json.dumps(patched_upstream), "")
+            assert check_pip_audit() is True
+
     def test_unexpected_schema_blocks(self, monkeypatch):
         monkeypatch.setattr("shutil.which", lambda x: "/usr/bin/pip-audit")
         with patch("scripts.ci_security_gate.run_cmd") as mock_run:

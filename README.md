@@ -192,9 +192,9 @@ finai setup-ide --target all --profile academic --guide     # 打印各平台配
 | Profile | 启用数量 | 启动耗时 | 内存占用 | 适用场景与核心数据源 |
 |---|---:|---:|---:|---|
 | `minimal` | 5 | ~1s | ~30 MB | 课堂教学演示与轻量笔记本环境 |
-| `academic`（默认） | 18 | ~4s | ~100 MB | 高校师生与个人学者（100% 免 Key 合规公开源：OpenAlex / FRED / 世行 / SEC / 东财研报等） |
-| `quant` | 30 | ~8s | ~180 MB | 机构与量化团队（含 `user-tushare`、CSMAR/Wind 本地桥接、EODHD 等） |
-| `full` | 43 | ~12s | ~220 MB | 工作站全量开启（建议内存 >= 16 GB；3 个风险源仍保持显式 opt-in） |
+| `academic`（默认） | 15 | ~4s | ~100 MB | 高校师生与个人学者（100% 免 Key 合规公开源：OpenAlex / FRED / 世行 / SEC / 东财研报等） |
+| `quant` | 29 | ~8s | ~180 MB | 机构与量化团队（含 `user-tushare`、CSMAR/Wind 本地桥接、EODHD 等） |
+| `full` | 40（共 43 目录） | ~12s | ~220 MB | 工作站全量合规源开启（建议内存 >= 16 GB；3 个风险源默认禁用，需显式 opt-in） |
 
 完整目录与免 Key 明细见 [docs/tutorials/04-mcp-marketplace.md](docs/tutorials/04-mcp-marketplace.md) 与 [docs/MCP_SERVER_TIERING.md](docs/MCP_SERVER_TIERING.md)。
 
@@ -241,7 +241,7 @@ finai setup-ide --target all --profile academic --guide     # 打印各平台配
   title   = {FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research},
   author  = {csmar432},
   year    = {2026},
-  version = {0.6.2},
+  version = {0.6.3},
   doi     = {10.5281/zenodo.21262689},
   url     = {https://github.com/csmar432/finai-research}
 }

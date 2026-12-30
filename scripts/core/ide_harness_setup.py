@@ -416,6 +416,7 @@ _RAW_SPECS: tuple[HarnessSpec, ...] = (
         detect_dirs=(".continue",),
         notes_zh="Continue 1.0 使用 YAML 格式配置（~/.continue/config.yaml 或 .continue/config.yaml）与 .continuerules。",
         notes_en="Continue 1.0 uses YAML config (~/.continue/config.yaml or .continue/config.yaml) and .continuerules.",
+        entry_style="continue",
     ),
     HarnessSpec(
         name="augment",
@@ -740,6 +741,28 @@ def _default_project_root() -> Path:
     return Path(__file__).resolve().parent.parent.parent
 
 
+def _platform_user_mcp_rel(
+    harness_name: str,
+    default_rel: str,
+    sys_platform: str | None = None,
+) -> str:
+    """Return OS-aware user-scope MCP config relative path under ``home_dir``."""
+    plat = (sys_platform or sys.platform).lower()
+    if harness_name == "copilot":
+        if plat == "darwin":
+            return "Library/Application Support/Code/User/mcp.json"
+        if plat.startswith("win"):
+            return "AppData/Roaming/Code/User/mcp.json"
+        return ".config/Code/User/mcp.json"
+    if harness_name == "claude-desktop":
+        if plat == "darwin":
+            return "Library/Application Support/Claude/claude_desktop_config.json"
+        if plat.startswith("win"):
+            return "AppData/Roaming/Claude/claude_desktop_config.json"
+        return ".config/Claude/claude_desktop_config.json"
+    return default_rel
+
+
 def _validate_category(category: str | None) -> str | None:
     if category is None:
         return None
@@ -771,7 +794,7 @@ def list_supported_harnesses(category: str | None = None) -> list[dict[str, Any]
             "mcp_key": spec.mcp_key,
             "default_scope": spec.default_scope,
             "workspace_mcp_rel": spec.workspace_mcp_rel,
-            "user_mcp_rel": spec.user_mcp_rel,
+            "user_mcp_rel": _platform_user_mcp_rel(spec.name, spec.user_mcp_rel),
             "rules_rel": spec.rules_rel,
             "skills_rel": spec.skills_rel,
             "cli_binary": spec.cli_binary,
@@ -840,7 +863,7 @@ def _resolve_config_path(
         raise ValueError(f"Invalid scope: {scope!r}. Expected 'default', 'workspace', or 'user'.")
     if effective_scope == "workspace":
         return project_root / spec.workspace_mcp_rel
-    return home_dir / spec.user_mcp_rel
+    return home_dir / _platform_user_mcp_rel(spec.name, spec.user_mcp_rel)
 
 
 def _resolve_python_executable(
@@ -868,10 +891,10 @@ def _format_server_entry(
     inline_args = [
         "-c",
         (
-            "import asyncio, sys; "
-            f"sys.path.insert(0, {str(mcp_servers_dir)!r}); "
-            f"from {module}.server import main; "
-            "asyncio.run(main())"
+            "import asyncio, inspect, sys; "
+            f"sys.path.insert(0, {str(mcp_servers_dir.parent)!r}); "
+            f"from mcp_servers.{module}.server import main; "
+            "_r = main(); asyncio.run(_r) if inspect.iscoroutine(_r) else None"
         ),
     ]
     if spec.entry_style == "vscode":
@@ -1061,7 +1084,7 @@ def detect_installed_harnesses(
             continue
 
         ws_mcp = root / spec.workspace_mcp_rel
-        user_mcp = home / spec.user_mcp_rel
+        user_mcp = home / _platform_user_mcp_rel(spec.name, spec.user_mcp_rel)
         rules_path = root / spec.rules_rel
         skills_path = root / spec.skills_rel
 
@@ -1141,7 +1164,12 @@ def generate_harness_config(
         spec=spec,
     )
     config_path = _resolve_config_path(spec, root, home, scope=scope)
-    payload_dict: dict[str, Any] = {spec.mcp_key: mcp_entries}
+    if spec.entry_style == "continue":
+        payload_dict: dict[str, Any] = {
+            spec.mcp_key: [{"name": k, **v} for k, v in mcp_entries.items()]
+        }
+    else:
+        payload_dict = {spec.mcp_key: mcp_entries}
     serialized = _serialize_payload(spec.config_format, payload_dict)
 
     rules_path = root / spec.rules_rel
@@ -1246,10 +1274,16 @@ def _merge_toml_config(
 
 def _merge_yaml_config(
     existing_path: Path,
-    incoming_servers: dict[str, dict[str, Any]],
+    incoming_servers: dict[str, dict[str, Any]] | list[dict[str, Any]],
     mcp_key: str = "mcpServers",
+    *,
+    as_list: bool = False,
 ) -> tuple[dict[str, Any], list[str], list[str], list[str]]:
-    """Safely merge incoming MCP servers into an existing YAML config file."""
+    """Safely merge incoming MCP servers into an existing YAML config file.
+
+    Supports both mapping-style sections (e.g. Block Goose ``extensions: {...}``)
+    and Continue 1.0 list-of-dicts sections (``mcpServers: [{name: ..., command: ...}]``).
+    """
     existing_data: dict[str, Any] = {}
     if existing_path.exists():
         raw = existing_path.read_text(encoding="utf-8").strip()
@@ -1259,7 +1293,51 @@ def _merge_yaml_config(
                 if not isinstance(parsed, dict):
                     raise ValueError(f"Existing YAML config at {existing_path} is not a YAML mapping.")
                 existing_data = parsed
-    return _merge_mapping_section(existing_data, incoming_servers, mcp_key, existing_path, "YAML")
+
+    if isinstance(incoming_servers, list):
+        incoming_map: dict[str, dict[str, Any]] = {
+            str(item["name"]): {k: v for k, v in item.items() if k != "name"}
+            for item in incoming_servers
+            if isinstance(item, dict) and item.get("name")
+        }
+        as_list = True
+    else:
+        incoming_map = dict(incoming_servers)
+
+    existing_section = existing_data.get(mcp_key)
+    if as_list or isinstance(existing_section, list):
+        if existing_section is not None and not isinstance(existing_section, (list, dict)):
+            raise ValueError(f"Existing {mcp_key!r} in {existing_path} is not a YAML list or mapping.")
+        existing_list: list[dict[str, Any]] = []
+        if isinstance(existing_section, list):
+            for item in existing_section:
+                if not isinstance(item, dict) or not item.get("name"):
+                    raise ValueError(f"Existing {mcp_key!r} list item in {existing_path} lacks 'name'.")
+                existing_list.append(dict(item))
+        elif isinstance(existing_section, dict):
+            for k, v in existing_section.items():
+                if isinstance(v, dict):
+                    existing_list.append({"name": str(k), **v})
+
+        idx_by_name = {str(item["name"]): i for i, item in enumerate(existing_list)}
+        added: list[str] = []
+        updated: list[str] = []
+        preserved = sorted(n for n in idx_by_name if n not in incoming_map)
+
+        for key, entry in incoming_map.items():
+            full_item = {"name": key, **entry}
+            if key in idx_by_name:
+                existing_list[idx_by_name[key]] = full_item
+                updated.append(key)
+            else:
+                existing_list.append(full_item)
+                added.append(key)
+
+        merged_doc = dict(existing_data)
+        merged_doc[mcp_key] = existing_list
+        return merged_doc, sorted(added), sorted(updated), preserved
+
+    return _merge_mapping_section(existing_data, incoming_map, mcp_key, existing_path, "YAML")
 
 
 def install_harness(
@@ -1303,7 +1381,13 @@ def install_harness(
         if fmt == "toml":
             merged_doc, added, updated, preserved = _merge_toml_config(cfg_path, incoming, mcp_key=mcp_key)
         elif fmt == "yaml":
-            merged_doc, added, updated, preserved = _merge_yaml_config(cfg_path, incoming, mcp_key=mcp_key)
+            spec = HARNESS_REGISTRY[canonical]
+            merged_doc, added, updated, preserved = _merge_yaml_config(
+                cfg_path,
+                incoming,
+                mcp_key=mcp_key,
+                as_list=(spec.entry_style == "continue"),
+            )
         else:
             merged_doc, added, updated, preserved = _merge_json_config(cfg_path, incoming, mcp_key=mcp_key)
 
@@ -1434,9 +1518,16 @@ def render_setup_guide_markdown(
             lang = cfg["format"]
             mcp_key = cfg["mcp_key"]
             sample_keys = cfg["server_keys"][:3]
-            sample_payload = {
-                mcp_key: {k: cfg["payload"][mcp_key][k] for k in sample_keys}
-            }
+            raw_section = cfg["payload"][mcp_key]
+            sample_payload: dict[str, Any]
+            if isinstance(raw_section, list):
+                sample_payload = {
+                    mcp_key: [item for item in raw_section if item.get("name") in sample_keys]
+                }
+            else:
+                sample_payload = {
+                    mcp_key: {k: raw_section[k] for k in sample_keys}
+                }
             snippet = _serialize_payload(lang, sample_payload).rstrip()
 
             lines.extend([

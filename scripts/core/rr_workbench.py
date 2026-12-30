@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from scripts.core.adversarial_referee import AdversarialReport, AttackResult
-from scripts.core.numeric_provenance import NumericLedger
+from scripts.core.numeric_provenance import NumericLedger, render_macros_in_text
 
 __all__ = [
     "COMMENT_CATEGORIES",
@@ -627,7 +627,10 @@ def export_response_markdown(
             ]
         )
 
-    return "\n".join(lines)
+    out_md = "\n".join(lines)
+    if ledger is not None:
+        out_md = render_macros_in_text(out_md, ledger)
+    return out_md
 
 
 def export_response_latex(
@@ -840,14 +843,8 @@ class RRWorkbench:
         venue: str = "",
         ledger: NumericLedger | None = None,
     ) -> RRWorkbench:
-        if isinstance(data, Path):
-            raw = json.loads(data.read_text(encoding="utf-8"))
-        elif isinstance(data, str):
-            raw = json.loads(data)
-        else:
-            raw = dict(data)
         return cls(
-            parse_llm_reviewer_json(raw),
+            parse_llm_reviewer_json(data),
             manuscript_title=manuscript_title,
             venue=venue,
             ledger=ledger,
@@ -862,11 +859,16 @@ class RRWorkbench:
         venue: str = "",
         ledger: NumericLedger | None = None,
     ) -> RRWorkbench:
-        text = (
-            markdown_text.read_text(encoding="utf-8")
-            if isinstance(markdown_text, Path)
-            else markdown_text
-        )
+        if isinstance(markdown_text, Path):
+            text = markdown_text.read_text(encoding="utf-8")
+        elif isinstance(markdown_text, str) and "\n" not in markdown_text and len(markdown_text) < 1024:
+            try:
+                p = Path(markdown_text)
+                text = p.read_text(encoding="utf-8") if p.is_file() else markdown_text
+            except OSError:
+                text = markdown_text
+        else:
+            text = str(markdown_text)
         return cls(
             parse_markdown_referee_report(text),
             manuscript_title=manuscript_title,

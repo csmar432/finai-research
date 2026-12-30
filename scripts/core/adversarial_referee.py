@@ -265,8 +265,10 @@ def _resolve_spec(
             pkg.get("y_col"),
             pkg.get("outcome_col"),
             pkg.get("y"),
+            pkg.get("y_construct"),
             "y",
             "outcome",
+            "roa",
         ),
     )
     treat_col = _first_present_col(
@@ -377,8 +379,16 @@ def _resolve_spec(
     raw_controls = sp.get("controls")
     if raw_controls is None:
         raw_controls = pkg.get("controls")
-    if raw_controls is None and isinstance(pkg.get("variable_jobs"), Mapping):
-        raw_controls = list(pkg["variable_jobs"].keys())
+    if raw_controls is None and pkg.get("battery"):
+        raw_controls = pkg.get("battery")
+    if raw_controls is None:
+        vj = pkg.get("variable_jobs")
+        if isinstance(vj, Mapping):
+            raw_controls = list(vj.keys())
+        elif isinstance(vj, (list, tuple)):
+            raw_controls = [
+                j["name"] for j in vj if isinstance(j, Mapping) and j.get("name")
+            ]
     controls: list[str] = []
     if isinstance(raw_controls, (list, tuple)):
         reserved = {y_col, treat_col, unit_col, time_col, event_time_col, cohort_col, iv_col, running_col}
@@ -1791,16 +1801,26 @@ class AdversarialRefereeAgent:
         breaking: list[str] = []
         fragile: list[str] = []
         survived: list[str] = []
+        errored: list[str] = []
         downgrade_reasons: list[str] = []
 
         for attack in attacks:
-            res = self.executor.execute(
-                attack.name,
-                df,
-                empirical_package,
-                spec=resolved,
-                params=attack.params,
-            )
+            try:
+                res = self.executor.execute(
+                    attack.name,
+                    df,
+                    empirical_package,
+                    spec=resolved,
+                    params=attack.params,
+                )
+            except Exception as exc:
+                res = AttackResult(
+                    attack_name=attack.name,
+                    title=attack.title,
+                    category=attack.category,
+                    status="ERROR",
+                    summary=f"Execution error: {exc}",
+                )
             if res.status == "SKIPPED":
                 attacks_skipped.append(res)
                 continue
@@ -1811,6 +1831,11 @@ class AdversarialRefereeAgent:
                 downgrade_reasons.append(
                     f"{res.title}: {res.summary}"
                 )
+            elif res.status == "ERROR":
+                errored.append(res.attack_name)
+                downgrade_reasons.append(
+                    f"{res.title} failed to verify: {res.summary}"
+                )
             elif res.status == "FRAGILE":
                 fragile.append(res.attack_name)
             elif res.status == "SURVIVED":
@@ -1819,6 +1844,9 @@ class AdversarialRefereeAgent:
         if breaking:
             verdict = "BROKEN"
             claim_downgrade = True
+        elif len(attacks_run) == 0 or errored:
+            verdict = "UNVERIFIED"
+            claim_downgrade = bool(errored)
         elif fragile:
             verdict = "FRAGILE"
             claim_downgrade = len(fragile) >= 2

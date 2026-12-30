@@ -24,6 +24,8 @@ from scripts.research_directions import (
 
 from scripts.core.data_warning_notifier import warn as _data_warn
 
+__all__ = ["FintechInnovationDirection"]
+
 _log = logging.getLogger(__name__)
 
 
@@ -229,69 +231,125 @@ class FintechInnovationDirection(BaseResearchDirection):
         return base
 
     def run_regressions(self, panel: dict) -> dict:
-        """Run regressions for fintech innovation research.
-
-        Methods:
-            1. Difference-in-differences: before/after fintech adoption
-            2. Regression discontinuity: threshold-based fintech adoption
-            3. Mediation analysis: analyst accuracy -> info efficiency -> returns
-            4. Heterogeneity: large vs. small cap, sell-side vs. buy-side
-        """
+        """Run real OLS and causal mediation regressions for fintech innovation."""
         try:
-            from scripts.econometrics_extended import MediationAnalysis
-            from scripts.econometrics import OLSRegression
+            import pandas as pd
+            import statsmodels.api as sm
+            from scripts.research_framework.mediation_test import MediationTest
 
-            df = panel.get("df")
+            df = panel.get("df", panel.get("panel"))
             if df is None:
                 return {"status": "no_data", "tables": {}}
 
             if isinstance(df, list):
-                import pandas as pd
                 df = pd.DataFrame(df)
 
-            if df.empty:
+            if not isinstance(df, pd.DataFrame) or df.empty:
                 return {"status": "no_data", "tables": {}}
 
-            tables = {}
-            errors = []
+            tables: dict = {}
+            errors: list[str] = []
 
-            reg = OLSRegression(df, y="forecast_accuracy" if "forecast_accuracy" in df.columns else df.columns[0])
-            try:
-                results = reg.fit(formula="~ fintech_adoption + firm_size + analyst_experience", cluster="firm_id")
-                tables["did_main"] = results
-            except ImportError as exc:
-                errors.append("OLSRegression not available (pip install scikit-learn)")
-                _log.warning("[FintechInnovation] OLSRegression not available: %s", exc)
-                tables["did_main"] = {"error": str(exc)}
-            except Exception as exc:
-                errors.append(f"OLS regression failed: {exc}")
-                _log.warning("[FintechInnovation] OLS regression failed: %s", exc)
-                tables["did_main"] = {"error": str(exc)}
+            y_candidates = [
+                "forecast_accuracy",
+                "forecast_error",
+                "price_efficiency",
+                "returns",
+                "return",
+                "trading_volume",
+            ]
+            num_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
+            y_col = next((c for c in y_candidates if c in df.columns), (num_cols[0] if num_cols else None))
+            treat_candidates = [
+                "fintech_adoption",
+                "llm_adoption",
+                "robo_advisory",
+                "blockchain_adoption",
+                "llm_announcement",
+                "did",
+                "treated",
+            ]
+            treat_col = next(
+                (c for c in treat_candidates if c in df.columns and c != y_col),
+                next((c for c in num_cols if c != y_col), None),
+            )
+            ctrl_candidates = [
+                "firm_size",
+                "size",
+                "analyst_experience",
+                "info_environment",
+                "leverage",
+                "analyst_coverage",
+                "market_cap",
+            ]
+            ctrl_cols = [c for c in ctrl_candidates if c in df.columns and c not in {y_col, treat_col}]
+
+            if y_col and treat_col:
+                try:
+                    x_cols = [treat_col, *ctrl_cols]
+                    req = [y_col, *x_cols] + (["firm_id"] if "firm_id" in df.columns else [])
+                    sub = df.dropna(subset=req).copy()
+                    if len(sub) <= len(x_cols) + 1:
+                        raise ValueError(f"insufficient observations ({len(sub)}) for OLS")
+                    y_ser = pd.to_numeric(sub[y_col], errors="coerce")
+                    X_df = sm.add_constant(sub[x_cols].apply(pd.to_numeric, errors="coerce"), has_constant="add")
+                    if "firm_id" in sub.columns and sub["firm_id"].nunique() >= 2:
+                        fit_res = sm.OLS(y_ser, X_df).fit(
+                            cov_type="cluster", cov_kwds={"groups": sub["firm_id"]}
+                        )
+                    else:
+                        fit_res = sm.OLS(y_ser, X_df).fit(cov_type="HC1")
+                    tables["did_main"] = {
+                        "y_var": y_col,
+                        "treat_var": treat_col,
+                        "coef": float(fit_res.params[treat_col]),
+                        "se": float(fit_res.bse[treat_col]),
+                        "tstat": float(fit_res.tvalues[treat_col]),
+                        "pval": float(fit_res.pvalues[treat_col]),
+                        "n_obs": int(len(sub)),
+                        "r_squared": float(fit_res.rsquared),
+                        "coefficients": {
+                            c: {
+                                "coef": float(fit_res.params[c]),
+                                "se": float(fit_res.bse[c]),
+                                "pval": float(fit_res.pvalues[c]),
+                            }
+                            for c in X_df.columns
+                        },
+                    }
+                except Exception as exc:
+                    errors.append(f"OLS regression failed: {exc}")
+                    _log.warning("[FintechInnovation] OLS regression failed: %s", exc)
+                    tables["did_main"] = {"error": str(exc)}
+            else:
+                errors.append("Insufficient numeric columns for OLS regression")
+                tables["did_main"] = {"error": "missing outcome or treatment column"}
 
             try:
                 mediator_cols = ["analyst_accuracy", "info_efficiency", "returns"]
-                available_mediators = [c for c in mediator_cols if c in df.columns]
-                if len(available_mediators) >= 2:
-                    mediation = MediationAnalysis(df)
-                    med_result = mediation.analyze(
-                        treatment="fintech_adoption",
-                        mediator=available_mediators[0],
-                        outcome="forecast_accuracy" if "forecast_accuracy" in df.columns else available_mediators[-1],
-                    )
-                    tables["mediation"] = med_result
-            except ImportError as exc:
-                errors.append("MediationAnalysis not available")
-                _log.warning("[FintechInnovation] MediationAnalysis not available: %s", exc)
-                tables["mediation"] = {"error": str(exc)}
+                available_mediators = [c for c in mediator_cols if c in df.columns and c not in {treat_col}]
+                med_col = available_mediators[0] if available_mediators else None
+                out_col = y_col if (y_col and y_col != med_col) else (available_mediators[-1] if len(available_mediators) >= 2 else None)
+                if treat_col and med_col and out_col and med_col != out_col:
+                    cl_col = "firm_id" if "firm_id" in df.columns else None
+                    mt = MediationTest(df, x_var=treat_col, y_var=out_col, m_var=med_col, cluster_var=cl_col)
+                    sobel_res = mt.sobel()
+                    tables["mediation"] = {
+                        "method": sobel_res.method,
+                        "total_effect": sobel_res.alpha,
+                        "path_a": sobel_res.beta,
+                        "path_b": sobel_res.gamma,
+                        "direct_effect": sobel_res.delta,
+                        "indirect_effect": sobel_res.indirect_effect,
+                        "indirect_se": sobel_res.indirect_se,
+                        "indirect_pvalue": sobel_res.indirect_pvalue,
+                    }
             except Exception as exc:
                 errors.append(f"Mediation analysis failed: {exc}")
                 _log.warning("[FintechInnovation] Mediation analysis failed: %s", exc)
                 tables["mediation"] = {"error": str(exc)}
 
-            if tables:
-                status = "success"
-            else:
-                status = "partial"
+            status = "success" if tables else "partial"
             return {"status": status, "tables": tables, "errors": errors}
         except ImportError as exc:
             return {

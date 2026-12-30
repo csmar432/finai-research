@@ -28,6 +28,7 @@ __all__ = [
 
 import asyncio
 import logging
+import os
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
@@ -104,10 +105,16 @@ if _FASTAPI_AVAILABLE:
         ),
     )
 
+    _cors_origins = [
+        o.strip()
+        for o in os.environ.get("FINAI_CORS_ORIGINS", "*").split(",")
+        if o.strip()
+    ] or ["*"]
+
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],  # Configure appropriately for production
-        allow_credentials=True,
+        allow_origins=_cors_origins,
+        allow_credentials=("*" not in _cors_origins),
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -268,57 +275,7 @@ async def _run_pipeline_streaming(
             },
         )
 
-        # Check HITL gate
-        hitl_gate = getattr(step, "hitl_gate", False)
-        if hitl_gate:
-            gate_id = f"{pipeline_name}_{step.stage.value}_{int(time.time())}"
-            _hitl_gates[gate_id] = HITLGateState(
-                gate_id=gate_id,
-                stage=step.stage.value,
-                content_preview=str(context)[:500],
-            )
-            _awaiting_approval[gate_id] = asyncio.Event()
-
-            yield StreamEvent(
-                event_type=StreamEventType.HITL_PAUSE,
-                data={
-                    "gate_id": gate_id,
-                    "stage": stage_name.value if stage_name else agent_name,
-                    "content_preview": str(context)[:500],
-                    "question": f"请审核 {step.stage.value} 阶段的输出并决定是否继续。",
-                },
-            )
-
-            # Wait for approval/rejection (non-blocking)
-            try:
-                await asyncio.wait_for(
-                    _awaiting_approval[gate_id].wait(),
-                    timeout=3600,  # 1 hour timeout
-                )
-            except asyncio.TimeoutError:
-                yield StreamEvent(
-                    event_type=StreamEventType.AGENT_ERROR,
-                    data={"error": "HITL approval timeout (1 hour)"},
-                )
-                break
-
-            gate_state = _hitl_gates.get(gate_id)
-            if gate_state is None or gate_state.approved is False:
-                yield StreamEvent(
-                    event_type=StreamEventType.AGENT_ERROR,
-                    data={
-                        "agent": agent_name,
-                        "error": f"Rejected at {step.stage.value}: {gate_state.feedback if gate_state else 'unknown'}",
-                    },
-                )
-                break
-
-            yield StreamEvent(
-                event_type=StreamEventType.HITL_RESUME,
-                data={"gate_id": gate_id, "feedback": gate_state.feedback},
-            )
-
-        # Execute agent in thread pool (it's synchronous)
+        # Execute agent in thread pool FIRST so HITL reviews actual stage output
         agent = orchestrator.get_agent(agent_name)
         if not agent:
             yield StreamEvent(
@@ -327,11 +284,9 @@ async def _run_pipeline_streaming(
             )
             continue
 
-        # Run agent in executor to avoid blocking
         loop = asyncio.get_running_loop()
         try:
             result = await loop.run_in_executor(None, agent.run, context)
-            # Update context with stage result
             if hasattr(result, "output"):
                 context[f"{step.stage.value}_result"] = result.output
 
@@ -364,6 +319,59 @@ async def _run_pipeline_streaming(
                 data={"agent": agent_name, "error": str(exc)[:500]},
             )
             break
+
+        # Hold HITL gate AFTER stage execution, and clean up dicts in finally
+        hitl_gate = getattr(step, "hitl_gate", False)
+        if hitl_gate:
+            gate_id = f"{pipeline_name}_{step.stage.value}_{int(time.time() * 1000)}"
+            preview_src = getattr(result, "output", context)
+            _hitl_gates[gate_id] = HITLGateState(
+                gate_id=gate_id,
+                stage=step.stage.value,
+                content_preview=str(preview_src)[:500],
+            )
+            _awaiting_approval[gate_id] = asyncio.Event()
+            try:
+                yield StreamEvent(
+                    event_type=StreamEventType.HITL_PAUSE,
+                    data={
+                        "gate_id": gate_id,
+                        "stage": stage_name.value if stage_name else agent_name,
+                        "content_preview": str(preview_src)[:500],
+                        "question": f"请审核 {step.stage.value} 阶段的输出并决定是否继续。",
+                    },
+                )
+
+                try:
+                    await asyncio.wait_for(
+                        _awaiting_approval[gate_id].wait(),
+                        timeout=3600,
+                    )
+                except asyncio.TimeoutError:
+                    yield StreamEvent(
+                        event_type=StreamEventType.AGENT_ERROR,
+                        data={"error": "HITL approval timeout (1 hour)"},
+                    )
+                    break
+
+                gate_state = _hitl_gates.get(gate_id)
+                if gate_state is None or gate_state.approved is False:
+                    yield StreamEvent(
+                        event_type=StreamEventType.AGENT_ERROR,
+                        data={
+                            "agent": agent_name,
+                            "error": f"Rejected at {step.stage.value}: {gate_state.feedback if gate_state else 'unknown'}",
+                        },
+                    )
+                    break
+
+                yield StreamEvent(
+                    event_type=StreamEventType.HITL_RESUME,
+                    data={"gate_id": gate_id, "feedback": gate_state.feedback},
+                )
+            finally:
+                _hitl_gates.pop(gate_id, None)
+                _awaiting_approval.pop(gate_id, None)
 
         completed += 1
 

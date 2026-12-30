@@ -23,7 +23,8 @@ from typing import Dict, Set
 # \cite{key1, key2, key3}  -- 各种 LaTeX cite 命令都匹配
 # 注意: 不用 r-string 的"\\\\", 因为 (?:) 在 regex 里用单 \ 即可
 CITE_PATTERN = re.compile(
-    r"\\(?:cite|citep|citet|citet\*|citep\*|citeauthor|citeyear|"
+    r"\\(?:cite|citep|citet|citet\*|citep\*|citealp|citealp\*|citealt|citealt\*|"
+    r"Citep|Citet|Citealp|Citealt|citeauthor|citeyear|"
     r"parencite|textcite|footcite|autocite|fullcite|shortcite)"
     r"(?:\[[^\]]*\])?"
     r"\{([^{}]*)\}",
@@ -123,7 +124,7 @@ def collect_all_bib_keys(search_root: Path) -> Dict[Path, Set[str]]:
     """扫描项目所有 .bib 文件, 返回 {bib_path: keys}"""
     bib_keys: Dict[Path, Set[str]] = {}
     for bib in search_root.rglob("*.bib"):
-        if any(part.startswith(".") for part in bib.parts):
+        if any(part.startswith(".") for part in bib.relative_to(search_root).parts):
             continue
         try:
             content = bib.read_text(encoding="utf-8", errors="ignore")
@@ -164,7 +165,7 @@ def main() -> int:
 
     # 2. 扫描所有 .tex 收集 \cite
     tex_files = [t for t in search_root.rglob("*.tex")
-                 if not any(p.startswith(".") for p in t.parts)]
+                 if not any(p.startswith(".") for p in t.relative_to(search_root).parts)]
     if not tex_files:
         print("⚠️  No .tex files found - skipping check")
         return 0

@@ -20,9 +20,15 @@ import asyncio
 import json
 import os
 import sys
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 
 # 导入模拟数据确认模块
 from mcp_servers.mcp_mock_helper import MOCK_WARNING, check_mock_permission
@@ -56,20 +62,15 @@ def _make_tool(name: str, desc: str, schema: dict) -> Any:
 
 # ── Data helpers ────────────────────────────────────────────────────────────────
 
-def _get_ust_yield() -> dict:
-    """Get US Treasury/Fed interest rate data via akshare.
-
-    Uses akshare.macro_bank_usa_interest_rate() which provides
-    Fed rate decisions (FOMC meetings) with actual values.
-    """
+def _get_ust_yield(args: dict | None = None) -> dict:
+    """Get US Treasury/Fed interest rate data via akshare; gate simulated fallback via check_mock_permission."""
+    ak_err = ""
     try:
         import akshare as ak
         try:
             df = ak.macro_bank_usa_interest_rate()
-            # macro_bank_usa_interest_rate returns Fed rate decision history
-            # Columns: 商品, 日期, 今值, 预测值, 前值
             records = []
-            if df is not None and hasattr(df, 'to_dict'):
+            if df is not None and hasattr(df, "to_dict"):
                 raw = df.tail(20).to_dict(orient="records")
                 for row in raw:
                     date = row.get("日期", "")
@@ -88,14 +89,23 @@ def _get_ust_yield() -> dict:
                 "note": "如需完整10年期国债收益率曲线，请使用 user-fed-data 服务器。",
             }
         except Exception as e:
-            return {
-                "source": "simulated",
-                "error": str(e),
-                "note": "无法获取akshare数据，使用模拟数据。如需真实数据，请设置EODHD_API_KEY。",
-                "data": _sim_ust_yield()["yields"],
-            }
-    except ImportError:
-        return _sim_ust_yield()
+            ak_err = str(e)
+    except ImportError as e:
+        ak_err = str(e)
+
+    # Only check mock permission before falling back to simulated data
+    check = check_mock_permission(args or {}, "get_ust_yield_rates", "user-eodhd")
+    if check is not None:
+        return json.loads(check[0].text)
+    sim = _sim_ust_yield()
+    if ak_err:
+        sim = {
+            "source": "simulated",
+            "error": ak_err,
+            "note": "无法获取akshare数据，使用模拟数据。如需真实数据，请设置EODHD_API_KEY。",
+            "data": sim["yields"],
+        }
+    return sim
 
 
 def _sim_ust_yield() -> dict:
@@ -208,14 +218,30 @@ def _get_macro_indicator(country: str, indicator: str, api_token: str = "") -> d
             "note": "无 EODHD_API_KEY，通过本服务器可获得推荐替代数据源。有 EODHD_API_KEY 时可获取完整 EODHD 数据。",
         }
 
-    # EODHD API available
-    return {
-        "source": "eodhd-api",
-        "api_key_set": True,
-        "country": country,
-        "indicator": indicator,
-        "note": f"EODHD API called (API Key configured). For live data, implement actual EODHD API call here.",
-    }
+    # EODHD API available — perform real HTTP call
+    url = (
+        f"https://eodhd.com/api/macro-indicator/{urllib.parse.quote(country, safe='')}?"
+        f"{urllib.parse.urlencode({'api_token': _API, 'fmt': 'json', 'indicator': indicator})}"
+    )
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "FinAI-EODHD-MCP/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return {
+            "source": "eodhd-api",
+            "api_key_set": True,
+            "country": country,
+            "indicator": indicator,
+            "data": data,
+        }
+    except Exception as exc:
+        return {
+            "source": "eodhd-api",
+            "api_key_set": True,
+            "country": country,
+            "indicator": indicator,
+            "error": f"EODHD API request failed: {exc}",
+        }
 
 
 # ── Tool implementations ────────────────────────────────────────────────────────
@@ -261,9 +287,6 @@ TOOLS = [
 
 
 async def handle_get_economic_indicators(args: dict) -> list:
-    check = check_mock_permission(args, "get_economic_indicators", "user-eodhd")
-    if check is not None:
-        return check
     result = _get_macro_indicator(
         country=args.get("country", "USA"),
         indicator=args.get("indicator", "gdp_current_usd"),
@@ -273,17 +296,11 @@ async def handle_get_economic_indicators(args: dict) -> list:
 
 
 async def handle_get_ust_yield_rates(args: dict) -> list:
-    check = check_mock_permission(args, "get_ust_yield_rates", "user-eodhd")
-    if check is not None:
-        return check
-    result = _get_ust_yield()
+    result = _get_ust_yield(args)
     return [TextContent(type="text", text=json.dumps(result, ensure_ascii=False, default=str))]
 
 
 async def handle_get_economic_events(args: dict) -> list:
-    check = check_mock_permission(args, "get_economic_events", "user-eodhd")
-    if check is not None:
-        return check
     result = _get_economic_events(
         country=args.get("country", "US"),
         start_date=args.get("start_date", ""),
@@ -310,14 +327,19 @@ if HAS_FASTMCP:
 
     @mcp.tool()
     def get_ust_yield_rates(year: int = None) -> str:
-        return json.dumps(_get_ust_yield(), ensure_ascii=False, default=str)
+        return json.dumps(_get_ust_yield({"year": year} if year is not None else {}), ensure_ascii=False, default=str)
 
     @mcp.tool()
     def get_economic_events(country: str = "US", start_date: str = "", end_date: str = "", limit: int = 200) -> str:
         return json.dumps(_get_economic_events(country, start_date, end_date), ensure_ascii=False, default=str)
 
-    def main():
-        mcp.run()
+    async def main():
+        if hasattr(mcp, "run_stdio_async"):
+            await mcp.run_stdio_async()
+        elif hasattr(mcp, "run_async"):
+            await mcp.run_async(transport="stdio")
+        else:
+            await asyncio.to_thread(mcp.run)
 
 else:
     from mcp.server import Server
