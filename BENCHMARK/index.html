@@ -1383,10 +1383,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#42-mock-data-governance" class="md-nav__link">
+  <a href="#42-mock-data-governance-fail-closed-default" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.2 Mock Data Governance
+        4.2 Mock Data Governance (Fail-Closed Default)
       
     </span>
   </a>
@@ -1399,10 +1399,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-test-coverage-baseline" class="md-nav__link">
+  <a href="#5-test-coverage-quality-gate-baseline" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Test Coverage Baseline
+        5. Test Coverage &amp; Quality Gate Baseline
       
     </span>
   </a>
@@ -1742,10 +1742,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#42-mock-data-governance" class="md-nav__link">
+  <a href="#42-mock-data-governance-fail-closed-default" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.2 Mock Data Governance
+        4.2 Mock Data Governance (Fail-Closed Default)
       
     </span>
   </a>
@@ -1758,10 +1758,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-test-coverage-baseline" class="md-nav__link">
+  <a href="#5-test-coverage-quality-gate-baseline" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Test Coverage Baseline
+        5. Test Coverage &amp; Quality Gate Baseline
       
     </span>
   </a>
@@ -2023,8 +2023,8 @@ marginally relevant papers. Human judgment remains superior for niche topics.</p
 </tr>
 </tbody>
 </table>
-<p><strong>Why FinAI is faster</strong>: <code>empirical_advisor.py</code> encodes ~42 econometric methods with
-decision trees for method selection, calibrated against JF/JFE/RFS standards.</p>
+<p><strong>Why FinAI is faster</strong>: <code>CausalMethodRouter</code> and <code>research_framework/</code> encode <strong>63 econometric method modules</strong> with
+decision trees for method selection, calibrated against AER/JF/JFE/RFS/《经济研究》 standards.</p>
 <p><strong>Caveat</strong>: FinAI's method selection is appropriate for ~90% of standard empirical
 questions. Complex designs (bunching RDD, fuzzy IV with heterogeneous effects)
 still benefit from domain expert review.</p>
@@ -2127,120 +2127,95 @@ statistical claims, and methodological descriptions must be verified before subm
 </tr>
 </tbody>
 </table>
-<h3 id="42-mock-data-governance">4.2 Mock Data Governance</h3>
-<p>Five MCP servers return mock/hardcoded data by default. All are clearly labeled:</p>
+<h3 id="42-mock-data-governance-fail-closed-default">4.2 Mock Data Governance (Fail-Closed Default)</h3>
+<p>FinAI enforces <strong><code>MCP_MOCK_MODE=disabled</code> (fail-closed)</strong> by default across all 43 MCP directories.
+Static teaching/demo servers are <strong>blocked by default</strong> and never emit synthetic rows unless the user explicitly opts in (<code>MCP_MOCK_MODE=allow</code> or <code>--allow-demo</code> in isolated demo directories):</p>
 <table>
 <thead>
 <tr>
 <th>Server</th>
-<th>Default</th>
-<th>Flag</th>
+<th>Default Policy (<code>MCP_MOCK_MODE=disabled</code>)</th>
+<th>Explicit Demo Opt-In</th>
 <th>Acceptable Use</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>user-nber_wp</code></td>
-<td><strong>Mock</strong></td>
+<td><strong>Blocked (Fail-Closed)</strong></td>
 <td><code>MCP_MOCK_MODE=allow</code></td>
-<td>Demo only</td>
+<td>Teaching / demo only (use <code>user-openalex</code> / <code>user-arxiv</code> for research)</td>
 </tr>
 <tr>
 <td><code>user-bea_data</code></td>
-<td><strong>Mock</strong></td>
+<td><strong>Blocked (Fail-Closed)</strong></td>
 <td><code>MCP_MOCK_MODE=allow</code></td>
-<td>Demo only</td>
+<td>Teaching / demo only (use <code>user-fed-data</code> / <code>user-wb-data</code> for research)</td>
 </tr>
 <tr>
 <td><code>user-csmar</code></td>
-<td><strong>Mock</strong></td>
+<td><strong>Blocked without local CSV/key</strong></td>
 <td><code>MCP_MOCK_MODE=allow</code></td>
-<td>Demo only</td>
+<td>Stage real CSMAR <code>.dta</code>/<code>.csv</code> via Layer-0 <code>data/</code></td>
 </tr>
 <tr>
 <td><code>user-wuhan_stats</code></td>
-<td>Public snapshot</td>
-<td>Default OK</td>
-<td>Research OK</td>
+<td><strong>Blocked / static yearbook snapshot</strong></td>
+<td><code>MCP_MOCK_MODE=allow</code></td>
+<td>Upload official municipal yearbook panel to <code>data/macro/</code></td>
 </tr>
 <tr>
 <td><code>user-macro_datas</code></td>
-<td>Public snapshot</td>
-<td>Default OK</td>
-<td>Research OK</td>
+<td><strong>Blocked / static bulletin navigation</strong></td>
+<td><code>MCP_MOCK_MODE=allow</code></td>
+<td>Use <code>user-province-stats</code> or <code>user-financial</code> for live research</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p><strong>Full list</strong>: See <code>docs/MOCK_DATA_POLICY.md</code></p>
+<p><strong>Full list</strong>: See <a href="../MOCK_DATA_POLICY/">MOCK_DATA_POLICY.md</a> and <a href="../MCP_SERVER_TIERING/">MCP_SERVER_TIERING.md</a>.</p>
 </blockquote>
 <hr />
-<h2 id="5-test-coverage-baseline">5. Test Coverage Baseline</h2>
-<p><strong>Date</strong>: 2026-07-08<br />
-<strong>Scope</strong>: <code>scripts/</code> (72,178 statements, 20,726 branches)<br />
-<strong>Test framework</strong>: pytest + pytest-cov 7.1.0 + pytest-xdist -n 2<br />
-<strong>Hardware</strong>: macOS Apple Silicon, Python 3.12<br />
-<strong>Total tests</strong>: 8,048 across 398 test files (was 8,038 / 397 before PR-12)<br />
-<strong>Threshold (CI gate)</strong>: 28% (<code>coverage report --fail-under=28</code>)</p>
+<h2 id="5-test-coverage-quality-gate-baseline">5. Test Coverage &amp; Quality Gate Baseline</h2>
+<p><strong>Last verified</strong>: 2026-12 (<code>v0.6.3+</code>)<br />
+<strong>Scope</strong>: <code>scripts/</code> (<code>[tool.coverage.run] omit = []</code> — zero hidden denominators)<br />
+<strong>Test framework</strong>: pytest + pytest-cov + pytest-xdist (<code>-n 2</code>)<br />
+<strong>CI Matrix</strong>: Ubuntu, macOS, and Windows across Python 3.10–3.13<br />
+<strong>Total tests</strong>: <strong>13,097 test functions across 701 test files</strong><br />
+<strong>Thresholds (CI gates)</strong>: <strong>60%</strong> aggregate (<code>coverage report -m --fail-under=60</code>) and <strong>80%</strong> critical governance &amp; causal paths (<code>.github/coverage-critical-paths.txt</code>)</p>
 <table>
 <thead>
 <tr>
 <th>Scope</th>
-<th style="text-align: right;">Stmts</th>
-<th style="text-align: right;">Miss</th>
-<th style="text-align: right;">Branch</th>
-<th style="text-align: right;">Cover</th>
+<th style="text-align: right;">Module / Test Coverage</th>
+<th style="text-align: right;">CI Gate</th>
 <th>Notes</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Overall</strong></td>
-<td style="text-align: right;">72,178</td>
-<td style="text-align: right;">46,240</td>
-<td style="text-align: right;">20,726</td>
-<td style="text-align: right;"><strong>32.2%</strong></td>
-<td>Passes 28% CI gate</td>
+<td><strong>Aggregate <code>scripts/</code></strong></td>
+<td style="text-align: right;"><strong>≥ 60.0%</strong></td>
+<td style="text-align: right;"><code>fail-under=60</code></td>
+<td>Enforced by <code>ci.yml</code> and <code>audit_guard.py</code> Check 12</td>
 </tr>
 <tr>
-<td><code>scripts/start_research.py</code></td>
-<td style="text-align: right;">158</td>
-<td style="text-align: right;">41</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;"><strong>70.5%</strong></td>
-<td>Raised from 0% by PR-12; pipeline entry point now smoke-tested</td>
+<td><strong>Critical research &amp; governance paths</strong></td>
+<td style="text-align: right;"><strong>≥ 80.0%</strong></td>
+<td style="text-align: right;"><code>fail-under=80</code></td>
+<td><code>hitl_gate.py</code> (94.7%), <code>agent_state.py</code> (92.7%), <code>provenance.py</code> (84.6%)</td>
 </tr>
 <tr>
 <td><code>scripts/research_framework/</code></td>
-<td style="text-align: right;">~12K</td>
-<td style="text-align: right;">~3K</td>
-<td style="text-align: right;">~2K</td>
-<td style="text-align: right;"><strong>~80%</strong></td>
-<td>All 47 econometric methods individually tested</td>
+<td style="text-align: right;"><strong>61 / 63 modules (96.83%)</strong></td>
+<td style="text-align: right;">Dedicated unit + DGP tests</td>
+<td>DID, IV/2SLS, RDD, SDID, GMM, Causal ML, DSL/PPI++</td>
 </tr>
 <tr>
 <td><code>scripts/core/</code></td>
-<td style="text-align: right;">~6K</td>
-<td style="text-align: right;">~2K</td>
-<td style="text-align: right;">~1.5K</td>
-<td style="text-align: right;"><strong>~70%</strong></td>
-<td>Agent orchestration, checkpoint, observability</td>
-</tr>
-<tr>
-<td><code>scripts/research_directions/</code></td>
-<td style="text-align: right;">~3K</td>
-<td style="text-align: right;">~3K</td>
-<td style="text-align: right;">~500</td>
-<td style="text-align: right;"><strong>~5%</strong></td>
-<td>Lightweight stubs, integration-tested via pipeline</td>
-</tr>
-<tr>
-<td><code>scripts/run_research.py</code></td>
-<td style="text-align: right;">224</td>
-<td style="text-align: right;">197</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;"><strong>10%</strong></td>
-<td>CLI wrapper, exercised via shell integration</td>
+<td style="text-align: right;"><strong>119+ governance modules</strong></td>
+<td style="text-align: right;">Unit + integration suite</td>
+<td>NumericLedger, CitationVerifier, AdversarialReferee, Studio v2.5</td>
 </tr>
 </tbody>
 </table>
@@ -2249,21 +2224,21 @@ statistical claims, and methodological descriptions must be verified before subm
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>-n<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--cov<span class="o">=</span>scripts<span class="w"> </span>--cov-branch<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>--cov-report<span class="o">=</span>term<span class="w"> </span>--cov-report<span class="o">=</span>html:htmlcov<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span>--maxfail<span class="o">=</span><span class="m">20</span><span class="w"> </span>-q<span class="w"> </span>--no-header<span class="w"> </span>-p<span class="w"> </span>no:cacheprovider
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span>--maxfail<span class="o">=</span><span class="m">1</span><span class="w"> </span>-q
 </code></pre></div></p>
-<p>Open <code>htmlcov/index.html</code> for line-by-line coverage visualization. Full report
-also written to <code>.coverage-final.json</code> for programmatic consumption.</p>
+<p>Open <code>htmlcov/index.html</code> for line-by-line coverage visualization.</p>
 <hr />
 <h2 id="6-reproducibility-checklist">6. Reproducibility Checklist</h2>
 <p>Every benchmark above is reproducible. Run:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Method accuracy benchmarks</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># 1. Method accuracy benchmarks</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>python<span class="w"> </span>scripts/benchmark_econometrics.py
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Pipeline performance (no LLM keys needed for orchestration timing)</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>python<span class="w"> </span>scripts/agent_pipeline.py<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"Carbon trading"</span><span class="w"> </span>--dry-run
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># Coverage / CI</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>pytest<span class="w"> </span>tests/test_benchmark_econometrics.py<span class="w"> </span>-v
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># 2. End-to-end empirical lab smoke benchmark (explicit --allow-demo in isolated dir)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>finai<span class="w"> </span>lab<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"Carbon trading and corporate green innovation"</span><span class="w"> </span>--allow-demo<span class="w"> </span>--no-open<span class="w"> </span>--output-dir<span class="w"> </span>./output/bench_demo
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>finai<span class="w"> </span>audit<span class="w"> </span>./output/bench_demo/empirical_package.json
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1"># 3. Coverage / DGP numerical correctness suite</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>pytest<span class="w"> </span>tests/test_benchmark_econometrics.py<span class="w"> </span>tests/test_numerical_correctness.py<span class="w"> </span>-v
 </code></pre></div>
 <hr />
 <h2 id="7-contributing-new-benchmarks">7. Contributing New Benchmarks</h2>

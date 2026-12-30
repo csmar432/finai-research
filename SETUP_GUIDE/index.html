@@ -858,10 +858,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#cursor-mcp-integration" class="md-nav__link">
+  <a href="#one-click-multi-ide-agent-harness-integration-36-platforms" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cursor MCP Integration
+        One-Click Multi-IDE &amp; Agent Harness Integration (36 Platforms)
       
     </span>
   </a>
@@ -1041,10 +1041,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#test-paper-pipeline" class="md-nav__link">
+  <a href="#test-writing-red-team-review-track" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Test Paper Pipeline
+        Test Writing &amp; Red-Team Review Track
       
     </span>
   </a>
@@ -2096,10 +2096,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#cursor-mcp-integration" class="md-nav__link">
+  <a href="#one-click-multi-ide-agent-harness-integration-36-platforms" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cursor MCP Integration
+        One-Click Multi-IDE &amp; Agent Harness Integration (36 Platforms)
       
     </span>
   </a>
@@ -2279,10 +2279,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#test-paper-pipeline" class="md-nav__link">
+  <a href="#test-writing-red-team-review-track" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Test Paper Pipeline
+        Test Writing &amp; Red-Team Review Track
       
     </span>
   </a>
@@ -2545,8 +2545,8 @@ exactly where each key is being read from.</p>
 <tbody>
 <tr>
 <td>Python</td>
-<td>3.11+ (3.12 recommended)</td>
-<td>Required</td>
+<td>3.10–3.13 (3.12 recommended)</td>
+<td>Verified across Ubuntu, macOS &amp; Windows CI</td>
 </tr>
 <tr>
 <td>pip</td>
@@ -2585,8 +2585,8 @@ exactly where each key is being read from.</p>
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[extras]"</span>
 </code></pre></div>
 <h3 id="verify-installation">Verify Installation</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>--version<span class="w">  </span><span class="c1"># Should show Python 3.11+</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pip<span class="w"> </span>list<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-20<span class="w">  </span><span class="c1"># Check installed packages</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>--version<span class="w">  </span><span class="c1"># Should show Python 3.10 - 3.13</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>finai<span class="w"> </span>doctor<span class="w">      </span><span class="c1"># Verify environment, .env.local keys &amp; data paths</span>
 </code></pre></div>
 <hr />
 <h2 id="2-api-key-configuration">2. API Key Configuration</h2>
@@ -2734,13 +2734,16 @@ exactly where each key is being read from.</p>
 </tbody>
 </table>
 <p>Most servers require no API key. See <a href="../tutorials/04-mcp-marketplace/">tutorials/04-mcp-marketplace.md</a> for the complete catalog.</p>
-<h3 id="cursor-mcp-integration">Cursor MCP Integration</h3>
-<ol>
-<li>Open Cursor Settings → MCP</li>
-<li>Add new MCP server for each you want to use</li>
-<li>Or use the auto-registration script:</li>
-</ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python<span class="w"> </span>scripts/register_mcp_servers.py<span class="w"> </span>--all
+<h3 id="one-click-multi-ide-agent-harness-integration-36-platforms">One-Click Multi-IDE &amp; Agent Harness Integration (36 Platforms)</h3>
+<p>Use <code>finai setup-ide</code> to non-destructively merge MCP servers, academic rules, and 18 AI skills into Cursor, Claude Code, Codex, Windsurf, Antigravity, VS Code Copilot, Zed, and 30+ other hosts (automatic <code>.bak</code> backup, zero hardcoded secrets):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Detect installed IDEs &amp; CLI harnesses on your machine</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--detect
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Safe-merge the default academic profile (15 free compliant MCP servers)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>finai<span class="w"> </span>setup-ide<span class="w"> </span>--target<span class="w"> </span>all<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--apply
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># Or manage Cursor's mcp.json directly via profile:</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>python<span class="w"> </span>scripts/register_mcp_servers.py<span class="w"> </span>--profile<span class="w"> </span>academic<span class="w"> </span>--prune
 </code></pre></div>
 <h3 id="manual-server-registration">Manual Server Registration</h3>
 <p>Add to Cursor MCP settings:</p>
@@ -2771,11 +2774,9 @@ exactly where each key is being read from.</p>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="c1"># Uses World Bank API (free) + akshare (free)</span>
 </code></pre></div>
 <h4 id="user-eodhd-eod-historical-data">user-eodhd (EOD Historical Data)</h4>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Install</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>pip<span class="w"> </span>install<span class="w"> </span>eodhd
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Configure key</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"EODHD_API_KEY=your-eodhd-api-key"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>.env
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Built on standard HTTP requests included in core dependencies (no extra PyPI client needed)</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="c1"># Configure key in .env.local</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"EODHD_API_KEY=your-eodhd-api-key"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>.env.local
 </code></pre></div>
 <hr />
 <h2 id="4-optional-ollama-local-model">4. Optional: Ollama Local Model</h2>
@@ -2815,23 +2816,22 @@ exactly where each key is being read from.</p>
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/<span class="w"> </span>-v<span class="w"> </span>--tb<span class="o">=</span>short
 </code></pre></div>
 <h3 id="test-individual-components">Test Individual Components</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Test LLM connectivity</span>
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>python<span class="w"> </span>scripts/agent.py<span class="w"> </span>--test
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># 1. Environment &amp; key provenance diagnosis</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>finai<span class="w"> </span>doctor
 <a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
-<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># Test MCP registry</span>
-<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>python<span class="w"> </span>scripts/core/mcp_tool_market.py<span class="w"> </span>--report
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># 2. MCP registry &amp; schema verification</span>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>python<span class="w"> </span>scripts/mcp_schema_check.py
 <a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
-<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1"># Test data fetching</span>
-<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="c1"># 测试数据获取（通过 Python API）</span>
-<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>from<span class="w"> </span>scripts.research_framework.data_fetcher<span class="w"> </span>import<span class="w"> </span>DataFetcher
-<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="nv">fetcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>DataFetcher<span class="o">()</span>
-<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>
-<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a><span class="c1"># Test literature search (use AI Agent or research_framework pipeline)</span>
-<a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>python<span class="w"> </span>scripts/research_framework/pipeline.py<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"carbon trading innovation"</span>
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1"># 3. Empirical Track smoke run (explicit --allow-demo in an isolated directory)</span>
+<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>finai<span class="w"> </span>lab<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"Carbon trading and green innovation"</span><span class="w"> </span>--allow-demo<span class="w"> </span>--no-open<span class="w"> </span>--output-dir<span class="w"> </span>./output/setup_demo
+<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>finai<span class="w"> </span>audit<span class="w"> </span>./output/setup_demo/empirical_package.json
 </code></pre></div>
-<h3 id="test-paper-pipeline">Test Paper Pipeline</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="c1"># Generate a test paper</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>python<span class="w"> </span>scripts/agent.py<span class="w"> </span>--goal<span class="w"> </span><span class="s2">"测试：AI在金融领域的应用"</span>
+<h3 id="test-writing-red-team-review-track">Test Writing &amp; Red-Team Review Track</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="c1"># Draft a manuscript with HITL checkpoints (requires DEEPSEEK_API_KEY or another LLM key)</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>finai<span class="w"> </span>draft<span class="w"> </span>--topic<span class="w"> </span><span class="s2">"碳排放权交易与企业绿色创新"</span><span class="w"> </span>--venue<span class="w"> </span><span class="s2">"经济研究"</span><span class="w"> </span>--use-hitl
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="c1"># Run referee review &amp; adversarial falsification checks</span>
+<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>finai<span class="w"> </span>review<span class="w"> </span>--manuscript<span class="w"> </span>output/fin-manuscript/draft_v1/main.tex<span class="w"> </span>--venue<span class="w"> </span><span class="s2">"经济研究"</span>
 </code></pre></div>
 <h3 id="verify-dashboard">Verify Dashboard</h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>streamlit<span class="w"> </span>run<span class="w"> </span>scripts/dashboard.py<span class="w"> </span>--server.port<span class="w"> </span><span class="m">8050</span>
@@ -2892,9 +2892,10 @@ exactly where each key is being read from.</p>
 <h3 id="getting-help">Getting Help</h3>
 <ol>
 <li>Check existing issues: <a href="https://github.com/csmar432/finai-research/issues">GitHub Issues</a></li>
-<li>Run with verbose logging:</li>
+<li>Run diagnostics:</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>python<span class="w"> </span>scripts/agent.py<span class="w"> </span>--goal<span class="w"> </span><span class="s2">"xxx"</span><span class="w"> </span>--verbose
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>finai<span class="w"> </span>doctor
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>python<span class="w"> </span>scripts/health_check.py
 </code></pre></div>
 <ol>
 <li>Check logs in <code>logs/</code> directory</li>

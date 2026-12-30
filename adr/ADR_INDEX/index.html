@@ -1255,10 +1255,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#adr-001-fallback-layer-0" class="md-nav__link">
+  <a href="#adr-001-fallback-layer-0-adr-001" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略
+        ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略（ADR-001 全文）
       
     </span>
   </a>
@@ -1266,10 +1266,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#adr-002-provenancechain" class="md-nav__link">
+  <a href="#adr-002-provenancechain-empval-adr-002" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADR-002: ProvenanceChain 数据溯源设计
+        ADR-002: ProvenanceChain 数据溯源与 \empval{} 数值账本设计（ADR-002 全文）
       
     </span>
   </a>
@@ -1277,10 +1277,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#adr-003-sepl" class="md-nav__link">
+  <a href="#adr-003-sepl-adr-003" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADR-003: SEPL 自我进化协议
+        ADR-003: SEPL 自我进化协议（ADR-003 全文）
       
     </span>
   </a>
@@ -1402,10 +1402,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#adr-001-fallback-layer-0" class="md-nav__link">
+  <a href="#adr-001-fallback-layer-0-adr-001" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略
+        ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略（ADR-001 全文）
       
     </span>
   </a>
@@ -1413,10 +1413,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#adr-002-provenancechain" class="md-nav__link">
+  <a href="#adr-002-provenancechain-empval-adr-002" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADR-002: ProvenanceChain 数据溯源设计
+        ADR-002: ProvenanceChain 数据溯源与 \empval{} 数值账本设计（ADR-002 全文）
       
     </span>
   </a>
@@ -1424,10 +1424,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#adr-003-sepl" class="md-nav__link">
+  <a href="#adr-003-sepl-adr-003" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADR-003: SEPL 自我进化协议
+        ADR-003: SEPL 自我进化协议（ADR-003 全文）
       
     </span>
   </a>
@@ -1501,7 +1501,7 @@
 上次同步：2026-12-01 (<code>v0.6.1</code>)</p>
 </blockquote>
 <hr />
-<h2 id="adr-001-fallback-layer-0">ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略</h2>
+<h2 id="adr-001-fallback-layer-0-adr-001">ADR-001: 七层数据 Fallback 与 Layer-0 本地面板优先策略（<a href="../ADR-001-fallback-strategy/">ADR-001 全文</a>）</h2>
 <p><strong>状态</strong>: ✅ <strong>已实现（v0.6+ 升级为 Layer-0 本地面板最高优先 + Fail-Closed 零静默 Mock）</strong></p>
 <table>
 <thead>
@@ -1571,7 +1571,7 @@
 </table>
 <p><strong>实现说明</strong>：所有数据获取必须经过 <code>CachedDataFetcher.fetch_with_fallback()</code> 方法。模拟数据会被标记，用户可见警告。</p>
 <hr />
-<h2 id="adr-002-provenancechain">ADR-002: ProvenanceChain 数据溯源设计</h2>
+<h2 id="adr-002-provenancechain-empval-adr-002">ADR-002: ProvenanceChain 数据溯源与 <code>\empval{}</code> 数值账本设计（<a href="../ADR-002-provenance-chain/">ADR-002 全文</a>）</h2>
 <p><strong>状态</strong>: ✅ <strong>已实现</strong></p>
 <table>
 <thead>
@@ -1583,14 +1583,19 @@
 </thead>
 <tbody>
 <tr>
-<td>ProvenanceNode 数据结构</td>
+<td>ProvenanceNode / ProvenanceLink 图结构</td>
 <td>✅</td>
 <td><code>scripts/core/provenance.py</code></td>
 </tr>
 <tr>
-<td>ProvenanceLink 边</td>
+<td><code>\empval{}</code> 数值账本与表文一致性审计</td>
 <td>✅</td>
-<td><code>scripts/core/provenance.py</code></td>
+<td><code>scripts/core/numeric_provenance.py</code> + <code>scripts/core/manuscript_trace.py</code></td>
+</tr>
+<tr>
+<td>本地可视化与 Studio 溯源服务</td>
+<td>✅</td>
+<td><code>scripts/workflow_viz_server.py</code> (<code>finai studio</code>)</td>
 </tr>
 <tr>
 <td>Pipeline 版本追踪</td>
@@ -1626,7 +1631,7 @@
 </table>
 <p><strong>实现说明</strong>：v0.1.0 增加了 <code>provenance_rag.py</code>，支持对图表中的数字进行向量化溯源检索，并通过 <code>check_fallback_warning()</code> 消除静默 fallback。</p>
 <hr />
-<h2 id="adr-003-sepl">ADR-003: SEPL 自我进化协议</h2>
+<h2 id="adr-003-sepl-adr-003">ADR-003: SEPL 自我进化协议（<a href="../ADR-003-self-evolution-protocol/">ADR-003 全文</a>）</h2>
 <p><strong>状态</strong>: ✅ <strong>已实现</strong></p>
 <table>
 <thead>
