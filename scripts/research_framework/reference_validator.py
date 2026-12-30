@@ -27,6 +27,22 @@ from typing import Optional
 
 # ── ANSI Colors ────────────────────────────────────────────────────────────────
 
+__all__ = [
+    "RED",
+    "GREEN",
+    "YELLOW",
+    "CYAN",
+    "BOLD",
+    "DIM",
+    "RESET",
+    "c",
+    "ReferenceEntry",
+    "RefIssue",
+    "ReferenceReport",
+    "ReferenceValidator",
+    "validate_references",
+]
+
 RED = "\033[91m"
 GREEN = "\033[92m"
 YELLOW = "\033[93m"

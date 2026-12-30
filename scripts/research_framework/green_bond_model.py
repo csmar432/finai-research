@@ -32,6 +32,13 @@ import statsmodels.api as sm
 
 # ─── Module-level logging ──────────────────────────────────────────────────
 
+__all__ = [
+    "GreenBondResult",
+    "GreenBondFactorModel",
+    "GreenBondESGModel",
+    "make_demo_data",
+]
+
 _log = logging.getLogger("green_bond_model")
 _log.setLevel(logging.INFO)
 

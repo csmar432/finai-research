@@ -293,8 +293,8 @@ def plot_placebo_dual_axis(
         is_zh = eff_lang.startswith("zh")
         colors = spec.colors(grayscale_safe=grayscale_safe)
 
-        coefs = np.asarray(placebo_coefs, dtype=float)
-        coefs = coefs[np.isfinite(coefs)]
+        raw_placebo_coefs = np.asarray(placebo_coefs, dtype=float)
+        coefs = raw_placebo_coefs[np.isfinite(raw_placebo_coefs)]
         if len(coefs) < 5:
             raise ValueError("placebo_coefs requires at least 5 finite values.")
 
@@ -302,13 +302,17 @@ def plot_placebo_dual_axis(
         fig_h = figsize[1] if figsize else spec.default_height_in
         fig, ax = plt.subplots(figsize=(fig_w, fig_h))
 
-        # Left axis: KDE curve + subtle fill
-        kde = stats.gaussian_kde(coefs)
+        # Left axis: KDE curve + subtle fill (guard against degenerate zero-variance coefs)
         span = max(float(np.ptp(coefs)), abs(true_coef) * 0.4, 1e-4)
         lo = min(float(coefs.min()), true_coef) - 0.15 * span
         hi = max(float(coefs.max()), true_coef) + 0.15 * span
         x_grid = np.linspace(lo, hi, 300)
-        y_kde = kde(x_grid)
+        if float(np.std(coefs)) < 1e-12:
+            narrow_sd = max(span * 0.03, 1e-5)
+            y_kde = stats.norm.pdf(x_grid, loc=float(np.mean(coefs)), scale=narrow_sd)
+        else:
+            kde = stats.gaussian_kde(coefs)
+            y_kde = kde(x_grid)
 
         kde_color = colors[0]
         ax.plot(
@@ -351,13 +355,17 @@ def plot_placebo_dual_axis(
         handles, labels = ax.get_legend_handles_labels()
 
         # Right axis: hollow-circle scatter of placebo p-values
-        if placebo_pvals is not None:
+        if (
+            placebo_pvals is not None
+            and len(placebo_pvals) == len(raw_placebo_coefs)
+            and len(placebo_pvals) > 0
+        ):
             pvals = np.asarray(placebo_pvals, dtype=float)
-            mask = np.isfinite(pvals) & np.isfinite(np.asarray(placebo_coefs, dtype=float))
+            mask = np.isfinite(pvals) & np.isfinite(raw_placebo_coefs)
             ax2 = ax.twinx()
             p_color = colors[2] if not grayscale_safe else "#555555"
             ax2.scatter(
-                np.asarray(placebo_coefs, dtype=float)[mask],
+                raw_placebo_coefs[mask],
                 pvals[mask],
                 s=18, facecolors="none", edgecolors=p_color,
                 linewidths=0.75, alpha=0.7,

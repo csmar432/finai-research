@@ -44,53 +44,48 @@ class TestStars:
 class TestGRSTest:
     """_grs_test() — Gibbons-Ross-Shanken test."""
 
-    @pytest.mark.skip(reason="GRS function has matrix dimension constraints that differ from test")
     def test_returns_tuple(self):
         alphas = np.array([[0.01], [0.02]])
         cov_alpha = np.eye(2)
-        mean_excess = np.array([[0.05, 0.03]])
+        mean_excess = np.array([[0.05], [0.03]])
         cov_excess = np.eye(2)
         result = _grs_test(alphas, cov_alpha, mean_excess, cov_excess, T=100, N=2, K=2)
         assert isinstance(result, tuple)
         assert len(result) == 2
 
-    @pytest.mark.skip(reason="GRS function signature mismatch")
     def test_returns_floats(self):
         alphas = np.array([[0.01], [0.02]])
         cov_alpha = np.eye(2)
-        mean_excess = np.array([[0.05, 0.03]])
+        mean_excess = np.array([[0.05], [0.03]])
         cov_excess = np.eye(2)
         stat, pval = _grs_test(alphas, cov_alpha, mean_excess, cov_excess, T=100, N=2, K=2)
         assert isinstance(stat, float)
         assert isinstance(pval, float)
 
-    @pytest.mark.skip(reason="GRS function signature mismatch")
     def test_zero_alpha_returns_low_stat(self):
         alphas = np.array([[0.0], [0.0]])
         cov_alpha = np.eye(2)
-        mean_excess = np.array([[0.05, 0.03]])
+        mean_excess = np.array([[0.05], [0.03]])
         cov_excess = np.eye(2)
         stat, pval = _grs_test(alphas, cov_alpha, mean_excess, cov_excess, T=100, N=2, K=2)
         assert stat < 0.001
 
-    @pytest.mark.skip(reason="GRS function signature mismatch")
     def test_pval_between_0_and_1(self):
         alphas = np.array([[0.5], [0.3]])
         cov_alpha = np.eye(2)
-        mean_excess = np.array([[0.1, 0.1]])
+        mean_excess = np.array([[0.1], [0.1]])
         cov_excess = np.eye(2)
         stat, pval = _grs_test(alphas, cov_alpha, mean_excess, cov_excess, T=200, N=2, K=2)
         assert 0 <= pval <= 1
 
-    @pytest.mark.skip(reason="GRS function signature mismatch")
     def test_singular_cov_returns_nan(self):
         alphas = np.array([[0.01], [0.02]])
-        cov_alpha = np.zeros((2, 2))  # Singular!
-        mean_excess = np.array([[0.05, 0.03]])
+        cov_alpha = np.zeros((2, 2))  # Regularized internally with 1e-8 * I
+        mean_excess = np.array([[0.05], [0.03]])
         cov_excess = np.eye(2)
         stat, pval = _grs_test(alphas, cov_alpha, mean_excess, cov_excess, T=100, N=2, K=2)
-        # Singular matrix — implementation may return nan or 0
-        assert stat is not None  # Should not crash
+        assert stat is not None and np.isfinite(stat)
+        assert 0.0 <= pval <= 1.0
 
 
 class TestFactorModelResultInit:

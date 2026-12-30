@@ -1265,51 +1265,85 @@ class DSLEstimator:
 
         mode = "ols"
         cl = np.asarray(clusters) if clusters is not None else None
+        n_audit = int(mask.sum())
+        n_fe_dummies = 0
+        fe_demeaned_mode = False
+        yh_work = yh
         if use_twfe:
             mode = "twfe_did"
             u_arr = np.asarray(unit_ids)
             t_arr = np.asarray(time_ids)
             if u_arr.shape[0] != n_total or t_arr.shape[0] != n_total:
                 raise ValueError("unit_ids and time_ids must match X_hat length.")
-            # Append unit and time dummy indicators (dropped reference) so
-            # regressor-side moment debiasing remains exact without leaking
-            # unaudited X_true into panel demeaning.
             u_vals = np.unique(u_arr)
             t_vals = np.unique(t_arr)
-            fe_cols: list[np.ndarray] = []
-            fe_names: list[str] = []
-            for u in u_vals[1:]:
-                fe_cols.append((u_arr == u).astype(np.float64))
-                fe_names.append(f"fe_u_{u}")
-            for t in t_vals[1:]:
-                fe_cols.append((t_arr == t).astype(np.float64))
-                fe_names.append(f"fe_t_{t}")
-            fe_cols.append(np.ones(n_total, dtype=np.float64))
-            fe_names.append("const")
-            fe_block = np.column_stack(fe_cols)
-            Xh_work = np.column_stack([Xh_mat, fe_block])
-            Xt_work = np.column_stack([Xt_masked, fe_block])
-            work_names = [*names, *fe_names]
-            n_keep = p
+            n_fe_explicit = (u_vals.size - 1) + (t_vals.size - 1) + 1
             if clusters is None and u_vals.size >= 2:
                 cl = u_arr
+
+            if n_fe_explicit > 0.5 * n_audit or n_audit <= n_fe_explicit + p:
+                # High-dimensional FE guard: demean full-sample predictions via FWL,
+                # and subtract full-sample predicted unit/time FE projections from audited
+                # X_true / y_true so single-audit units are never trivially zeroed out
+                # and unaudited gold labels never leak.
+                fe_demeaned_mode = True
+                n_fe_dummies = max(int(u_vals.size + t_vals.size - 1), 0)
+                Xh_dm = _demean_twoway(Xh_mat, u_arr, t_arr)
+                fe_proj_X = Xh_mat - Xh_dm
+                yh_dm = _demean_twoway(yh, u_arr, t_arr)
+                fe_proj_y = yh - yh_dm
+
+                Xh_work = Xh_dm
+                Xt_work = np.zeros_like(Xt_masked)
+                Xt_work[mask] = Xt_masked[mask] - fe_proj_X[mask]
+                yh_work = yh_dm
+                yt_masked = yt_masked.copy()
+                if error_side == "both":
+                    yt_masked[mask] = yt_masked[mask] - fe_proj_y[mask]
+                else:
+                    yt_masked[mask] = yh_dm[mask]
+                n_keep = p
+            else:
+                # Low-dimensional FE: append explicit unit & time dummy indicators
+                fe_cols: list[np.ndarray] = []
+                fe_names: list[str] = []
+                for u in u_vals[1:]:
+                    fe_cols.append((u_arr == u).astype(np.float64))
+                    fe_names.append(f"fe_u_{u}")
+                for t in t_vals[1:]:
+                    fe_cols.append((t_arr == t).astype(np.float64))
+                    fe_names.append(f"fe_t_{t}")
+                fe_cols.append(np.ones(n_total, dtype=np.float64))
+                fe_names.append("const")
+                fe_block = np.column_stack(fe_cols)
+                Xh_work = np.column_stack([Xh_mat, fe_block])
+                Xt_work = np.column_stack([Xt_masked, fe_block])
+                n_keep = p
+                n_fe_dummies = len(fe_names)
         else:
             Xh_work = Xh_mat
             Xt_work = Xt_masked
-            work_names = names
             n_keep = p
 
         target_idx = _resolve_target_idx(names, target_param)
         target_name = names[target_idx]
 
+        p_eff = n_keep
+        if n_fe_dummies > 0 and (fe_demeaned_mode or cl is not None):
+            dof_correction = float(n_total - p_eff) / float(
+                max(n_total - p_eff - n_fe_dummies, 1)
+            )
+        else:
+            dof_correction = 1.0
+
         # Precompute full-sample predicted moments & audit-weighted true/pred moments
         A_hat_full = (Xh_work.T @ Xh_work) / float(n_total)
-        b_hat_full = (Xh_work.T @ yh) / float(n_total)
+        b_hat_full = (Xh_work.T @ yh_work) / float(n_total)
 
         Xt_a = Xt_work[mask]
         Xh_a = Xh_work[mask]
         yt_a = yt_masked[mask]
-        yh_a = yh[mask]
+        yh_a = yh_work[mask]
         w_a = 1.0 / pi[mask]
 
         A_true_ipw = ((Xt_a * w_a[:, None]).T @ Xt_a) / float(n_total)
@@ -1320,9 +1354,11 @@ class DSLEstimator:
         # 1. Naive OLS on (X_hat, y_hat)
         A_hat_inv = _safe_inv(A_hat_full)
         naive_full = A_hat_inv @ b_hat_full
-        naive_resid = yh - Xh_work @ naive_full
+        naive_resid = yh_work - Xh_work @ naive_full
         naive_scores = (Xh_work * naive_resid[:, None]) / float(n_total)
-        naive_cov_full, _ = _sandwich_cov(A_hat_inv, naive_scores, clusters=cl)
+        naive_cov_full, _ = _sandwich_cov(
+            A_hat_inv, naive_scores, clusters=cl, dof_correction=dof_correction
+        )
         naive_se_full = np.sqrt(np.maximum(np.diag(naive_cov_full), 0.0))
 
         # 2. Audit-only IPW estimator (lambda = 0)
@@ -1331,7 +1367,9 @@ class DSLEstimator:
         audit_scores = np.zeros_like(Xh_work)
         audit_resid_a = yt_a - Xt_a @ audit_full
         audit_scores[mask] = (Xt_a * (w_a * audit_resid_a)[:, None]) / float(n_total)
-        audit_cov_full, _ = _sandwich_cov(A_ipw_inv, audit_scores, clusters=cl)
+        audit_cov_full, _ = _sandwich_cov(
+            A_ipw_inv, audit_scores, clusters=cl, dof_correction=dof_correction
+        )
         audit_se_full = np.sqrt(np.maximum(np.diag(audit_cov_full), 0.0))
 
         # 3. Compute optimal lambda* using pilot estimate (audit-only IPW)
@@ -1385,13 +1423,15 @@ class DSLEstimator:
         deb_full = A_dsl_inv @ b_dsl
 
         # 5. GMM sandwich covariance for DSL
-        m_hat_all = Xh_work * (yh - Xh_work @ deb_full)[:, None]
+        m_hat_all = Xh_work * (yh_work - Xh_work @ deb_full)[:, None]
         scores = lam * m_hat_all
         m_true_a = Xt_a * (yt_a - Xt_a @ deb_full)[:, None]
         scores[mask] += (m_true_a - lam * m_hat_all[mask]) * w_a[:, None]
         scores /= float(n_total)
 
-        deb_cov_full, n_clusters = _sandwich_cov(A_dsl_inv, scores, clusters=cl)
+        deb_cov_full, n_clusters = _sandwich_cov(
+            A_dsl_inv, scores, clusters=cl, dof_correction=dof_correction
+        )
         deb_se_full = np.sqrt(np.maximum(np.diag(deb_cov_full), 0.0))
 
         # Slice to user-facing parameters (excluding absorbed FE dummies if TWFE)
@@ -1408,16 +1448,18 @@ class DSLEstimator:
         )
         deb_ci_lo, deb_ci_hi, deb_p = _normal_inference(deb_coef, deb_se, self.alpha)
 
-        # Audit-set diagnostics
-        corr_yy = _safe_corr(yh_a, yt_a) if error_side == "both" else 1.0
+        # Audit-set diagnostics (on raw audited arrays)
+        yh_raw_a = yh[mask]
+        yt_raw_a = yt[mask]
+        corr_yy = _safe_corr(yh_raw_a, yt_raw_a) if error_side == "both" else 1.0
         corr_xx = _safe_corr(Xh_mat[mask, target_idx], Xt_mat[mask, target_idx])
         err_y_corr = (
-            _safe_corr(yh_a - yt_a, Xt_mat[mask, target_idx])
+            _safe_corr(yh_raw_a - yt_raw_a, Xt_mat[mask, target_idx])
             if error_side == "both"
             else None
         )
         err_x_y_corr = _safe_corr(
-            Xh_mat[mask, target_idx] - Xt_mat[mask, target_idx], yt_a
+            Xh_mat[mask, target_idx] - Xt_mat[mask, target_idx], yt_raw_a
         )
 
         diagnostics: dict[str, Any] = {
@@ -1434,7 +1476,8 @@ class DSLEstimator:
             "max_inclusion_prob": float(np.max(pi)),
             "first_stage_f": None,
             "n_clusters": n_clusters,
-            "n_fe_dummies": len(work_names) - n_keep,
+            "n_fe_dummies": n_fe_dummies,
+            "fe_demeaned_mode": fe_demeaned_mode,
         }
 
         return DebiasedRegressionResult(

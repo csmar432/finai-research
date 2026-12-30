@@ -46,6 +46,8 @@ from scripts.research_directions import (
     get_registry,
 )
 
+__all__ = ["CorporateFinanceDirection"]
+
 _log = logging.getLogger(__name__)
 
 

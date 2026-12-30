@@ -41,6 +41,12 @@ import pandas as pd
 import statsmodels.api as sm
 
 
+__all__ = [
+    "ModerationResult",
+    "ModerationAnalysis",
+    "run_threshold_regression",
+]
+
 warnings.warn(
     "scripts.research_framework.moderation is DEPRECATED as of v1.8.6 "
     "(2026-07-12). For moderation/interaction analysis, use direct OLS with "

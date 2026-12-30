@@ -54,6 +54,11 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 import pandas as pd
 
+__all__ = [
+    "PipelineContext",
+    "EnhancedPipeline",
+]
+
 _log = logging.getLogger("enhanced_pipeline")
 _log.setLevel(logging.INFO)
 
@@ -532,6 +537,19 @@ class EnhancedPipeline:
             except Exception as exc:
                 _log.debug("[Step 1] column aliasing skipped: %s", exc)
 
+        if df.empty:
+            if self.allow_demo:
+                _log.warning("[Step 1] 空输入且 allow_demo=True → 演示面板")
+                df = pd.DataFrame(self._generate_demo_data())
+                df.attrs["simulated"] = True
+            return df
+
+        did_methods = {"auto", "did", "twfe", "staggered_did", "modern_did"}
+        if self.method not in did_methods:
+            # Non-DID routed methods (iv, rdd, synthetic_did, synthetic_control, causal_ml)
+            # accept any non-empty panel DataFrame without forcing DID-specific columns.
+            return df
+
         # 确保有必要的列（不再静默换成 demo，除非 allow_demo）
         required_cols = ["ticker", "year", "roa", "esg_high", "post", "did"]
         missing = [c for c in required_cols if c not in df.columns]
@@ -600,11 +618,12 @@ class EnhancedPipeline:
                 if c in df.columns
             ]
             cluster = "sector" if "sector" in df.columns else None
+            time_col = "year" if "year" in df.columns else "post"
             engine = ModernDiDEngine(
                 df=df,
                 y_var="roa",
                 treat_var="did",
-                time_var="post",
+                time_var=time_col,
                 unit_var="ticker",
                 x_vars=x_vars,
                 cluster_var=cluster,
@@ -619,18 +638,57 @@ class EnhancedPipeline:
                 results["parallel_trends"] = results["parallel_trends_test"]
             if "bacon" in results and "bacon_decomp" not in results:
                 results["bacon_decomp"] = results["bacon"]
+            # Bridge joint_event_study dict into event_study records if needed
+            jes = results.get("joint_event_study")
+            if isinstance(jes, dict) and "horizons" in jes and "coefs" in jes and "ses" in jes:
+                if not results.get("event_study_data") and not results.get("event_study"):
+                    es_records = [
+                        {
+                            "horizon": int(h),
+                            "coef": float(c),
+                            "se": float(s),
+                            "ci_lower": float(lo),
+                            "ci_upper": float(hi),
+                            "pval": float(p),
+                        }
+                        for h, c, s, lo, hi, p in zip(
+                            jes["horizons"],
+                            jes["coefs"],
+                            jes["ses"],
+                            jes.get("ci_lower", [0.0] * len(jes["horizons"])),
+                            jes.get("ci_upper", [0.0] * len(jes["horizons"])),
+                            jes.get("pvals", [1.0] * len(jes["horizons"])),
+                        )
+                    ]
+                    results["event_study"] = es_records
             # Bridge honest_did_sensitivity into honest_did plotting schema if needed
             hds = results.get("honest_did_sensitivity")
             if isinstance(hds, dict):
-                m_grid = hds.get("m_grid") or hds.get("m_bar_grid")
-                lo = hds.get("lower") or hds.get("ci_lower")
-                hi = hds.get("upper") or hds.get("ci_upper")
-                if isinstance(m_grid, list) and isinstance(lo, list) and isinstance(hi, list) and m_grid:
+                sens_rows = hds.get("sensitivity")
+                if isinstance(sens_rows, list) and sens_rows:
+                    m_grid = [float(r["m_bar"]) for r in sens_rows if isinstance(r, dict) and "m_bar" in r]
+                    lo = [float(r["ci_lower"]) for r in sens_rows if isinstance(r, dict) and "ci_lower" in r]
+                    hi = [float(r["ci_upper"]) for r in sens_rows if isinstance(r, dict) and "ci_upper" in r]
+                else:
+                    m_grid = hds.get("m_grid") or hds.get("m_bar_grid")
+                    lo = hds.get("lower") or hds.get("ci_lower")
+                    hi = hds.get("upper") or hds.get("ci_upper")
+                if (
+                    isinstance(m_grid, list)
+                    and isinstance(lo, list)
+                    and isinstance(hi, list)
+                    and len(m_grid) == len(lo) == len(hi)
+                    and m_grid
+                ):
+                    pts = hds.get("point_estimates")
+                    if pts is None and hds.get("theta_hat") is not None:
+                        pts = [float(hds["theta_hat"])] * len(m_grid)
                     results["honest_did"] = {
                         **hds,
                         "m_grid": m_grid,
                         "lower": lo,
                         "upper": hi,
+                        **({"point_estimates": pts} if pts is not None else {}),
                     }
 
             for name in report.succeeded:
@@ -653,6 +711,8 @@ class EnhancedPipeline:
             self.ctx.step_results["step2"] = {"status": "error", "error": str(exc)}
 
         return results
+
+    step2_main_regression = step2_modern_did
 
     def step2_causal_route(self, **kwargs: Any) -> dict[str, Any]:
         """Optional unified causal method router hook (did/iv/rdd/synthetic_did/synthetic_control/causal_ml)."""
@@ -1356,6 +1416,19 @@ class EnhancedPipeline:
             _log.info("[Step 2b] 无面板，跳过黄金八格")
             return None
 
+        non_did_methods = {
+            "iv", "2sls", "tsls", "iv_2sls",
+            "rdd", "rd", "sharp_rdd", "fuzzy_rdd",
+            "causal_ml", "dml", "double_ml", "cate", "ml",
+        }
+        if self.method in non_did_methods and ("post" not in df.columns or "did" not in df.columns):
+            _log.info("[Step 2b] 非 DID 方法 (%s) 且无 DID 列，跳过 DID 黄金八格", self.method)
+            self.ctx.step_results["step2b"] = {
+                "status": "skipped",
+                "reason": f"non_did_method:{self.method}",
+            }
+            return None
+
         group = self._pick_group_var(df)
         if group is None or "post" not in df.columns:
             _log.info("[Step 2b] 缺组别/时期列，跳过黄金八格（need group + post）")
@@ -1487,8 +1560,16 @@ class EnhancedPipeline:
                         p_col = "horizon" if "horizon" in es_df.columns else "period"
                         if p_col in es_df.columns:
                             pt = results.get("parallel_trends") or {}
-                            pt_f = pt.get("f_stat") if isinstance(pt, dict) else None
-                            pt_p = pt.get("p_value") if isinstance(pt, dict) else None
+                            pt_f = (
+                                pt.get("f_stat", pt.get("pre_f_stat"))
+                                if isinstance(pt, dict)
+                                else None
+                            )
+                            pt_p = (
+                                pt.get("p_value", pt.get("pre_p_val", pt.get("pval")))
+                                if isinstance(pt, dict)
+                                else None
+                            )
                             stem = fig_dir / "fig_event_study"
                             fig = plot_event_study_pub(
                                 es_df,
@@ -1603,11 +1684,15 @@ class EnhancedPipeline:
             encoding="utf-8",
         )
 
+        # Refresh empirical_package.json on disk so generated figures are persisted
+        self._write_empirical_package()
+
         # 5. Offline Interactive HTML Empirical Explorer
         explorer_path: Path | None = None
         pkg_path = self.output_dir / "empirical_package.json"
         gold_md = self.output_dir / "GOLD_TABLES.md"
         trace_idx = self.output_dir / "trace_index.json"
+        dag_path = self.output_dir / "causal_dag_payload.json"
         if build_explorer and (generated or pkg_path.exists()):
             try:
                 from scripts.core.empirical_explorer_html import (
@@ -1620,6 +1705,7 @@ class EnhancedPipeline:
                     output_html=self.output_dir / "empirical_explorer.html",
                     gold_tables_path=gold_md if gold_md.exists() else None,
                     trace_index_path=trace_idx if trace_idx.exists() else None,
+                    causal_dag_path=dag_path if dag_path.exists() else None,
                     title=f"FinAI Empirical Explorer — {self.topic}",
                 )
             except Exception as exc:
@@ -1850,6 +1936,12 @@ class EnhancedPipeline:
                     f"  - {name}: coef={res.get('coef', 0):+.4f} "
                     f"(p={res.get('pval', 1):.4f})"
                 )
+            elif name in ("parallel_trends", "parallel_trends_test") and isinstance(res, dict):
+                pt_p = res.get("pre_p_val", res.get("p_value", res.get("pval")))
+                pt_f = res.get("pre_f_stat", res.get("f_stat"))
+                if pt_p is not None and pd.notna(pt_p):
+                    f_str = f"F={float(pt_f):.3f}, " if (pt_f is not None and pd.notna(pt_f)) else ""
+                    lines.append(f"  - {name}: {f_str}p={float(pt_p):.4f}")
 
         if self.ctx.robustness_report:
             r = self.ctx.robustness_report
@@ -1919,7 +2011,7 @@ def _cli_main(argv: list[str] | None = None) -> int:
         "--language",
         type=str,
         default="auto",
-        choices=["auto", "chinese", "english"],
+        choices=["auto", "zh", "en", "chinese", "english"],
         help="Language",
     )
     parser.add_argument(

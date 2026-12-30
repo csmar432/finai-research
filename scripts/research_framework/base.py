@@ -20,6 +20,16 @@ import pandas as pd
 
 # ─── Data Source Identifiers ──────────────────────────────────────────────────
 
+__all__ = [
+    "DataSource",
+    "DataProvenance",
+    "ProvenanceTracker",
+    "fmt_coef",
+    "stars_for_stars",
+    "to_markdown_table",
+    "to_latex_table",
+]
+
 class DataSource(str, Enum):
     """All possible data source identifiers (Enum + string mixin).
 
