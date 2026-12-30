@@ -514,7 +514,7 @@ def _render_png(svg_path: Path, width: int, height: int) -> bool:
 
 def main() -> None:
     diagrams = (
-        ("01-architecture-overview.svg", gen_01_architecture_overview),
+        ("architecture-diagram.svg", gen_01_architecture_overview),
         ("02-skill-system-map.svg", gen_02_skill_system_map),
         ("03-mcp-ecosystem-map.svg", gen_03_mcp_ecosystem_map),
         ("04-research-pipeline.svg", gen_04_research_pipeline),
@@ -524,13 +524,10 @@ def main() -> None:
         ("08-did-selection.svg", gen_08_did_selection),
         ("09-provenance-chain.svg", gen_09_provenance_chain),
     )
-    overview_rendered = False
     for name, generator in diagrams:
         path = OUT_DIR / name
         _write_svg(path, generator())
         rendered = _render_png(path, WIDTH, HEIGHT)
-        if name == "01-architecture-overview.svg":
-            overview_rendered = rendered
         print(f"generated {path.relative_to(PROJECT_ROOT)}" + (" + PNG" if rendered else ""))
 
     support = (
@@ -544,9 +541,7 @@ def main() -> None:
         rendered = render_png and _render_png(path, width, height)
         print(f"generated {path.relative_to(PROJECT_ROOT)}" + (" + PNG" if rendered else ""))
     shutil.copyfile(ASSET_DIR / "banner.svg", OUT_DIR / "banner.svg")
-    shutil.copyfile(OUT_DIR / "01-architecture-overview.svg", OUT_DIR / "architecture-diagram.svg")
-    if overview_rendered:
-        shutil.copyfile(OUT_DIR / "01-architecture-overview.png", OUT_DIR / "architecture-diagram.png")
+    shutil.copyfile(OUT_DIR / "09-provenance-chain.svg", ASSET_DIR / "09-provenance-chain.svg")
 
 
 if __name__ == "__main__":

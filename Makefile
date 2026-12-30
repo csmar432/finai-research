@@ -40,7 +40,7 @@ test:
 
 test-core:
 	python -m pytest tests/test_ai_parliament.py tests/test_self_evolution.py \
-		tests/test_specialized_agents.py tests/test_checkpoint.py \
+		tests/test_core_specialized_agents.py tests/test_checkpoint.py \
 		tests/test_orchestrator_comprehensive.py tests/test_hitl_gate_comprehensive.py \
 		tests/test_autonomy_loop_comprehensive.py \
 		-x -q --tb=short

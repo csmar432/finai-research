@@ -1,12 +1,13 @@
 """Stage raw empirical data into the project with key normalization + provenance.
 Only the columns actually used in the three case studies are extracted.
-Source: /Users/xuzheyi/Desktop/实证数据 (user-provided real datasets)
+Source: FINAI_EMPIRICAL_DATA_ROOT (defaults to data/raw)
 """
+import os
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
-RAW = Path("/Users/xuzheyi/Desktop/实证数据")
+RAW = Path(os.environ.get("FINAI_EMPIRICAL_DATA_ROOT", "data/raw"))
 OUT = Path("examples/case_studies/staged")
 OUT.mkdir(parents=True, exist_ok=True)
 

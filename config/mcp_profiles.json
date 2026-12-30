@@ -102,16 +102,16 @@
   },
 
   "full": {
-    "name_zh": "完整（需同意，43 个目录）",
-    "name_en": "Full (requires consent, 43 directories)",
+    "name_zh": "完整（40 个默认激活 / 共 43 个目录）",
+    "name_en": "Full (40 active servers of 43 directories)",
     "target_users": [
       "重度用户（不挑数据源）",
       "项目作者/维护者",
       "高配电脑 (RAM >= 16GB)",
       "想解锁所有能力"
     ],
-    "note": "⚠️ 默认排除 cnki/wanfang/chinese-literature（法律风险）。如需启用，查阅 LEGAL_CONSENT.md 并设置 CLI_ACCEPT_RISK 环境变量。",
-    "expected_servers": 43,
+    "note": "⚠️ 默认排除 cnki/wanfang/chinese-literature（3 个法律风险 opt-in 源，实际激活 40/43）。如需启用，查阅 LEGAL_CONSENT.md 并设置 CLI_ACCEPT_RISK 环境变量。",
+    "expected_servers": 40,
     "startup_seconds": 12,
     "memory_mb": 220,
     "servers": "ALL_EXCEPT_LEGAL_RISK"

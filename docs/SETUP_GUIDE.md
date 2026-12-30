@@ -46,7 +46,7 @@ exactly where each key is being read from.
 
 | Requirement | Version | Notes |
 |-------------|---------|-------|
-| Python | 3.11+ (3.12 recommended) | Required |
+| Python | 3.10–3.13 (3.12 recommended) | Verified across Ubuntu, macOS & Windows CI |
 | pip | Latest | Comes with Python |
 | Git | Any recent version | For version control |
 
@@ -83,8 +83,8 @@ pip install -e ".[extras]"
 ### Verify Installation
 
 ```bash
-python --version  # Should show Python 3.11+
-pip list | head -20  # Check installed packages
+python --version  # Should show Python 3.10 - 3.13
+finai doctor      # Verify environment, .env.local keys & data paths
 ```
 
 ---
@@ -185,14 +185,19 @@ The system includes 43 MCP servers providing financial data:
 
 Most servers require no API key. See [tutorials/04-mcp-marketplace.md](tutorials/04-mcp-marketplace.md) for the complete catalog.
 
-### Cursor MCP Integration
+### One-Click Multi-IDE & Agent Harness Integration (36 Platforms)
 
-1. Open Cursor Settings → MCP
-2. Add new MCP server for each you want to use
-3. Or use the auto-registration script:
+Use `finai setup-ide` to non-destructively merge MCP servers, academic rules, and 18 AI skills into Cursor, Claude Code, Codex, Windsurf, Antigravity, VS Code Copilot, Zed, and 30+ other hosts (automatic `.bak` backup, zero hardcoded secrets):
 
 ```bash
-python scripts/register_mcp_servers.py --all
+# Detect installed IDEs & CLI harnesses on your machine
+finai setup-ide --detect
+
+# Safe-merge the default academic profile (15 free compliant MCP servers)
+finai setup-ide --target all --profile academic --apply
+
+# Or manage Cursor's mcp.json directly via profile:
+python scripts/register_mcp_servers.py --profile academic --prune
 ```
 
 ### Manual Server Registration
@@ -237,11 +242,9 @@ echo "TUSHARE_TOKEN=your-tushare-token" >> .env
 #### user-eodhd (EOD Historical Data)
 
 ```bash
-# Install
-pip install eodhd
-
-# Configure key
-echo "EODHD_API_KEY=your-eodhd-api-key" >> .env
+# Built on standard HTTP requests included in core dependencies (no extra PyPI client needed)
+# Configure key in .env.local
+echo "EODHD_API_KEY=your-eodhd-api-key" >> .env.local
 ```
 
 ---
@@ -308,26 +311,25 @@ python -m pytest tests/ -v --tb=short
 ### Test Individual Components
 
 ```bash
-# Test LLM connectivity
-python scripts/agent.py --test
+# 1. Environment & key provenance diagnosis
+finai doctor
 
-# Test MCP registry
-python scripts/core/mcp_tool_market.py --report
+# 2. MCP registry & schema verification
+python scripts/mcp_schema_check.py
 
-# Test data fetching
-# 测试数据获取（通过 Python API）
-from scripts.research_framework.data_fetcher import DataFetcher
-fetcher = DataFetcher()
-
-# Test literature search (use AI Agent or research_framework pipeline)
-python scripts/research_framework/pipeline.py --topic "carbon trading innovation"
+# 3. Empirical Track smoke run (explicit --allow-demo in an isolated directory)
+finai lab --topic "Carbon trading and green innovation" --allow-demo --no-open --output-dir ./output/setup_demo
+finai audit ./output/setup_demo/empirical_package.json
 ```
 
-### Test Paper Pipeline
+### Test Writing & Red-Team Review Track
 
 ```bash
-# Generate a test paper
-python scripts/agent.py --goal "测试：AI在金融领域的应用"
+# Draft a manuscript with HITL checkpoints (requires DEEPSEEK_API_KEY or another LLM key)
+finai draft --topic "碳排放权交易与企业绿色创新" --venue "经济研究" --use-hitl
+
+# Run referee review & adversarial falsification checks
+finai review --manuscript output/fin-manuscript/draft_v1/main.tex --venue "经济研究"
 ```
 
 ### Verify Dashboard
@@ -429,10 +431,11 @@ pip install -e ".[extras]"
 ### Getting Help
 
 1. Check existing issues: [GitHub Issues](https://github.com/csmar432/finai-research/issues)
-2. Run with verbose logging:
+2. Run diagnostics:
 
 ```bash
-python scripts/agent.py --goal "xxx" --verbose
+finai doctor
+python scripts/health_check.py
 ```
 
 3. Check logs in `logs/` directory

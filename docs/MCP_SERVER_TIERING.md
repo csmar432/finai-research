@@ -13,9 +13,9 @@ FinAI 使用 `config/mcp_profiles.json` 中的 **4 档 Profile** 管理服务器
 | Profile | 涵盖服务器数 | 启动耗时 | 内存占用 | 适用人群 | 推荐启用命令 |
 |---|---:|---:|---:|---|---|
 | `minimal` | 5 | ~1s | ~30 MB | 轻量笔记本 / 文献与本地工具体验 | `finai setup-ide --target all --profile minimal --apply` |
-| `academic`（默认） | ~15–16 | ~4s | ~100 MB | 硕博研究生与个人学者（全免费合规实时源） | `finai setup-ide --target all --profile academic --apply` |
-| `quant` | ~29 | ~8s | ~180 MB | 量化与机构研究者（含 Tushare / Wind / CSMAR 等） | `finai setup-ide --target all --profile quant --apply` |
-| `full` | 40（+3 opt-in） | ~12s | ~220 MB | 重度用户（除 3 个法律风险源外的全部 40 个服务器） | `finai setup-ide --target all --profile full --apply` |
+| `academic`（默认） | 15 | ~4s | ~100 MB | 硕博研究生与个人学者（全免费合规实时源） | `finai setup-ide --target all --profile academic --apply` |
+| `quant` | 29 | ~8s | ~180 MB | 量化与机构研究者（含 Tushare / Wind / CSMAR 等） | `finai setup-ide --target all --profile quant --apply` |
+| `full` | 40（共 43 目录，+3 opt-in） | ~12s | ~220 MB | 重度用户（除 3 个法律风险源外的全部 40 个活跃服务器） | `finai setup-ide --target all --profile full --apply` |
 
 也可直接使用底层注册脚本管理经典 `.cursor/mcp.json`：
 

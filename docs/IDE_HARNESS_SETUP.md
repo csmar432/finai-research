@@ -51,9 +51,9 @@ finai setup-ide --target all --profile academic --guide
 | Profile | 适用场景 / Best For | 服务器数量 | 内存占用参考 |
 |---|---|---|---|
 | `minimal` | 快速体验、教学演示、低配机器 | 5 | ~30 MB |
-| `academic`（默认） | 硕博研究生、个人学术研究者（全免费合法数据源：OpenAlex / ArXiv / Semantic Scholar / Context7 / FRED / World Bank / IMF / OECD / SEC EDGAR / yfinance / 东方财富研报等） | ~15–16 | ~100 MB |
-| `quant` | 量化/机构研究（含 Tushare / Wind / CSMAR / 债基期权等） | ~29–30 | ~180 MB |
-| `full` | 全部可发现合法数据源（40 个可注册目录；3 个法律风险源 `cnki`/`wanfang`/`chinese-literature` 默认排除，总计 43 个目录） | 40（总目录 43） | ~220 MB |
+| `academic`（默认） | 硕博研究生、个人学术研究者（全免费合法数据源：OpenAlex / ArXiv / Semantic Scholar / Context7 / FRED / World Bank / IMF / OECD / SEC EDGAR / yfinance / 东方财富研报等） | 15 | ~100 MB |
+| `quant` | 量化/机构研究（含 Tushare / Wind / CSMAR / 债基期权等） | 29 | ~180 MB |
+| `full` | 全部可发现合法数据源（40 个默认激活；3 个法律风险源 `cnki`/`wanfang`/`chinese-literature` 默认禁用，总计 43 个目录） | 40（共 43 目录） | ~220 MB |
 
 ---
 

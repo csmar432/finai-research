@@ -352,10 +352,20 @@ TEMPLATES["JFE"] = JournalTemplate(
     latex_code=r"""
 % JFE LaTeX Template
 % 金融经济学杂志 (Journal of Financial Economics)
-% 基于官方模板修改
+% 基于标准 12pt article 类构建，无需额外私有 jfe.cls 即可直接编译
 
-\documentclass[jfe]{../../templates/journals/jfe}
-% jfe.cls 需要从期刊官网下载
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{amsmath, amssymb, graphicx, booktabs}
+\usepackage[authoryear, round]{natbib}
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
+
+\newcommand{\AND}{\and}
+\newcommand{\Abstract}[1]{\begin{abstract}\noindent #1\end{abstract}}
+\newcommand{\Keywords}[1]{\par\medskip\noindent\textbf{Keywords:} #1}
+\newcommand{\JEL}[1]{\par\noindent\textbf{JEL Classification:} #1\par\bigskip}
 
 \title{论文标题}
 %\subtitle{副标题（可选）}

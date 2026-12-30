@@ -1,5 +1,5 @@
 name: 'FinAI Paper Quality Check'
-description: 'Run FinAI Research Workflow quality checks on a draft paper'
+description: 'Run FinAI Research Workflow review and quality checks on a draft paper'
 author: 'csmar432'
 
 branding:
@@ -8,19 +8,19 @@ branding:
 
 inputs:
   draft-path:
-    description: 'Path to the LaTeX draft (relative to repo root)'
+    description: 'Path to the LaTeX or Markdown draft (relative to repo root)'
     required: true
     default: 'draft.tex'
-  refined-design-path:
-    description: 'Path to REFINED_DESIGN.md'
+  venue:
+    description: 'Target journal venue (e.g. AER, JFE, 经济研究)'
     required: false
-    default: 'REFINED_DESIGN.md'
-  empirical-results-path:
-    description: 'Path to EMPIRICAL_RESULTS.md'
+    default: 'AER'
+  package-path:
+    description: 'Optional path to empirical_package.json'
     required: false
-    default: 'EMPIRICAL_RESULTS.md'
+    default: ''
   strict:
-    description: 'Fail on warnings (not just errors)'
+    description: 'Fail the action when review checks report issues'
     required: false
     default: 'false'
 
@@ -36,7 +36,7 @@ runs:
   using: 'composite'
   steps:
     - name: Set up Python
-      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
       with:
         python-version: '3.12'
 
@@ -49,21 +49,59 @@ runs:
     - name: Run quality checks
       id: check
       shell: bash
+      env:
+        INPUT_DRAFT: ${{ inputs.draft-path }}
+        INPUT_VENUE: ${{ inputs.venue }}
+        INPUT_PACKAGE: ${{ inputs.package-path }}
+        INPUT_STRICT: ${{ inputs.strict }}
       run: |
-        finai check \
-          --draft "${{ inputs.draft-path }}" \
-          --refined-design "${{ inputs.refined-design-path }}" \
-          --empirical-results "${{ inputs.empirical-results-path }}" \
-          --strict ${{ inputs.strict }} \
-          --json > check-results.json
+        REVIEW_FLAG="--draft"
+        if ! finai review --help 2>&1 | grep -q -- "--draft"; then
+          REVIEW_FLAG="--manuscript"
+        fi
 
-        SCORE=$(jq -r '.score' check-results.json)
-        PASSED=$(jq -r '.passed' check-results.json)
-        ISSUES=$(jq -c '.issues' check-results.json)
+        CMD_ARGS=("$REVIEW_FLAG" "$INPUT_DRAFT")
+        if [ -n "$INPUT_VENUE" ]; then
+          CMD_ARGS+=("--venue" "$INPUT_VENUE")
+        fi
+        if [ -n "$INPUT_PACKAGE" ] && [ -f "$INPUT_PACKAGE" ]; then
+          CMD_ARGS+=("--package" "$INPUT_PACKAGE")
+        fi
 
-        echo "score=$SCORE" >> "$GITHUB_OUTPUT"
-        echo "passed=$PASSED" >> "$GITHUB_OUTPUT"
-        echo "issues=$ISSUES" >> "$GITHUB_OUTPUT"
+        set +e
+        finai review "${CMD_ARGS[@]}" > review-output.log 2>&1
+        REVIEW_RC=$?
+        set -e
+        cat review-output.log
+
+        python - "$REVIEW_RC" <<'PY'
+        import json
+        import os
+        import sys
+        from pathlib import Path
+
+        rc = int(sys.argv[1])
+        lines = Path("review-output.log").read_text(encoding="utf-8", errors="replace").splitlines()
+        issues = []
+        for line in lines:
+            stripped = line.strip()
+            if stripped.startswith(("❌", "⚠️", "- [")):
+                sev = "ERROR" if ("❌" in stripped or "[ERROR]" in stripped or "[FATAL]" in stripped) else "WARN"
+                issues.append({"severity": sev, "message": stripped})
+        passed = rc == 0
+        score = 5.0 if passed and not issues else (4.0 if passed else max(1.0, 5.0 - 0.5 * max(1, len(issues))))
+        payload = {"passed": passed, "score": score, "issues": issues}
+        Path("check-results.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        gh_out = Path(os.environ["GITHUB_OUTPUT"])
+        with gh_out.open("a", encoding="utf-8") as fh:
+            fh.write(f"score={score:.2f}\n")
+            fh.write(f"passed={'true' if passed else 'false'}\n")
+            fh.write(f"issues={json.dumps(issues, ensure_ascii=False)}\n")
+
+        if os.environ.get("INPUT_STRICT", "false").lower() == "true" and not passed:
+            sys.exit(rc or 1)
+        PY
 
     - name: Comment on PR
       if: github.event_name == 'pull_request'
@@ -72,9 +110,9 @@ runs:
         script: |
           const fs = require('fs');
           const results = JSON.parse(fs.readFileSync('check-results.json', 'utf8'));
-          const score = results.score;
-          const passed = results.passed;
-          const issues = results.issues;
+          const score = Number(results.score || 0);
+          const passed = Boolean(results.passed);
+          const issues = Array.isArray(results.issues) ? results.issues : [];
 
           const emoji = passed ? '✅' : '❌';
           const body = [
@@ -87,9 +125,9 @@ runs:
             ...issues.slice(0, 20).map(i => `- ${i.severity}: ${i.message}`),
           ].join('\n');
 
-          github.rest.issues.createComment({
+          await github.rest.issues.createComment({
             issue_number: context.issue.number,
-            owner: context.owner,
-            repo: context.repo,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
             body: body
           });

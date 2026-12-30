@@ -20,7 +20,7 @@ def compose_cfg():
         import yaml
     except ImportError:
         pytest.skip("PyYAML 未安装")
-    cfg_path = Path("docker-compose.yml")
+    cfg_path = Path(__file__).resolve().parents[1] / "docker-compose.yml"
     if not cfg_path.exists():
         pytest.skip(f"{cfg_path} 不存在")
     with open(cfg_path) as f:
@@ -76,7 +76,7 @@ def test_healthchecks_have_retries(compose_cfg):
 
 def test_mcp_healthcheck_script_exists():
     """mcp_healthcheck.py 脚本必须存在（docker healthcheck 依赖）。"""
-    path = Path("mcp_servers/mcp_healthcheck.py")
+    path = Path(__file__).resolve().parents[1] / "mcp_servers/mcp_healthcheck.py"
     assert path.exists(), f"{path} 不存在"
     text = path.read_text()
     # 必须实现基于 MCP initialize 的真实探测
@@ -87,5 +87,26 @@ def test_mcp_healthcheck_script_exists():
 
 def test_healthcheck_script_executable():
     """mcp_healthcheck.py 顶部应有 shebang。"""
-    text = Path("mcp_servers/mcp_healthcheck.py").read_text()
+    text = (Path(__file__).resolve().parents[1] / "mcp_servers/mcp_healthcheck.py").read_text()
     assert text.startswith("#!/usr/bin/env python"), "缺 shebang"
+
+
+def test_legal_risk_scrapers_not_enabled_by_default(compose_cfg):
+    """mcp_cnki 与 mcp_wanfang 默认不得在 docker-compose.yml 中自动启动。"""
+    services = compose_cfg.get("services", {})
+    assert "mcp_cnki" not in services
+    assert "mcp_wanfang" not in services
+
+
+def test_http_services_use_http_health_endpoints(compose_cfg):
+    """HTTP 服务（llm_gateway, sse_api, dashboard）应探测各自 HTTP /health 端点而非 stdio MCP 脚本。"""
+    services = compose_cfg.get("services", {})
+    expected = {
+        "llm_gateway": "http://localhost:8000/health",
+        "sse_api": "http://localhost:8501/health",
+        "dashboard": "http://localhost:8050/_stcore/health",
+    }
+    for svc_name, url in expected.items():
+        hc = services[svc_name].get("healthcheck", {})
+        test_str = " ".join(str(x) for x in hc.get("test", []))
+        assert url in test_str, f"{svc_name} healthcheck 未探测 {url}: {test_str}"
