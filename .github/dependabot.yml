@@ -95,6 +95,10 @@ updates:
       day: "wednesday"
       time: "04:00"
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "python"
+        versions:
+          - ">= 3.14"
     rebase-strategy: "auto"
     labels:
       - "dependencies"
@@ -107,6 +111,10 @@ updates:
       day: "wednesday"
       time: "04:00"
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "python"
+        versions:
+          - ">= 3.14"
     rebase-strategy: "auto"
     labels:
       - "dependencies"

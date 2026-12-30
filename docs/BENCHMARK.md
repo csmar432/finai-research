@@ -186,7 +186,7 @@ Static teaching/demo servers are **blocked by default** and never emit synthetic
 
 ## 5. Test Coverage & Quality Gate Baseline
 
-**Last verified**: 2026-12 (`v0.6.3+`)  
+**Last verified**: 2026-12 (`v0.6.4+`)  
 **Scope**: `scripts/` (`[tool.coverage.run] omit = []` — zero hidden denominators)  
 **Test framework**: pytest + pytest-cov + pytest-xdist (`-n 2`)  
 **CI Matrix**: Ubuntu, macOS, and Windows across Python 3.10–3.13  

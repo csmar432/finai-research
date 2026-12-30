@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-31
+
+Dependency security/lockfile refresh and CI macOS runner queue concurrency hardening.
+
+### Changed
+- **Dependencies & Lockfile Refresh (`#295`, `#296`, `#297`, `#298`)**:
+  - Upgraded `cryptography` to `51.0.1`, `ruff` to `0.17.8`, `pip` to `26.3.1`, `urllib3` to `2.8.1`, `pyyaml` to `6.0.5`, `python-dotenv` to `1.2.5`, `idna` to `3.22`, `markdown-it-py` to `4.4.0`, `narwhals` to `2.30.0`, `pygments` to `2.21.1`, `pyparsing` to `3.3.4`, `tqdm` to `4.70.2`, and `cyclonedx-python-lib` to `11.14.0` in `requirements-ci-lock.txt`.
+  - Expanded optional `[rag]` `sentence-transformers` compatibility range to `>=2.3.0,<7.0` in `pyproject.toml`, and bumped `codecov/codecov-action` to `v7.2.0` in `.github/workflows/ci.yml`.
+- **CI Queue & Dependabot Hygiene** (`.github/workflows/ci.yml`, `.github/dependabot.yml`):
+  - Added `max-parallel: 3` on the `cross-platform` smoke matrix to prevent simultaneous `macos-latest` runner queue starvation/cancellations, and constrained Docker `python` base image Dependabot updates to FinAI's validated `<3.14` range.
+
+
 ## [0.6.3] - 2026-12-30
 
 Security hardening (closing CWE-95 expression-evaluation escapes), econometric accuracy & inference fixes, HITL/CLI/Studio contract alignment, wheel packaging & Docker runtime fixes, and Chinese journal LaTeX template compliance.

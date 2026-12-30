@@ -3,7 +3,7 @@
 > **Recommended citation styles for academic papers**.
 > If you used FinAI in a published paper or working paper, please cite it via the Zenodo DOI below.
 >
-> Last updated: 2026-12-30 (`v0.6.3`)
+> Last updated: 2026-12-31 (`v0.6.4`)
 
 ---
 
@@ -15,7 +15,7 @@
   title     = {{FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research}},
   year      = {2026},
   month     = dec,
-  version   = {0.6.3},
+  version   = {0.6.4},
   url       = {https://github.com/csmar432/finai-research},
   doi       = {10.5281/zenodo.21262689},
   note      = {43 MCP data servers, 63 econometric method modules, 18 AI skills, 30 journal templates, 36 IDE/agent harnesses}
@@ -28,21 +28,21 @@
 ## 2. APA (7th edition)
 
 ```text
-csmar432. (2026). FinAI Research Workflow (Version 0.6.3) [Computer software]. Zenodo.
+csmar432. (2026). FinAI Research Workflow (Version 0.6.4) [Computer software]. Zenodo.
 https://doi.org/10.5281/zenodo.21262689
 ```
 
 ## 3. Chicago (Author-Date)
 
 ```text
-csmar432. 2026. "FinAI Research Workflow." Version 0.6.3.
+csmar432. 2026. "FinAI Research Workflow." Version 0.6.4.
 https://github.com/csmar432/finai-research (DOI: 10.5281/zenodo.21262689).
 ```
 
 ## 4. MLA (9th edition)
 
 ```text
-csmar432. "FinAI Research Workflow." Version 0.6.3, 2026,
+csmar432. "FinAI Research Workflow." Version 0.6.4, 2026,
 https://github.com/csmar432/finai-research.
 ```
 
@@ -50,7 +50,7 @@ https://github.com/csmar432/finai-research.
 
 ```text
 [1] csmar432, "FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline
-    for Economic and Financial Research," Version 0.6.3, 2026.
+    for Economic and Financial Research," Version 0.6.4, 2026.
     [Online]. Available: https://github.com/csmar432/finai-research
 ```
 
@@ -58,7 +58,7 @@ https://github.com/csmar432/finai-research.
 
 ```text
 csmar432. FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for
-Economic and Financial Research (Version 0.6.3)[CP/OL]. (2026-12-30).
+Economic and Financial Research (Version 0.6.4)[CP/OL]. (2026-12-31).
 https://github.com/csmar432/finai-research. DOI: 10.5281/zenodo.21262689.
 ```
 
@@ -78,11 +78,11 @@ https://github.com/csmar432/finai-research. DOI: 10.5281/zenodo.21262689.
 
 ## What to Include in Citations
 
-1. **Version number** (e.g., `0.6.3`) — critical for reproducibility
+1. **Version number** (e.g., `0.6.4`) — critical for reproducibility
 2. **Zenodo DOI (`10.5281/zenodo.21262689`) & GitHub URL**
 3. **Commit hash** (optional, recommended in replication README)
 4. **Key modules used** (in footnote, optional) — e.g.,
-   "Staggered DID estimation and HonestDiD bounds were verified using `ModernDiDEngine` and `NumericLedger` in FinAI Research Workflow v0.6.3."
+   "Staggered DID estimation and HonestDiD bounds were verified using `ModernDiDEngine` and `NumericLedger` in FinAI Research Workflow v0.6.4."
 
 ---
 
@@ -95,7 +95,7 @@ https://github.com/csmar432/finai-research. DOI: 10.5281/zenodo.21262689.
              Goodman-Bacon, and HonestDiD Estimators}},
   year   = {2026},
   url    = {https://github.com/csmar432/finai-research/blob/main/scripts/research_framework/modern_did.py},
-  note   = {Part of FinAI Research Workflow v0.6.3}
+  note   = {Part of FinAI Research Workflow v0.6.4}
 }
 ```
 
