@@ -52,7 +52,7 @@ coverage==7.16.2 ; python_full_version < '3.11'
     # via pytest-cov
 coverage==7.18.0 ; python_full_version >= '3.11'
     # via pytest-cov
-cryptography==50.0.2
+cryptography==51.0.1
     # via pyjwt
 cycler==0.12.1
     # via matplotlib
