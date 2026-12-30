@@ -447,13 +447,16 @@ class CheckpointedEnhancedPipeline:
             return None
         try:
             from scripts.core.hitl_gate import HITLGate
-            gate = HITLGate()
-            record = gate.hold(stage=stage_name, content=content, question=question)
+            gate = HITLGate(db_path=str(Path(self.checkpoint_dir) / ".hitl_gates.db"))
+            gate_id = gate.hold(stage=stage_name, content=content, question=question)
+            record = gate._pending.get(gate_id)
+            state_val = record.state.value if record is not None else "pending"
+            feedback_val = (record.feedback or "") if record is not None else ""
             return {
-                "gate_id": record.gate_id,
-                "state": record.state.value,          # Bug fix: ApprovalRecord has `state`, not `status`
-                "feedback": record.feedback or "",
-                "decision": record.state.value,       # GateState value: "pending"/"approved"/"rejected"
+                "gate_id": gate_id,
+                "state": state_val,
+                "feedback": feedback_val,
+                "decision": state_val,
             }
         except Exception:
             return None

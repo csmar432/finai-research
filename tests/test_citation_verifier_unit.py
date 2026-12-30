@@ -393,7 +393,7 @@ class TestVerifyDoi:
             v._verify_doi("10.5555/embed")
 
         assert len(captured_urls) == 1
-        assert captured_urls[0].endswith("/works/10.5555%2Fembed")
+        assert captured_urls[0].endswith("/works/10.5555/embed")
 
     def test_year_falls_back_to_published_online(self, v):
         """When published-print is absent, published-online is used."""

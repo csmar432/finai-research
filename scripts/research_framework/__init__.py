@@ -10,6 +10,7 @@ stacks (``sklearn``, ``statsmodels``, ``linearmodels``, ``arch``, ``lifelines``,
 from __future__ import annotations
 
 import importlib
+from pathlib import Path
 from typing import Any
 
 # Mapping: exported_name -> (submodule_name, attr_name, optional_fallback_none)
@@ -281,6 +282,12 @@ def __getattr__(name: str) -> Any:
                 raise
         globals()[name] = value
         return value
+    if not name.startswith("_"):
+        pkg_dir = Path(__file__).resolve().parent
+        if (pkg_dir / f"{name}.py").is_file() or (pkg_dir / name / "__init__.py").is_file():
+            submod = importlib.import_module(f"{__name__}.{name}")
+            globals()[name] = submod
+            return submod
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

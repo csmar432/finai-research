@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 import time
 from dataclasses import dataclass, field
@@ -229,12 +230,14 @@ class EnhancedPipeline:
     def _init_hitl_gate(self):
         """初始化 HITL Gate 用于实证经济学专属审批节点。"""
         self._hitl_gate = None
-        if not self.enable_hitl:
+        if not self.enable_hitl or os.environ.get("FINAI_NO_HITL") == "1":
             _log.info("[HITL] Disabled — all gates auto-continue")
             return
         try:
             from scripts.core.hitl_gate import HITLGate
+            db_path = str(Path(self.output_dir) / ".hitl_gates.db")
             self._hitl_gate = HITLGate(
+                db_path=db_path,
                 default_timeout=self.hitl_timeout,
                 auto_continue=True,
             )
@@ -271,15 +274,15 @@ class EnhancedPipeline:
         stage_name: str,
         content: dict,
         question: str,
-        auto_continue: bool = False,
+        auto_continue: bool | None = None,
     ) -> dict | None:
         """
         创建 HITL 审批节点。
 
-        - auto_continue=False（实证流水线默认）：阻塞直到用户审批。
+        - auto_continue=False：阻塞直到用户审批。
           流程：hold() 创建 pending 记录 → 轮询等待 → 用户调用 approve()/reject()
           → 返回决策结果 → 继续 pipeline。
-        - auto_continue=True（CLI 交互默认）：不阻塞，hold() 后立即返回。
+        - auto_continue=True（CLI 交互默认，或继承 self._hitl_gate.auto_continue）：不阻塞，hold() 后立即返回。
 
         Returns
         -------
@@ -289,6 +292,11 @@ class EnhancedPipeline:
         if self._hitl_gate is None:
             return None
         try:
+            effective_auto = (
+                (getattr(self._hitl_gate, "auto_continue", False) is True)
+                if auto_continue is None
+                else bool(auto_continue)
+            )
             # hold() 返回 gate_id（字符串），record 存入 _pending[gate_id]
             gate_id = self._hitl_gate.hold(
                 stage=stage_name,
@@ -299,7 +307,7 @@ class EnhancedPipeline:
             # 告知用户有审批请求等待处理
             _log.info("[HITL] 审批请求已创建: %s — 请调用 approve('%s', feedback) 或 reject('%s', feedback)", stage_name, stage_name, stage_name)
 
-            if auto_continue:
+            if effective_auto:
                 # CLI 场景：立即返回，用户通过外部接口审批
                 return {
                     "gate_id": gate_id,
@@ -2020,6 +2028,11 @@ def _cli_main(argv: list[str] | None = None) -> int:
         help="Parallel execution (reserved for future use)",
     )
     parser.add_argument(
+        "--no-hitl",
+        action="store_true",
+        help="Disable HITL gates for batch/CI execution",
+    )
+    parser.add_argument(
         "--no-modern-did",
         action="store_true",
         help="Disable modern DID (use baseline OLS)",
@@ -2101,6 +2114,7 @@ def _cli_main(argv: list[str] | None = None) -> int:
         enable_pdf_vision=args.pdf_vision,
         enable_sandbox=True,
         enable_self_evolution=args.self_evolution,
+        enable_hitl=not args.no_hitl,
         explore=args.explore,
         allow_demo=args.allow_demo,
         panel_path=args.panel or None,
