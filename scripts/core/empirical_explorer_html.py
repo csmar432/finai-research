@@ -173,39 +173,152 @@ def collect_figure_assets(figures_dir: Path | str | None) -> list[FigureAsset]:
     return assets
 
 
-def _sanitize_and_namespace_svg(raw_svg: str, fig_idx: int) -> str:
-    """Strip executable tags/attributes and namespace internal IDs (e.g. clipPath) per figure."""
-    cleaned = re.sub(r"<\?xml[^>]*\?>", "", raw_svg, flags=re.IGNORECASE)
-    cleaned = re.sub(r"<!DOCTYPE[^>]*>", "", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(r"<script[\s\S]*?</script\s*>", "", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(r"<foreignObject[\s\S]*?</foreignObject\s*>", "", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(
-        r"""\s+on[a-zA-Z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""",
-        "",
-        cleaned,
-        flags=re.IGNORECASE,
-    )
-    cleaned = re.sub(
-        r"""((?:xlink:)?href\s*=\s*["'])\s*javascript:[^"']*""",
-        r"\1#",
-        cleaned,
-        flags=re.IGNORECASE,
-    )
+_SVG_TAG_CANONICAL: dict[str, str] = {
+    "clippath": "clipPath",
+    "lineargradient": "linearGradient",
+    "radialgradient": "radialGradient",
+    "textpath": "textPath",
+    "feblend": "feBlend",
+    "fecolormatrix": "feColorMatrix",
+    "feflood": "feFlood",
+    "fegaussianblur": "feGaussianBlur",
+    "femerge": "feMerge",
+    "femergenode": "feMergeNode",
+    "feoffset": "feOffset",
+}
+_SVG_ATTR_CANONICAL: dict[str, str] = {
+    "viewbox": "viewBox",
+    "preserveaspectratio": "preserveAspectRatio",
+    "gradientunits": "gradientUnits",
+    "gradienttransform": "gradientTransform",
+    "clippathunits": "clipPathUnits",
+    "patternunits": "patternUnits",
+    "markerwidth": "markerWidth",
+    "markerheight": "markerHeight",
+    "markerunits": "markerUnits",
+    "refx": "refX",
+    "refy": "refY",
+}
+_BLOCKED_SVG_TAGS: frozenset[str] = frozenset(
+    {"script", "foreignobject", "iframe", "object", "embed", "applet"}
+)
 
-    # Namespace internal IDs (e.g. matplotlib clipPath ids) to avoid cross-figure collisions
+
+def _sanitize_and_namespace_svg(raw_svg: str, fig_idx: int) -> str:
+    """Sanitize SVG via stdlib HTMLParser (no regex tag filters) and namespace internal IDs."""
+    from html.parser import HTMLParser
+
     prefix = f"fig{fig_idx}_"
-    ids = set(re.findall(r"""\bid\s*=\s*["']([^"']+)["']""", cleaned))
-    for old_id in sorted(ids, key=len, reverse=True):
-        new_id = f"{prefix}{old_id}"
-        cleaned = re.sub(
-            rf"""(\bid\s*=\s*["']){re.escape(old_id)}(["'])""",
-            rf"\g<1>{new_id}\g<2>",
-            cleaned,
-        )
-        cleaned = cleaned.replace(f"url(#{old_id})", f"url(#{new_id})")
-        cleaned = cleaned.replace(f'href="#{old_id}"', f'href="#{new_id}"')
-        cleaned = cleaned.replace(f"href='#{old_id}'", f"href='#{new_id}'")
-    return cleaned.strip()
+
+    class _Collector(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=False)
+            self.ids: set[str] = set()
+            self.blocked_depth = 0
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            if tag.lower() in _BLOCKED_SVG_TAGS:
+                self.blocked_depth += 1
+                return
+            if self.blocked_depth > 0:
+                return
+            for k, v in attrs:
+                if k.lower() == "id" and v:
+                    self.ids.add(v)
+
+        def handle_endtag(self, tag: str) -> None:
+            if tag.lower() in _BLOCKED_SVG_TAGS and self.blocked_depth > 0:
+                self.blocked_depth -= 1
+
+    collector = _Collector()
+    collector.feed(raw_svg)
+    collector.close()
+    id_map = {old_id: f"{prefix}{old_id}" for old_id in collector.ids}
+
+    def _rewrite_attr_val(attr_name: str, val: str) -> str:
+        low_name = attr_name.lower()
+        if low_name == "id" and val in id_map:
+            return id_map[val]
+        if low_name in {"href", "xlink:href", "src"}:
+            stripped = val.strip().lower()
+            if stripped.startswith(("javascript:", "vbscript:", "data:text/html")):
+                return "#"
+            if val.startswith("#") and val[1:] in id_map:
+                return f"#{id_map[val[1:]]}"
+        out = val
+        for old_id, new_id in id_map.items():
+            if f"url(#{old_id})" in out:
+                out = out.replace(f"url(#{old_id})", f"url(#{new_id})")
+        return out
+
+    class _Sanitizer(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=False)
+            self.parts: list[str] = []
+            self.blocked_depth = 0
+
+        def _render_attrs(self, attrs: list[tuple[str, str | None]]) -> str:
+            rendered: list[str] = []
+            for k, v in attrs:
+                kl = k.lower()
+                if kl.startswith("on"):
+                    continue
+                canon_k = _SVG_ATTR_CANONICAL.get(kl, k)
+                if v is None:
+                    rendered.append(f" {canon_k}")
+                else:
+                    safe_v = html.escape(_rewrite_attr_val(canon_k, v), quote=True)
+                    rendered.append(f' {canon_k}="{safe_v}"')
+            return "".join(rendered)
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            tl = tag.lower()
+            if tl in _BLOCKED_SVG_TAGS:
+                self.blocked_depth += 1
+                return
+            if self.blocked_depth > 0:
+                return
+            canon_t = _SVG_TAG_CANONICAL.get(tl, tag)
+            self.parts.append(f"<{canon_t}{self._render_attrs(attrs)}>")
+
+        def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            tl = tag.lower()
+            if tl in _BLOCKED_SVG_TAGS or self.blocked_depth > 0:
+                return
+            canon_t = _SVG_TAG_CANONICAL.get(tl, tag)
+            self.parts.append(f"<{canon_t}{self._render_attrs(attrs)}/>")
+
+        def handle_endtag(self, tag: str) -> None:
+            tl = tag.lower()
+            if tl in _BLOCKED_SVG_TAGS:
+                if self.blocked_depth > 0:
+                    self.blocked_depth -= 1
+                return
+            if self.blocked_depth > 0:
+                return
+            canon_t = _SVG_TAG_CANONICAL.get(tl, tag)
+            self.parts.append(f"</{canon_t}>")
+
+        def handle_data(self, data: str) -> None:
+            if self.blocked_depth == 0:
+                out = data
+                for old_id, new_id in id_map.items():
+                    if f"url(#{old_id})" in out:
+                        out = out.replace(f"url(#{old_id})", f"url(#{new_id})")
+                self.parts.append(out)
+
+        def handle_entityref(self, name: str) -> None:
+            if self.blocked_depth == 0:
+                self.parts.append(f"&{name};")
+
+        def handle_charref(self, name: str) -> None:
+            if self.blocked_depth == 0:
+                self.parts.append(f"&#{name};")
+
+    sanitizer = _Sanitizer()
+    sanitizer.feed(raw_svg)
+    sanitizer.close()
+    return "".join(sanitizer.parts).strip()
 
 
 def _safe_json_for_script(obj: Any) -> str:

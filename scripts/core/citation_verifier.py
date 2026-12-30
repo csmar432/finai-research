@@ -885,7 +885,7 @@ class CitationVerifier:
 
     def _resolve_doi_crossref(self, doi: str) -> tuple[CitationCheckResult | None, str | None]:
         """Resolve a DOI via CrossRef REST API."""
-        url = CROSSREF_API.format(doi=urllib.parse.quote(doi, safe=""))
+        url = CROSSREF_API.format(doi=urllib.parse.quote(doi, safe="/"))
         data, err = self._fetch_json(url)
         if err or not data:
             return None, err or "Empty CrossRef response"

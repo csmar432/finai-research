@@ -1519,6 +1519,7 @@ def render_setup_guide_markdown(
             mcp_key = cfg["mcp_key"]
             sample_keys = cfg["server_keys"][:3]
             raw_section = cfg["payload"][mcp_key]
+            sample_payload: dict[str, Any]
             if isinstance(raw_section, list):
                 sample_payload = {
                     mcp_key: [item for item in raw_section if item.get("name") in sample_keys]

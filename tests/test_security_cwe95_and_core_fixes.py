@@ -481,7 +481,7 @@ class TestStudioIdeRrAndCitations:
         # Two citations sharing identical >100-char prefix must NOT collide in cache
         prefix = "A" * 110
         c1 = f"{prefix} 10.1000/alpha"
-        c2 = f"{prefix} 10.1000/beta"
+        c2 = f"{prefix} 10.1016/0304-405X(76)90026-X"
         seen_urls: list[str] = []
 
         def _fake_fetch(url: str, headers=None):
@@ -492,9 +492,9 @@ class TestStudioIdeRrAndCitations:
             r1 = v.verify(c1)
             r2 = v.verify(c2)
             assert r1.doi == "10.1000/alpha"
-            assert r2.doi == "10.1000/beta"
-            # CrossRef URL must percent-encode the slash in DOI
-            assert any("10.1000%2Falpha" in u for u in seen_urls)
+            assert r2.doi == "10.1016/0304-405X(76)90026-X"
+            # CrossRef URL preserves '/' prefix separator while percent-encoding SICI parentheses
+            assert any("10.1016/0304-405X%2876%2990026-X" in u for u in seen_urls)
 
             # Cached verify_batch should NOT call time.sleep
             with patch("scripts.core.citation_verifier.time.sleep") as mock_sleep:

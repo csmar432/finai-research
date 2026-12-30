@@ -217,8 +217,8 @@ jobs:
       - name: Install CI deps
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-ci-lock.txt
-          pip install --no-deps -e .
+          python -m pip install -r requirements-ci-lock.txt
+          python -m pip install --no-deps -e .
       - name: Cross-platform sanity check
         run: |
           python -c "from scripts.core.checkpoint import CheckpointManager; print('CheckpointManager loaded:', CheckpointManager)"
