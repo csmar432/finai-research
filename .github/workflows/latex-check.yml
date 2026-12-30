@@ -1,23 +1,31 @@
 name: LaTeX Compile Check
 
-# 论文项目专用: 改动 .tex/.bib 时自动尝试编译, 防止 LaTeX 语法错
-# ⚠️ texlive-full 镜像约 2GB, 单次 CI 约 8-12 分钟, 慎用
+# 改动 templates/latex/** 或 papers/** 时自动编译校验（含 pdflatex 英文模板与 xelatex 中文顶刊模板）
 on:
   push:
     branches: [main, develop]
     paths:
-      - "output/**/*.tex"
-      - "output/**/*.bib"
+      - "templates/latex/**/*.tex"
+      - "templates/latex/**/*.bib"
+      - "papers/**/*.tex"
+      - "papers/**/*.bib"
       - "scripts/check_latex.sh"
+      - "scripts/check_bib.py"
+      - "scripts/journal_template.py"
       - ".github/workflows/latex-check.yml"
   pull_request:
     branches: [main]
     paths:
-      - "output/**/*.tex"
-      - "output/**/*.bib"
+      - "templates/latex/**/*.tex"
+      - "templates/latex/**/*.bib"
+      - "papers/**/*.tex"
+      - "papers/**/*.bib"
+      - "scripts/check_latex.sh"
+      - "scripts/check_bib.py"
+      - "scripts/journal_template.py"
+      - ".github/workflows/latex-check.yml"
   workflow_dispatch:
 
-# 最小权限: 减少 token scope, 符合 GitHub security hardening
 permissions:
   contents: read
 
@@ -29,7 +37,7 @@ jobs:
   latex-compile:
     name: LaTeX Compile Check
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -37,8 +45,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # 使用预装 texlive 的镜像, 比 apt-get install texlive-full 快 5 倍
-      - name: Install TeX Live
+      - name: Install TeX Live (pdflatex + xelatex + CJK)
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
@@ -47,43 +54,36 @@ jobs:
             texlive-latex-extra \
             texlive-fonts-recommended \
             texlive-fonts-extra \
+            texlive-xetex \
+            texlive-lang-chinese \
             texlive-bibtex-extra \
             texlive-science \
+            fonts-noto-cjk \
             biber \
             latexmk
 
-      - name: Install Python (for bib check)
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+      - name: Install Python (for bib and static syntax check)
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
 
-      - name: Find .tex files
-        id: find_tex
+      - name: Verify BibTeX citation keys
         run: |
-          echo "TEX_FILES<<EOF" >> $GITHUB_OUTPUT
-          find output/ -name "*.tex" -type f 2>/dev/null | head -20 >> $GITHUB_OUTPUT || true
-          echo "EOF" >> $GITHUB_OUTPUT
+          python scripts/check_bib.py templates/latex
+          rm -f bib_check_report.md
 
-          COUNT=$(find output/ -name "*.tex" -type f 2>/dev/null | wc -l)
-          echo "Found $COUNT LaTeX files"
-          if [ "$COUNT" -eq 0 ]; then
-            echo "::warning::No .tex files found in output/, skipping"
-            echo "HAS_TEX=false" >> $GITHUB_OUTPUT
-          else
-            echo "HAS_TEX=true" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Run LaTeX compile check
-        if: steps.find_tex.outputs.HAS_TEX == 'true'
+      - name: Run LaTeX compile check (templates/latex + papers)
+        env:
+          LATEX_BUILD_OUT_DIR: /tmp/latex-build-artifacts
         run: bash scripts/check_latex.sh
 
       - name: Upload compiled PDFs
-        if: always() && steps.find_tex.outputs.HAS_TEX == 'true'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: latex-compile-pdfs
           path: |
-            output/**/*.pdf
-            output/**/*.log
+            /tmp/latex-build-artifacts/**/*.pdf
+            /tmp/latex-build-artifacts/**/*.log
           if-no-files-found: ignore
           retention-days: 7

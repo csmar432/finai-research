@@ -192,9 +192,9 @@ Select a profile tailored to your hardware and data credentials (`python scripts
 | Profile | Servers | Startup | Memory | Best For & Core Coverage |
 |---|---:|---:|---:|---|
 | `minimal` | 5 | ~1s | ~30 MB | Classroom demos & lightweight laptops |
-| `academic` (default) | 18 | ~4s | ~100 MB | PhD students & faculty (100% free no-key sources: OpenAlex, FRED, World Bank, SEC EDGAR, ArXiv) |
-| `quant` | 30 | ~8s | ~180 MB | Quantitative & institutional desks (`user-tushare`, CSMAR/Wind local bridges, EODHD) |
-| `full` | 43 | ~12s | ~220 MB | Workstations with >= 16 GB RAM (3 opt-in legal-risk sources remain disabled unless explicitly enabled) |
+| `academic` (default) | 15 | ~4s | ~100 MB | PhD students & faculty (100% free no-key sources: OpenAlex, FRED, World Bank, SEC EDGAR, ArXiv) |
+| `quant` | 29 | ~8s | ~180 MB | Quantitative & institutional desks (`user-tushare`, CSMAR/Wind local bridges, EODHD) |
+| `full` | 40 (of 43) | ~12s | ~220 MB | Workstations with >= 16 GB RAM (40 active compliant servers; 3 opt-in legal-risk sources disabled by default) |
 
 See [docs/tutorials/04-mcp-marketplace.md](docs/tutorials/04-mcp-marketplace.md) and [docs/MCP_SERVER_TIERING.md](docs/MCP_SERVER_TIERING.md) for the complete server catalog.
 
@@ -208,7 +208,7 @@ All repository metrics are deterministically audited from disk by `python script
 | Econometric method modules | **63** | 61/63 modules unit-tested (96.83%); staggered DID, IV/2SLS, RDD, SDID, GMM, Causal Forest, DSL/PPI++ |
 | Journal templates | **30** | *AER*, *JF*, *JFE*, *RFS*, *JAE*, *JFQA*, *JPE*, *Econometrica*, 经济研究, 金融研究, 管理世界, 中国工业经济 |
 | 18 AI Skills (multi-IDE) | **18** | 5-way zero-drift sync across `knowledge/skills/`, `.cursor/skills/`, `.claude/skills/`, `.github/skills/`, `.agents/skills/` |
-| Automated test suite | **701 test files** | 13,097 test functions · 7 CI jobs · Ubuntu + macOS + Windows matrix + DGP numerical correctness tests |
+| Automated test suite | **702 test files** | 13,097 test functions · 7 CI jobs · Ubuntu + macOS + Windows matrix + DGP numerical correctness tests |
 | Coverage | **60%** | Aggregate CI gate (`fail-under=60`); critical governance paths >80% |
 | Deterministic audit guard | **26 checks** | `python scripts/audit_guard.py --offline` blocks stale metrics, broken badges & version drift |
 

@@ -26,10 +26,10 @@ COPY config/ ./config/
 COPY templates/ ./templates/
 COPY knowledge/ ./knowledge/
 COPY mcp_servers/ ./mcp_servers/
-RUN pip install --no-cache-dir -e .
-
-# ── Copy project files ────────────────────────────────────────────────────────
 COPY scripts/ ./scripts/
+RUN pip install --no-cache-dir -e ".[web]"
+
+# ── Prepare runtime directories ───────────────────────────────────────────────
 # data/ is excluded by .dockerignore for size/security; mount at runtime:
 #   docker run -v "$PWD/data:/app/data" ...
 # However, an empty data/ dir is needed at build time so apps that

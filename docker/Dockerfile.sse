@@ -20,9 +20,8 @@ COPY config/ ./config/
 COPY templates/ ./templates/
 COPY knowledge/ ./knowledge/
 COPY mcp_servers/ ./mcp_servers/
-RUN pip install --no-cache-dir -e .
-
 COPY scripts/ ./scripts/
+RUN pip install --no-cache-dir -e ".[web]"
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app
@@ -30,4 +29,4 @@ ENV PYTHONPATH=/app
 # SSE API listens on port 8501
 EXPOSE 8501
 
-CMD ["python", "-m", "scripts.core.sse_server"]
+CMD ["uvicorn", "scripts.core.sse_app:app", "--host", "0.0.0.0", "--port", "8501"]

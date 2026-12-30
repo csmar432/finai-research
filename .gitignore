@@ -221,6 +221,9 @@ examples/*
 !examples/_template/**
 !examples/case_studies/
 !examples/case_studies/*.py
+examples/case_studies/staged/
+examples/case_studies/output/
+examples/case_studies/results/
 
 # MCP servers — 保留代码和元数据，忽略运行时生成文件
 mcp_servers/*/server.log
@@ -288,7 +291,6 @@ AUDIT_2026-06-25.md
 AUDIT_FALSE_POSITIVES*.md
 MCP_STATUS*.md
 docs/MANUAL_TASKS_RUNBOOK.md
-docs/adr/ADR-002-provenance-chain.md
 scripts/DEPRECATED.md
 scripts/deprecated/research_workflow.py
 scripts/entity_list_data_fetcher.py

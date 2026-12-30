@@ -2,22 +2,20 @@
 # scripts/run.sh — One-step end-to-end reproducibility for 论文-研报工作流
 #
 # Usage:
-#   ./scripts/run.sh                  # Full pipeline with demo
-#   ./scripts/run.sh --stage lit      # Start from literature review
-#   ./scripts/run.sh --checkpoint cp_abc123  # Resume from checkpoint
-#   ./scripts/run.sh --test           # Run test suite
+#   ./scripts/run.sh --topic "碳排放权交易与企业绿色创新" --venue "经济研究"
+#   ./scripts/run.sh --topic "Carbon trading and green innovation" --novelty-check
+#   ./scripts/run.sh --test
 #
 # Environment:
-#   DEEPSEEK_API_KEY    — DeepSeek API key (recommended)
-#   RELAY_API_KEY       — B.AI relay key for GPT/Claude (optional)
-#   TUSHARE_TOKEN       — Tushare Pro token for A-share data (optional)
+#   DEEPSEEK_API_KEY     — DeepSeek API key (recommended)
+#   RELAY_API_KEY        — Relay key for GPT/Claude (optional)
+#   TUSHARE_TOKEN        — Tushare Pro token for A-share data (optional)
 #   BRAVE_SEARCH_API_KEY — Brave Search for literature (optional)
 #
 # Output:
 #   output/              — Generated papers, figures, tables
 #   output/checkpoints/  — Pipeline checkpoints
 #   output/provenance/   — Data lineage reports
-#   output/pipeline_telemetry.jsonl — Execution telemetry
 
 set -euo pipefail
 
@@ -30,20 +28,28 @@ mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/run_$(date +%Y%m%d_%H%M%S).log"
 
 # ─── Parse Arguments ──────────────────────────────────────────────────────────
-STAGE=""
-CHECKPOINT=""
 RUN_TESTS=false
 TOPIC=""
+VENUE=""
+OUTPUT_DIR=""
+USE_HITL=false
+NOVELTY_CHECK=false
 
 while [[ $# -gt 0 ]]; do
-    case $1 in
-        --stage) STAGE="$2"; shift 2 ;;
-        --checkpoint) CHECKPOINT="$2"; shift 2 ;;
+    case "$1" in
         --test) RUN_TESTS=true; shift ;;
         --topic) TOPIC="$2"; shift 2 ;;
+        --venue|--journal) VENUE="$2"; shift 2 ;;
+        --output-dir|-o) OUTPUT_DIR="$2"; shift 2 ;;
+        --use-hitl) USE_HITL=true; shift ;;
+        --novelty-check) NOVELTY_CHECK=true; shift ;;
+        --help|-h)
+            echo "Usage: $0 [--topic TOPIC] [--venue VENUE] [--output-dir DIR] [--use-hitl] [--novelty-check] [--test]"
+            exit 0
+            ;;
         *)
             echo "Unknown option: $1"
-            echo "Usage: $0 [--stage STAGE] [--checkpoint ID] [--test] [--topic TOPIC]"
+            echo "Usage: $0 [--topic TOPIC] [--venue VENUE] [--output-dir DIR] [--use-hitl] [--novelty-check] [--test]"
             exit 1
             ;;
     esac
@@ -60,7 +66,7 @@ try:
         print('[WARN] API Key issues:', ', '.join(issues))
     else:
         print('[OK] All required API keys present')
-except:
+except Exception:
     pass
 " 2>/dev/null || true
 
@@ -77,29 +83,38 @@ if $RUN_TESTS; then
     exit 0
 fi
 
-# ─── Pipeline Execution ────────────────────────────────────────────────────────
-PIPELINE_ARGS=""
-
-if [[ -n "$STAGE" ]]; then
-    PIPELINE_ARGS="$PIPELINE_ARGS --stage $STAGE"
-fi
-
-if [[ -n "$CHECKPOINT" ]]; then
-    PIPELINE_ARGS="$PIPELINE_ARGS --resume $CHECKPOINT"
-fi
+# ─── Pipeline Execution (safe bash array — preserves spaces in --topic) ───────
+PIPELINE_ARGS=()
 
 if [[ -n "$TOPIC" ]]; then
-    PIPELINE_ARGS="$PIPELINE_ARGS --topic \"$TOPIC\""
+    PIPELINE_ARGS+=("--topic" "$TOPIC")
+fi
+
+if [[ -n "$VENUE" ]]; then
+    PIPELINE_ARGS+=("--venue" "$VENUE")
+fi
+
+if [[ -n "$OUTPUT_DIR" ]]; then
+    PIPELINE_ARGS+=("--output-dir" "$OUTPUT_DIR")
+fi
+
+if $USE_HITL; then
+    PIPELINE_ARGS+=("--use-hitl")
+fi
+
+if $NOVELTY_CHECK; then
+    PIPELINE_ARGS+=("--novelty-check")
 fi
 
 echo "[INFO] Starting pipeline at $(date)"
 echo "[INFO] Log file: $LOG_FILE"
-echo "[INFO] Pipeline args: $PIPELINE_ARGS"
+echo "[INFO] Pipeline args: ${PIPELINE_ARGS[*]:-(default)}"
 
-# Run with timestamped log
-python scripts/agent_pipeline.py $PIPELINE_ARGS 2>&1 | tee "$LOG_FILE"
+set +e
+python scripts/agent_pipeline.py "${PIPELINE_ARGS[@]}" 2>&1 | tee "$LOG_FILE"
+PIPELINE_EXIT=${PIPESTATUS[0]}
+set -e
 
-PIPELINE_EXIT=${PIPELINE_STATUS:-$?}
 if [[ $PIPELINE_EXIT -eq 0 ]]; then
     echo "[OK] Pipeline completed successfully at $(date)"
     echo "[INFO] Output: $PROJECT_DIR/output/"
@@ -109,6 +124,5 @@ if [[ $PIPELINE_EXIT -eq 0 ]]; then
 else
     echo "[ERROR] Pipeline failed with exit code $PIPELINE_EXIT"
     echo "[INFO] Check log: $LOG_FILE"
-    echo "[INFO] Resume from checkpoint with: $0 --checkpoint <id>"
     exit $PIPELINE_EXIT
 fi
