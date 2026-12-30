@@ -21,7 +21,7 @@
 # Core data + plotting
 # Python 3.10-3.12 retain the validated NumPy 1.x ABI. Python 3.13 has no
 # NumPy 1.26 wheels, so the matrix uses NumPy 2.x with linearmodels 7.x.
-numpy>=1.26.0,<2.0; python_version < "3.13"
+numpy>=1.26.0,<3.0; python_version < "3.13"
 numpy>=2.1.0,<3.0; python_version >= "3.13"
 pandas>=2.0.0,<3.0
 scipy>=1.13.0,<2.0
