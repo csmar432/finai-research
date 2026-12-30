@@ -56,7 +56,7 @@ cryptography==50.0.2
     # via pyjwt
 cycler==0.12.1
     # via matplotlib
-cyclonedx-python-lib==11.13.0
+cyclonedx-python-lib==11.14.0
     # via pip-audit
 defusedxml==0.7.1
     # via py-serializable
@@ -102,7 +102,7 @@ httpx==0.29.0
     #   openai
 httpx-sse==0.4.3
     # via mcp
-idna==3.20
+idna==3.22
     # via
     #   anyio
     #   httpx
@@ -133,7 +133,7 @@ linearmodels==7.1
     # via -r requirements-ci.txt
 lxml==6.2.1
     # via python-docx
-markdown-it-py==4.3.0
+markdown-it-py==4.4.0
     # via rich
 matplotlib==3.10.9
     # via
@@ -147,7 +147,7 @@ msgpack==1.2.4
     # via cachecontrol
 mypy-extensions==1.2.0
     # via linearmodels
-narwhals==2.29.0
+narwhals==2.30.0
     # via
     #   formulaic
     #   scikit-learn
@@ -213,7 +213,7 @@ pillow==12.3.0 ; python_full_version < '3.11'
     # via matplotlib
 pillow==13.0.0 ; python_full_version >= '3.11'
     # via matplotlib
-pip==26.3
+pip==26.3.1
     # via pip-api
 pip-api==0.0.35
     # via pip-audit
@@ -250,7 +250,7 @@ pydantic-settings==2.15.0 ; python_full_version < '3.11'
     # via mcp
 pydantic-settings==2.16.3 ; python_full_version >= '3.11'
     # via mcp
-pygments==2.21.0
+pygments==2.21.1
     # via
     #   pytest
     #   rich
@@ -258,7 +258,7 @@ pyhdfe==0.2.1
     # via linearmodels
 pyjwt==2.15.1
     # via mcp
-pyparsing==3.3.3
+pyparsing==3.3.4
     # via
     #   matplotlib
     #   pip-requirements-parser
@@ -284,7 +284,7 @@ python-dateutil==4.0.0 ; python_full_version >= '3.11'
     #   pandas
 python-docx==1.2.0
     # via -r requirements-ci.txt
-python-dotenv==1.2.4
+python-dotenv==1.2.5
     # via
     #   -r requirements-ci.txt
     #   pydantic-settings
@@ -296,7 +296,7 @@ pytz==2026.6
     # via pandas
 pywin32==312 ; sys_platform == 'win32'
     # via mcp
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via
     #   -r requirements-ci.txt
     #   bandit
@@ -326,7 +326,7 @@ rpds-py==2026.9.1 ; python_full_version >= '3.11'
     # via
     #   jsonschema
     #   referencing
-ruff==0.17.6
+ruff==0.17.8
     # via -r requirements-ci.txt
 scikit-learn==1.7.2 ; python_full_version < '3.11'
     # via -r requirements-ci.txt
@@ -401,7 +401,7 @@ tomli==2.5.0
     #   pytest
 tomli-w==1.2.0
     # via pip-audit
-tqdm==4.70.1
+tqdm==4.70.2
     # via openai
 typing-extensions==4.16.0
     # via
@@ -432,7 +432,7 @@ tzdata==2026.6
     # via
     #   pandas
     #   python-dateutil
-urllib3==2.8.0
+urllib3==2.8.1
     # via requests
 uvicorn==0.54.0 ; python_full_version < '3.11' and sys_platform != 'emscripten'
     # via mcp
