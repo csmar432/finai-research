@@ -186,6 +186,11 @@ class EventBus:
         if callback in self._subscribers[event_type]:
             self._subscribers[event_type].remove(callback)
 
+    def unsubscribe_all(self, callback: Callable):
+        """取消全局事件订阅"""
+        while callback in self._all_subscribers:
+            self._all_subscribers.remove(callback)
+
     def publish(self, event: Event):
         """发布事件"""
         self._event_queue.put(event)

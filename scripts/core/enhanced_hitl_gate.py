@@ -151,8 +151,27 @@ class EnhancedHITLGate(HITLGate):
         super().__init__(db_path)
         self.timeout_seconds = timeout_seconds
         self.checkpoint_manager = checkpoint_manager
+        self._interrupted = {}
+        self._command_log = []
         # 新增表：commands（记录所有决策）
         self._init_commands_table()
+
+    def create_gate(
+        self,
+        stage: str,
+        content: dict,
+        question: str = "请审核以下内容并决定是否继续：",
+        gate_id: str | None = None,
+    ) -> ApprovalRecord:
+        """Create a pending gate and return its ``ApprovalRecord`` (convenience wrapper over ``hold()``)."""
+        gid = self.hold(stage=stage, content=content, question=question, gate_id=gate_id)
+        rec = self.get_record(gid)
+        assert rec is not None
+        return rec
+
+    def get_gate(self, gate_id: str) -> ApprovalRecord | None:
+        """Alias for ``get_record(gate_id)``."""
+        return self.get_record(gate_id)
 
     # ── Database schema ────────────────────────────────────────────────────
 
@@ -489,10 +508,14 @@ class EnhancedHITLGate(HITLGate):
 
         # 重建 pending gates
         for entry in state.get("pending", []):
+            try:
+                st = GateState(entry["state"])
+            except ValueError:
+                st = GateState[str(entry["state"]).upper()]
             rec = ApprovalRecord(
                 gate_id=entry["gate_id"],
                 stage=entry["stage"],
-                state=GateState[entry["state"]],
+                state=st,
                 content=entry.get("content", {}),
                 question=entry.get("question", ""),
                 held_at=entry.get("held_at", time.time()),

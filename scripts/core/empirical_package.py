@@ -1765,9 +1765,20 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
         else "处理（流水线未点名官方名单/时点）"
     )
 
+    # ── panel column metadata from ctx.panel_profile ────────────────────
+    prof = getattr(ctx, "panel_profile", None)
+    if isinstance(prof, Mapping):
+        for col_key in ("y_col", "treat_col", "unit_col", "time_col"):
+            if prof.get(col_key):
+                pkg[col_key] = str(prof[col_key])
+
     # ── slots the gold-table run can fill ───────────────────────────────
     if tables is not None:
         pkg["slots"].update(tables.to_slots())
+        if callable(getattr(tables, "to_dict", None)):
+            pkg["gold_tables"] = tables.to_dict()
+        pkg.setdefault("y_col", str(getattr(tables, "y_var", "") or ""))
+        pkg.setdefault("treat_col", str(getattr(tables, "treat_var", "") or ""))
         battery = list(getattr(tables, "battery", []) or [])
         pkg["battery"] = battery
         # Skeleton rows only: name + printed row. job/basis stay for the human.
@@ -1780,12 +1791,46 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
             pkg["main_col"] = main.label
             pkg["main_p"] = main.pval
             pkg["main_coef"] = main.coef
+            pkg["main_se"] = getattr(main, "se", None)
+            pkg["main_n"] = getattr(main, "n_obs", None)
+            pkg["main_r2"] = getattr(main, "r_squared", None)
             if getattr(main, "econ_sig", None) is not None:
                 pkg["economic_significance"] = main.econ_sig.to_dict()
-        channels = [m.channel for m in getattr(tables, "mechanism", []) or []]
+        mech_list = list(getattr(tables, "mechanism", []) or [])
+        channels = [m.channel for m in mech_list]
         if channels:
             pkg["mechanism_channels"] = channels
             pkg["mechanism_methods"] = ["did_on_m"]
+            pkg["mechanism_results"] = [
+                m.to_dict() if callable(getattr(m, "to_dict", None)) else dict(m)
+                for m in mech_list
+            ]
+
+    # ── causal method router override (IV / RDD / Synthetic DID / SCM / CausalML) ──
+    causal_res = getattr(ctx, "causal_result", None)
+    routed_method = str(
+        (causal_res.get("method") if isinstance(causal_res, Mapping) else "")
+        or getattr(ctx, "method", "")
+        or ""
+    ).strip().lower()
+    if routed_method and routed_method not in ("auto", "did", "twfe", "staggered_did", "modern_did"):
+        pkg["design_type"] = routed_method
+        if isinstance(causal_res, Mapping) and causal_res:
+            c_est = _safe_finite_float(causal_res.get("estimate", causal_res.get("coef")))
+            c_se = _safe_finite_float(causal_res.get("se"))
+            c_p = _safe_finite_float(causal_res.get("pval", causal_res.get("p")))
+            c_n = causal_res.get("n_obs", causal_res.get("n"))
+            if c_est is not None:
+                pkg["main_coef"] = c_est
+            if c_se is not None:
+                pkg["main_se"] = c_se
+            if c_p is not None:
+                pkg["main_p"] = c_p
+            if isinstance(c_n, (int, float)) and not isinstance(c_n, bool):
+                pkg["main_n"] = int(c_n)
+            pkg["main_col"] = routed_method
+    else:
+        pkg["design_type"] = "did"
 
     if pkg["main_p"] is None:
         for key, val in results.items() if isinstance(results, Mapping) else []:
@@ -1800,6 +1845,12 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
                             c_num = _safe_finite_float(val.get("coef"))
                             if c_num is not None:
                                 pkg["main_coef"] = c_num
+                        if pkg.get("main_se") is None and val.get("se") is not None:
+                            s_num = _safe_finite_float(val.get("se"))
+                            if s_num is not None:
+                                pkg["main_se"] = s_num
+                        if pkg.get("main_n") is None and val.get("n_obs") is not None:
+                            pkg["main_n"] = int(val["n_obs"])
                     except (TypeError, ValueError):
                         continue
                     break
@@ -1854,12 +1905,15 @@ def package_from_pipeline_ctx(ctx: Any) -> dict[str, Any]:
         if inf_block:
             pkg["inference"].update(inf_block)
 
-    # ── optional figures manifest & multiple-testing metadata ───────────
+    # ── optional figures manifest, causal DAG & multiple-testing metadata ──
     fig_manifest = getattr(ctx, "figure_manifest", None)
-    if isinstance(fig_manifest, list):
-        pkg["figures"] = fig_manifest
+    if isinstance(fig_manifest, list) and fig_manifest:
+        pkg["figures"] = list(fig_manifest)
     elif isinstance(fig_manifest, Mapping) and isinstance(fig_manifest.get("figures"), list):
         pkg["figures"] = list(fig_manifest["figures"])
+    dag_audit = getattr(ctx, "causal_dag_audit", None) or getattr(ctx, "causal_dag", None)
+    if isinstance(dag_audit, Mapping) and dag_audit:
+        pkg["causal_dag"] = dict(dag_audit)
     mht_ctx = getattr(ctx, "multi_testing", None)
     if isinstance(mht_ctx, Mapping) and mht_ctx:
         pkg["multi_testing"] = dict(mht_ctx)

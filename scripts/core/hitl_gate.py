@@ -122,11 +122,19 @@ class HITLGate:
     _write_lock = threading.Lock()
     _pending_lock = threading.Lock()
 
-    def __init__(self, db_path: str = ".cache/hitl_gates.db"):
+    def __init__(
+        self,
+        db_path: str = ".cache/hitl_gates.db",
+        *,
+        default_timeout: float | None = None,
+        auto_continue: bool = False,
+    ):
         self._pending: dict[str, ApprovalRecord] = {}
         self._history: list[ApprovalRecord] = []
         self._listeners: list = []
         self._db_path = db_path
+        self.default_timeout = default_timeout
+        self.auto_continue = auto_continue
         self._init_db()
 
         # ── Auto-register HITLManager as listener ──────────────────────────
@@ -135,8 +143,8 @@ class HITLGate:
         try:
             from scripts.core.agent_state import HITLManager
             _hm = HITLManager()
-            if _hm not in self._listeners:
-                self.register_listener(_hm._on_gate_event)
+            if _hm._on_gate_event not in self._listeners:
+                self.add_listener(_hm._on_gate_event)
         except Exception as exc:
             logger.debug("[HITLGate] HITLManager auto-registration skipped: %s", exc)
 
@@ -181,10 +189,14 @@ class HITLGate:
                         row[0], repr(row[3][:100]) if row[3] else "empty"
                     )
                     content_val = {}
+                try:
+                    raw_state = GateState(row[2])
+                except ValueError:
+                    raw_state = GateState[str(row[2]).upper()]
                 rec = ApprovalRecord(
                     gate_id=row[0],
                     stage=row[1],
-                    state=GateState[row[2]],
+                    state=raw_state,
                     content=content_val,
                     question=row[4] or "",
                     feedback=row[5] or "",
@@ -250,7 +262,7 @@ class HITLGate:
                     gid,
                     stage,
                     GateState.PENDING.value,
-                    json.dumps(content),
+                    json.dumps(content, ensure_ascii=False, default=str),
                     question,
                     "",
                     time.time(),
@@ -502,6 +514,8 @@ class HITLGate:
         """
         if callback not in self._listeners:
             self._listeners.append(callback)
+
+    register_listener = add_listener
 
     def _notify(self, event: str, record: ApprovalRecord) -> None:
         """Notify all listeners of a gate state change."""

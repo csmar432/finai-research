@@ -552,7 +552,7 @@ class CitationVerifier:
                 message="Empty citation",
             )
 
-        cache_key = citation[:100]
+        cache_key = hashlib.sha256(citation.encode("utf-8")).hexdigest()
         if cache_key in self._cache:
             return self._cache[cache_key]
 
@@ -589,16 +589,49 @@ class CitationVerifier:
         self._store_cache(cache_key, result)
         return result
 
+    def _is_cached(self, citation: str | dict[str, Any]) -> bool:
+        if isinstance(citation, str):
+            c = citation.strip()
+            if not c:
+                return True
+            return hashlib.sha256(c.encode("utf-8")).hexdigest() in self._cache
+        if isinstance(citation, dict) and citation:
+            raw_doi = str(citation.get("doi") or "").strip()
+            raw_arxiv = str(citation.get("arxiv_id") or citation.get("arxiv") or "").strip()
+            raw_title = str(citation.get("title") or "").strip() or None
+            raw_authors = citation.get("authors")
+            raw_year = citation.get("year")
+            raw_text = str(citation.get("text") or citation.get("citation") or citation.get("raw") or "").strip()
+            expected_year: int | None = None
+            if raw_year is not None and str(raw_year).strip():
+                m_yr = re.search(r"\b(19|20)\d{2}\b", str(raw_year))
+                if m_yr:
+                    expected_year = int(m_yr.group(0))
+            doi = self._extract_doi(raw_doi) if raw_doi else (self._extract_doi(raw_text) if raw_text else None)
+            arxiv_id = self._extract_arxiv(raw_arxiv) if raw_arxiv else None
+            if not arxiv_id and raw_arxiv and re.fullmatch(r"\d{4}\.\d{4,}(?:v\d+)?", raw_arxiv):
+                arxiv_id = raw_arxiv
+            if not arxiv_id and raw_text:
+                arxiv_id = self._extract_arxiv(raw_text)
+            cache_payload = json.dumps(
+                {"doi": doi, "arxiv": arxiv_id, "title": raw_title, "authors": raw_authors, "year": expected_year, "text": raw_text},
+                sort_keys=True,
+                ensure_ascii=False,
+            )
+            return f"dict:{hashlib.sha256(cache_payload.encode('utf-8')).hexdigest()}" in self._cache
+        return False
+
     def verify_batch(
         self,
         citations: list[str | dict[str, Any]],
         delay: float = 0.2,
     ) -> list[CitationCheckResult]:
-        """Verify multiple citations (strings or dicts) in batch with rate limiting."""
+        """Verify multiple citations (strings or dicts) in batch with rate limiting (skips sleep on cache hits)."""
         results: list[CitationCheckResult] = []
         for citation in citations:
+            was_cached = self._is_cached(citation)
             results.append(self.verify(citation))
-            if delay > 0:
+            if delay > 0 and not was_cached:
                 time.sleep(delay)
         return results
 
@@ -659,7 +692,7 @@ class CitationVerifier:
             sort_keys=True,
             ensure_ascii=False,
         )
-        cache_key = f"dict:{hashlib.sha256(cache_payload.encode('utf-8')).hexdigest()[:24]}"
+        cache_key = f"dict:{hashlib.sha256(cache_payload.encode('utf-8')).hexdigest()}"
         if cache_key in self._cache:
             return self._cache[cache_key]
 
@@ -699,17 +732,18 @@ class CitationVerifier:
     # ── Extraction & Bilingual Parsing ─────────────────────────────────────
 
     def _extract_doi(self, text: str) -> str | None:
-        """Extract DOI from citation text."""
+        """Extract DOI from citation text (supports parentheses/SICI/Wiley/JSTOR DOIs)."""
         patterns = [
-            r"10\.\d{4,}/[\w\.\-/]+",
-            r"doi[:\s]+(10\.\d{4,}/[\w\.\-/]+)",
-            r"DOI[:\s]+(10\.\d{4,}/[\w\.\-/]+)",
+            r"(?:https?://(?:dx\.)?doi\.org/|doi[:\s]+)(10\.\d{4,9}/[-._;()/:A-Za-z0-9+]+)",
+            r"(10\.\d{4,9}/[-._;()/:A-Za-z0-9+]+)",
         ]
         for pattern in patterns:
             m = re.search(pattern, text, re.IGNORECASE)
             if m:
-                candidate = m.group(1) if m.lastindex else m.group(0)
-                return candidate.rstrip(".,;)")
+                candidate = m.group(1).rstrip(".,;:")
+                while candidate.endswith(")") and candidate.count(")") > candidate.count("("):
+                    candidate = candidate[:-1].rstrip(".,;:")
+                return candidate
         return None
 
     def _extract_arxiv(self, text: str) -> str | None:
@@ -723,7 +757,7 @@ class CitationVerifier:
         """Parse bilingual (EN/ZH) free-text citation into title, authors, and year."""
         # Remove DOI/URL/arXiv tokens before extracting title/authors
         cleaned = re.sub(r"https?://\S+", "", citation)
-        cleaned = re.sub(r"(?:doi[:\s]*)?10\.\d{4,}/[\w\.\-/]+", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"(?:doi[:\s]*)?10\.\d{4,9}/[-._;()/:A-Za-z0-9+]+", "", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"arXiv:?\d{4}\.\d{4,}(?:v\d+)?", "", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"^\s*\[\d+\]\s*", "", cleaned).strip()
 
@@ -851,7 +885,7 @@ class CitationVerifier:
 
     def _resolve_doi_crossref(self, doi: str) -> tuple[CitationCheckResult | None, str | None]:
         """Resolve a DOI via CrossRef REST API."""
-        url = CROSSREF_API.format(doi=doi)
+        url = CROSSREF_API.format(doi=urllib.parse.quote(doi, safe=""))
         data, err = self._fetch_json(url)
         if err or not data:
             return None, err or "Empty CrossRef response"
@@ -999,8 +1033,8 @@ class CitationVerifier:
         """Resolve a DOI via Semantic Scholar Graph API."""
         paper_id = f"DOI:{doi}"
         url = (
-            SEMANTIC_SCHOLAR_API.format(paper_id=urllib.parse.quote(paper_id, safe=":/"))
-            + "?fields=title,authors,year,abstract,venue,citationCount"
+            SEMANTIC_SCHOLAR_API.format(paper_id=urllib.parse.quote(paper_id, safe=":"))
+            + "?fields=title,authors,year,abstract,venue,citationCount,externalIds,isRetracted"
         )
         data, err = self._fetch_json(url)
         if err or not data:
@@ -1061,9 +1095,9 @@ class CitationVerifier:
             (result.doi and result.doi.lower().startswith("10.3386/w"))
             or any(
                 h in (result.venue or "").lower()
-                for h in ("nber", "national bureau of economic research", "working paper", "ssrn", "cepr", "iza")
+                for h in ("nber", "national bureau of economic research", "working paper", "ssrn", "cepr", "iza", "arxiv")
             )
-            or work_type.lower() in {"posted-content", "working-paper"}
+            or work_type.lower() in {"posted-content", "working-paper", "preprint"}
         )
         if not is_nber_or_econ_wp:
             return
@@ -1194,7 +1228,7 @@ class CitationVerifier:
         """Verify ArXiv paper via Semantic Scholar (fail-closed)."""
         url = (
             f"https://api.semanticscholar.org/graph/v1/paper/arXiv:{arxiv_id}"
-            "?fields=title,authors,year,abstract,venue,citationCount"
+            "?fields=title,authors,year,abstract,venue,citationCount,externalIds,isRetracted"
         )
         data, err = self._fetch_json(url)
         if err or not data:
@@ -1218,6 +1252,12 @@ class CitationVerifier:
         abstract = data.get("abstract") or ""
         venue = data.get("venue") or "arXiv"
         citation_count = int(data.get("citationCount") or 0)
+        ext_ids = data.get("externalIds") if isinstance(data.get("externalIds"), dict) else {}
+        ext_doi = str(ext_ids.get("DOI") or "").strip() or None
+        is_retracted = bool(data.get("isRetracted", False)) or bool(
+            title and re.search(r"\bretracted\b", title, re.IGNORECASE)
+        )
+        retraction_reason = "Semantic Scholar retraction flag" if is_retracted else None
 
         if not title and not authors and year is None:
             return CitationCheckResult(
@@ -1230,6 +1270,10 @@ class CitationVerifier:
                 message=f"ArXiv ID {arxiv_id} returned empty metadata",
             )
 
+        superseded_by: dict[str, Any] | None = None
+        if ext_doi and not ext_doi.lower().startswith("10.48550/arxiv") and venue.lower() != "arxiv":
+            superseded_by = {"doi": ext_doi, "venue": venue, "title": title, "year": year}
+
         result = CitationCheckResult(
             valid=True,
             verified=True,
@@ -1239,14 +1283,21 @@ class CitationVerifier:
             title=title,
             authors=author_str,
             year=year,
+            doi=ext_doi,
             abstract=abstract or None,
-            venue=venue,
+            venue="arXiv" if superseded_by is not None else venue,
             citation_count=citation_count,
+            is_retracted=is_retracted,
+            retraction_reason=retraction_reason,
+            superseded_by=superseded_by,
             message=f"Verified via Semantic Scholar: {title}",
             raw_api_response={
                 "abstract": abstract,
                 "citationCount": citation_count,
                 "venue": venue,
+                "externalIds": ext_ids,
+                "isRetracted": is_retracted,
+                "type": "preprint",
             },
         )
         return self._finalize_resolved_result(

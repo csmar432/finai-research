@@ -73,7 +73,7 @@ try:
     from mcp.types import Tool, TextContent
     from mcp.server.models import InitializationOptions
 except ImportError:
-    print("ERROR: mcp package is required. Install with: pip install mcp", flush=True)
+    print("ERROR: mcp package is required. Install with: pip install mcp", file=sys.stderr, flush=True)
     sys.exit(1)
 
 server = Server("user-tushare")
@@ -89,7 +89,7 @@ def get_ts_pro():
         return _ts_pro
 
     token = os.environ.get("TUSHARE_TOKEN") or os.environ.get("TUSHARE_API_KEY", "")
-    if not token:
+    if not token or ts is None:
         # Return None so callers can handle gracefully (they already wrap in try/except)
         return None
 
@@ -1047,17 +1047,17 @@ async def main():
     if has_token:
         try:
             get_ts_pro()
-            print("Tushare Pro connected successfully", flush=True)
+            print("Tushare Pro connected successfully", file=sys.stderr, flush=True)
         except Exception as e:
-            print(f"Warning: Tushare Pro connection failed: {e}", flush=True)
-            print("   Falling back to akshare (free) for A-share data.", flush=True)
+            print(f"Warning: Tushare Pro connection failed: {e}", file=sys.stderr, flush=True)
+            print("   Falling back to akshare (free) for A-share data.", file=sys.stderr, flush=True)
     else:
-        print("TUSHARE_TOKEN not set.", flush=True)
+        print("TUSHARE_TOKEN not set.", file=sys.stderr, flush=True)
         if AKSHARE_AVAILABLE:
-            print("   Using akshare (free) for A-share data as fallback.", flush=True)
+            print("   Using akshare (free) for A-share data as fallback.", file=sys.stderr, flush=True)
         else:
-            print("   WARNING: akshare not installed. Install with: pip install akshare", flush=True)
-            print("   Tools will return errors until at least one data source is available.", flush=True)
+            print("   WARNING: akshare not installed. Install with: pip install akshare", file=sys.stderr, flush=True)
+            print("   Tools will return errors until at least one data source is available.", file=sys.stderr, flush=True)
 
     async with stdio_server() as (read_stream, write_stream):
         await server.run(

@@ -115,22 +115,19 @@ class TestEnhancedHITLGateInit:
 class TestEnhancedHITLGateDecisionMethods:
     """approve/edit/respond methods."""
 
-    @pytest.mark.skip(reason="requires hold() API not create_gate()")
     def test_approve_method(self, tmp_path):
         db = tmp_path / "hitl.db"
         g = EnhancedHITLGate(db_path=str(db))
-        # Create a gate first
         gate = g.create_gate(
             stage="outline",
             content={"outline": "test"},
             question="approve?",
         )
         g.approve(gate.gate_id, feedback="OK")
-        # Check status
         refreshed = g.get_gate(gate.gate_id)
+        assert refreshed is not None
         assert refreshed.state.value in ("approved", "APPROVED") or refreshed.state.name in ("APPROVED",)
 
-    @pytest.mark.skip(reason="requires hold() API not create_gate()")
     def test_edit_method(self, tmp_path):
         db = tmp_path / "hitl.db"
         g = EnhancedHITLGate(db_path=str(db))
@@ -142,8 +139,8 @@ class TestEnhancedHITLGateDecisionMethods:
         g.edit(gate.gate_id, feedback="改一下", modified_content={"intro": "new"})
         refreshed = g.get_gate(gate.gate_id)
         assert refreshed is not None
+        assert refreshed.content == {"intro": "new"}
 
-    @pytest.mark.skip(reason="requires hold() API not create_gate()")
     def test_reject_method(self, tmp_path):
         db = tmp_path / "hitl.db"
         g = EnhancedHITLGate(db_path=str(db))
@@ -155,8 +152,8 @@ class TestEnhancedHITLGateDecisionMethods:
         g.reject(gate.gate_id, feedback="不行")
         refreshed = g.get_gate(gate.gate_id)
         assert refreshed is not None
+        assert refreshed.state.value == "rejected"
 
-    @pytest.mark.skip(reason="requires hold() API not create_gate()")
     def test_respond_method(self, tmp_path):
         db = tmp_path / "hitl.db"
         g = EnhancedHITLGate(db_path=str(db))

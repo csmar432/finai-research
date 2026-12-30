@@ -26,6 +26,7 @@ import json
 import logging
 import os
 import resource
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -89,6 +90,7 @@ class DependencyAnalyzer(ast.NodeVisitor):
 
     def analyze(self, code: str) -> list[str]:
         """Return list of third-party packages used in code."""
+        self.imports.clear()
         try:
             tree = ast.parse(code)
             self.visit(tree)
@@ -486,41 +488,48 @@ if _stderr_val:
     ) -> ExecutionResult:
         """Execute code with pre-specified requirements (skip analysis)."""
         deps = list(requirements)
-        installed: list[str] = []
-        for dep in deps:
-            if dep not in self.PRE_INSTALLED:
-                installed.extend(self._install_dependencies([dep]))
-
         sandbox = self._setup_sandbox()
-        wrapper = self._build_wrapper(code, sandbox, capture_plots=True)
-        script_path = sandbox / "script.py"
-        script_path.write_text(wrapper, encoding="utf-8")
-
-        start_time = time.time()
-        stdout, stderr, return_code, mem_mb = self._run_with_limits(
-            script_path, sandbox, self.timeout_seconds
-        )
-        execution_time_ms = (time.time() - start_time) * 1000
-
-        plots_dir = sandbox / "plots"
         plots: list[Path] = []
-        if plots_dir.exists():
-            plots = list(plots_dir.glob("*.png")) + list(plots_dir.glob("*.pdf"))
+        try:
+            installed: list[str] = []
+            for dep in deps:
+                if dep not in self.PRE_INSTALLED:
+                    if self.allowed_packages is None or dep in self.allowed_packages:
+                        installed.extend(self._install_dependencies([dep], sandbox))
 
-        result = ExecutionResult(
-            success=(return_code == 0),
-            stdout=self._truncate_output(stdout),
-            stderr=self._truncate_output(stderr),
-            execution_time_ms=execution_time_ms,
-            plots=plots,
-            dependencies_installed=installed,
-            memory_mb=mem_mb,
-            error_type=None if return_code == 0 else "RuntimeError",
-            error_message=stderr if return_code != 0 else None,
-        )
+            wrapper = self._build_wrapper(code, sandbox, capture_plots=True)
+            script_path = sandbox / "script.py"
+            script_path.write_text(wrapper, encoding="utf-8")
 
-        self._history.append(result)
-        return result
+            start_time = time.time()
+            stdout, stderr, return_code, mem_mb = self._run_with_limits(
+                script_path, sandbox, self.timeout_seconds
+            )
+            execution_time_ms = (time.time() - start_time) * 1000
+
+            plots_dir = sandbox / "plots"
+            if plots_dir.exists():
+                plots = list(plots_dir.glob("*.png")) + list(plots_dir.glob("*.pdf"))
+
+            result = ExecutionResult(
+                success=(return_code == 0),
+                stdout=self._truncate_output(stdout),
+                stderr=self._truncate_output(stderr),
+                execution_time_ms=execution_time_ms,
+                plots=plots,
+                dependencies_installed=installed,
+                memory_mb=mem_mb,
+                error_type=None if return_code == 0 else "RuntimeError",
+                error_message=stderr if return_code != 0 else None,
+            )
+
+            self._history.append(result)
+            return result
+        finally:
+            if not plots and self.sandbox_dir is None:
+                shutil.rmtree(sandbox, ignore_errors=True)
+            else:
+                (sandbox / "script.py").unlink(missing_ok=True)
 
     def health_check(self) -> dict[str, Any]:
         """Check if sandbox is operational."""

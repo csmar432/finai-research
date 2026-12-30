@@ -23,6 +23,7 @@ MCP Mock 确认机制 — 统一工具
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import re
@@ -253,8 +254,10 @@ async def make_mock_handler(
             return check
 
         try:
-            data = data_provider(args)
-            return [TextContent(type="text", text=mock_response(data, tool_name, note))]
+            data = await data_provider(args) if inspect.iscoroutinefunction(data_provider) else data_provider(args)
+            if inspect.isawaitable(data):
+                data = await data
+            return [TextContent(type="text", text=mock_response(data, tool_name, note, server_name=server_name))]
         except Exception as e:
             return [TextContent(type="text", text=mock_error(str(e), tool_name))]
 

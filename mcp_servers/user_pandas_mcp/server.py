@@ -24,11 +24,15 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
+import ast
 import io
 import json
+import operator
 import sys
 import warnings
 from pathlib import Path
+from typing import Any
 
 warnings.filterwarnings("ignore")
 
@@ -43,7 +47,7 @@ try:
     from mcp.types import Tool, TextContent
     from mcp.server.models import InitializationOptions
 except ImportError:
-    print("ERROR: mcp package required. Run: pip install mcp", flush=True)
+    print("ERROR: mcp package required. Run: pip install mcp", file=sys.stderr, flush=True)
     sys.exit(1)
 
 import pandas as pd
@@ -58,16 +62,179 @@ server = Server("user-pandas-mcp")
 # 在进程内维护数据框字典，供多工具调用共享
 _DATASETS: dict[str, pd.DataFrame] = {}
 _DATA_DIR: str = ""
+_MAX_DF_AST_NODES = 128
+_MAX_DF_EXPONENT = 100
+
+
+def _resolve_safe_path(raw_path: str) -> Path:
+    """Resolve ``raw_path`` and enforce containment inside ``_DATA_DIR`` when set."""
+    p = Path(raw_path)
+    if _DATA_DIR:
+        base = Path(_DATA_DIR).resolve()
+        candidate = (base / p).resolve() if not p.is_absolute() else p.resolve()
+        if candidate != base and base not in candidate.parents:
+            raise PermissionError(f"Path '{raw_path}' escapes configured --data-dir '{base}'")
+        return candidate
+    return p
+
+
+def _safe_df_eval(df: pd.DataFrame, expr: str) -> Any:
+    """Pure AST DataFrame Series/scalar evaluator — NEVER calls Python ``eval()`` or ``df.eval()``."""
+    if not isinstance(expr, str) or not expr.strip():
+        raise ValueError("Expression must be a non-empty string")
+    if len(expr) > 1024:
+        raise ValueError("Expression too long (max 1024 chars)")
+    if "@" in expr:
+        raise ValueError("Local/global '@' variable references are forbidden")
+
+    tree = ast.parse(expr, mode="eval")
+    node_count = sum(1 for _ in ast.walk(tree))
+    if node_count > _MAX_DF_AST_NODES:
+        raise ValueError(f"Expression AST too complex ({node_count} > {_MAX_DF_AST_NODES} nodes)")
+
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and "__" in n.id:
+            raise ValueError(f"Disallowed identifier: {n.id!r}")
+        if isinstance(
+            n,
+            (
+                ast.Attribute,
+                ast.Call,
+                ast.Subscript,
+                ast.Lambda,
+                ast.ListComp,
+                ast.SetComp,
+                ast.DictComp,
+                ast.GeneratorExp,
+                ast.Await,
+                ast.Yield,
+            ),
+        ):
+            raise ValueError(f"Disallowed expression node: {type(n).__name__}")
+
+    def _to_bool_series(val: Any) -> pd.Series:
+        if isinstance(val, pd.Series):
+            return val.astype(bool)
+        return pd.Series([bool(val)] * len(df), index=df.index, dtype=bool)
+
+    def _eval(node: ast.AST) -> Any:
+        if isinstance(node, ast.Expression):
+            return _eval(node.body)
+        if isinstance(node, ast.Constant):
+            if node.value is None or isinstance(node.value, (int, float, str, bool)):
+                return node.value
+            raise ValueError(f"Unsupported constant type: {type(node.value).__name__}")
+        if isinstance(node, ast.Name):
+            if node.id == "True":
+                return True
+            if node.id == "False":
+                return False
+            if node.id == "None":
+                return None
+            if node.id in df.columns:
+                return df[node.id]
+            raise ValueError(f"Unknown column: {node.id!r}")
+        if isinstance(node, (ast.List, ast.Tuple)):
+            if len(node.elts) > 128:
+                raise ValueError("List/tuple literal exceeds 128 elements")
+            vals: list[Any] = []
+            for elt in node.elts:
+                v = _eval(elt)
+                if isinstance(v, pd.Series):
+                    raise ValueError("List/tuple literals may only contain scalar constants")
+                vals.append(v)
+            return vals
+        if isinstance(node, ast.UnaryOp):
+            operand = _eval(node.operand)
+            if isinstance(node.op, ast.UAdd):
+                return +operand
+            if isinstance(node.op, ast.USub):
+                return -operand
+            if isinstance(node.op, (ast.Invert, ast.Not)):
+                if isinstance(operand, pd.Series):
+                    return ~operand.astype(bool) if isinstance(node.op, ast.Not) else ~operand
+                return (not operand) if isinstance(node.op, ast.Not) else ~operand
+            raise ValueError(f"Unsupported unary operator: {type(node.op).__name__}")
+        if isinstance(node, ast.BinOp):
+            left = _eval(node.left)
+            right = _eval(node.right)
+            if isinstance(node.op, ast.Pow):
+                if isinstance(right, (int, float)) and abs(right) > _MAX_DF_EXPONENT:
+                    raise ValueError(f"Exponent exceeds cap ({_MAX_DF_EXPONENT})")
+                if isinstance(right, pd.Series) and (right.abs() > _MAX_DF_EXPONENT).any():
+                    raise ValueError(f"Series exponent exceeds cap ({_MAX_DF_EXPONENT})")
+                return left ** right
+            bin_map = {
+                ast.Add: operator.add,
+                ast.Sub: operator.sub,
+                ast.Mult: operator.mul,
+                ast.Div: operator.truediv,
+                ast.FloorDiv: operator.floordiv,
+                ast.Mod: operator.mod,
+                ast.BitAnd: operator.and_,
+                ast.BitOr: operator.or_,
+                ast.BitXor: operator.xor,
+            }
+            fn = bin_map.get(type(node.op))
+            if fn is None:
+                raise ValueError(f"Unsupported binary operator: {type(node.op).__name__}")
+            return fn(left, right)
+        if isinstance(node, ast.BoolOp):
+            evaluated = [_to_bool_series(_eval(v)) for v in node.values]
+            acc = evaluated[0]
+            for nxt in evaluated[1:]:
+                acc = (acc & nxt) if isinstance(node.op, ast.And) else (acc | nxt)
+            return acc
+        if isinstance(node, ast.Compare):
+            left = _eval(node.left)
+            combined: pd.Series | bool | None = None
+            for op, comp in zip(node.ops, node.comparators):
+                right = _eval(comp)
+                if isinstance(op, ast.Eq):
+                    cur = left == right
+                elif isinstance(op, ast.NotEq):
+                    cur = left != right
+                elif isinstance(op, ast.Lt):
+                    cur = left < right
+                elif isinstance(op, ast.LtE):
+                    cur = left <= right
+                elif isinstance(op, ast.Gt):
+                    cur = left > right
+                elif isinstance(op, ast.GtE):
+                    cur = left >= right
+                elif isinstance(op, ast.In):
+                    if not isinstance(right, (list, tuple, set)):
+                        raise ValueError("'in' right-hand side must be a list/tuple of constants")
+                    cur = left.isin(right) if isinstance(left, pd.Series) else (left in right)
+                elif isinstance(op, ast.NotIn):
+                    if not isinstance(right, (list, tuple, set)):
+                        raise ValueError("'not in' right-hand side must be a list/tuple of constants")
+                    cur = (~left.isin(right)) if isinstance(left, pd.Series) else (left not in right)
+                elif isinstance(op, ast.Is):
+                    cur = left.isna() if (isinstance(left, pd.Series) and right is None) else (left is right)
+                elif isinstance(op, ast.IsNot):
+                    cur = left.notna() if (isinstance(left, pd.Series) and right is None) else (left is not right)
+                else:
+                    raise ValueError(f"Unsupported comparison operator: {type(op).__name__}")
+                if combined is None:
+                    combined = cur
+                else:
+                    combined = _to_bool_series(combined) & _to_bool_series(cur)
+                left = right
+            return combined
+        raise ValueError(f"Unsupported AST node: {type(node).__name__}")
+
+    return _eval(tree)
 
 
 def _load_df(name_or_path: str) -> pd.DataFrame | None:
-    """加载数据框。"""
+    """加载数据框（强制校验 _DATA_DIR 路径边界）。"""
     if name_or_path in _DATASETS:
         return _DATASETS[name_or_path]
 
-    p = Path(name_or_path)
-    if not p.exists():
-        p = Path(_DATA_DIR) / name_or_path
+    p = _resolve_safe_path(name_or_path)
+    if not p.exists() and _DATA_DIR and not Path(name_or_path).is_absolute():
+        p = _resolve_safe_path(str(Path(_DATA_DIR) / name_or_path))
     if not p.exists():
         return None
 
@@ -122,7 +289,7 @@ def _df_summary(df: pd.DataFrame, max_rows: int = 20, max_cols: int = 15) -> dic
                                     for k, v in desc.items()}
 
     preview_df = df.head(max_rows)
-    summary["preview"] = preview_df.to_csv(index=False, max_colwidth=30)
+    summary["preview"] = preview_df.to_csv(index=False)
 
     return summary
 
@@ -389,7 +556,10 @@ async def handle_pd_read(args: dict) -> list[TextContent]:
     name = args.get("name", "")
     args.get("encoding", "utf-8")
 
-    df = _load_df(path)
+    try:
+        df = _load_df(path)
+    except PermissionError as exc:
+        return [TextContent(type="text", text=json.dumps({"error": str(exc)}))]
     if df is None:
         return [TextContent(type="text", text=json.dumps({"error": f"Could not load: {path}", "supported": [".csv", ".json", ".xlsx", ".xls", ".parquet", ".tsv"]}))]
 
@@ -429,13 +599,18 @@ async def handle_pd_filter(args: dict) -> list[TextContent]:
     mask = pd.Series([True] * len(df), index=df.index)
     for cond in conditions:
         try:
-            cond_mask = df.eval(cond, inplace=False)
+            cond_raw = _safe_df_eval(df, cond)
+            cond_mask = (
+                cond_raw.astype(bool)
+                if isinstance(cond_raw, pd.Series)
+                else pd.Series([bool(cond_raw)] * len(df), index=df.index, dtype=bool)
+            )
             if combinator == "and":
                 mask &= cond_mask
             else:
                 mask |= cond_mask
-        except Exception:
-            return [TextContent(type="text", text=json.dumps({"error": f"Invalid condition: {cond}"}))]
+        except Exception as exc:
+            return [TextContent(type="text", text=json.dumps({"error": f"Invalid condition: {cond} ({exc})"}))]
 
     result = df[mask]
     if save_as:
@@ -469,7 +644,7 @@ async def handle_pd_groupby_agg(args: dict) -> list[TextContent]:
             "name": name,
             "group_by": group_by,
             "result_shape": list(grouped.shape),
-            "result_preview": grouped.reset_index().head(20).to_csv(index=False, max_colwidth=25),
+            "result_preview": grouped.reset_index().head(20).to_csv(index=False),
             "saved_as": save_as if save_as else None,
         }, ensure_ascii=False, indent=2))]
     except Exception as e:
@@ -509,7 +684,7 @@ async def handle_pd_transform(args: dict) -> list[TextContent]:
     for op in args.get("operations", []):
         try:
             if op.get("type") == "assign" or "expr" in op:
-                df[op["col"]] = df.eval(op["expr"])
+                df[op["col"]] = _safe_df_eval(df, op["expr"])
             elif op.get("type") == "dropna":
                 df = df.dropna(subset=op.get("subset", None) or None)
             elif op.get("type") == "fillna":
@@ -544,7 +719,7 @@ async def handle_pd_corr_analysis(args: dict) -> list[TextContent]:
         "name": name,
         "method": method,
         "correlation_matrix": corr_df.round(4).to_dict(),
-        "preview": corr_df.round(3).to_csv(max_colwidth=20),
+        "preview": corr_df.round(3).to_csv(),
     }, ensure_ascii=False, indent=2))]
 
 
@@ -566,7 +741,7 @@ async def handle_pd_pivot(args: dict) -> list[TextContent]:
 
         return [TextContent(type="text", text=json.dumps({
             "shape": list(pivot.shape),
-            "preview": pivot.reset_index().head(20).to_csv(index=False, max_colwidth=25),
+            "preview": pivot.reset_index().head(20).to_csv(index=False),
             "saved_as": save_as or None,
         }, ensure_ascii=False, indent=2))]
     except Exception as e:
@@ -579,12 +754,13 @@ async def handle_pd_export(args: dict) -> list[TextContent]:
     if df is None:
         return [TextContent(type="text", text=json.dumps({"error": f"DataFrame '{name}' not found"}))]
 
-    path = args["path"]
+    raw_path = args["path"]
     fmt = args.get("format", "csv")
     max_rows = args.get("max_rows")
 
     export_df = df.head(max_rows) if max_rows else df
     try:
+        path = str(_resolve_safe_path(raw_path)) if fmt != "clipboard" else raw_path
         if fmt == "csv":
             export_df.to_csv(path, index=False, encoding="utf-8")
         elif fmt == "json":
@@ -634,7 +810,7 @@ async def handle_pd_sql(args: dict) -> list[TextContent]:
         return [TextContent(type="text", text=json.dumps({
             "rows": len(result),
             "columns": list(result.columns),
-            "preview": result.head(20).to_csv(index=False, max_colwidth=25),
+            "preview": result.head(20).to_csv(index=False),
             "saved_as": save_as or None,
         }, ensure_ascii=False, indent=2))]
     except ImportError:
@@ -650,7 +826,7 @@ async def handle_pd_head(args: dict) -> list[TextContent]:
         return [TextContent(type="text", text=json.dumps({"error": f"DataFrame '{name}' not found"}))]
 
     n = args.get("n", 10)
-    return [TextContent(type="text", text=df.head(n).to_csv(index=False, max_colwidth=30))]
+    return [TextContent(type="text", text=df.head(n).to_csv(index=False))]
 
 
 TOOL_HANDLERS = {
@@ -686,7 +862,14 @@ async def call_tool(name: str, arguments: dict) -> list[TextContent]:
         return [TextContent(type="text", text=json.dumps({"error": str(e), "tool": name}))]
 
 
-async def main():
+async def main(argv: list[str] | None = None):
+    global _DATA_DIR
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--data-dir", default="")
+    parsed, _ = parser.parse_known_args(argv)
+    if parsed.data_dir:
+        _DATA_DIR = str(Path(parsed.data_dir).resolve())
+
     print(f"user-pandas-mcp starting... pandas {pd.__version__}, numpy {np.__version__}", file=sys.stderr, flush=True)
     async with stdio_server() as (read_stream, write_stream):
         await server.run(

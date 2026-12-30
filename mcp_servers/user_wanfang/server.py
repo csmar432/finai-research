@@ -212,6 +212,15 @@ def _build_wanfang_search_url(query: str, year_from: int, year_to: int,
     return url, params
 
 
+def _make_soup(html: str):
+    if BeautifulSoup is None:
+        return None
+    try:
+        return BeautifulSoup(html, "lxml")
+    except Exception:
+        return BeautifulSoup(html, "html.parser")
+
+
 def _parse_wanfang_search_results(html: str, max_results: int = 20) -> dict:
     """Parse Wanfang search results page.
 
@@ -222,7 +231,9 @@ def _parse_wanfang_search_results(html: str, max_results: int = 20) -> dict:
     papers = []
     total = 0
 
-    soup = BeautifulSoup(html, "lxml")
+    soup = _make_soup(html)
+    if soup is None:
+        return {"total": 0, "papers": [], "error": "beautifulsoup4 is not installed"}
 
     # Try to find result count
     count_selectors = [
@@ -435,7 +446,9 @@ def _fetch_detail_page(url: str) -> dict:
     if not html:
         return {"error": f"Failed to fetch: {url}", "url": url}
 
-    soup = BeautifulSoup(html, "lxml")
+    soup = _make_soup(html)
+    if soup is None:
+        return {"error": "beautifulsoup4 is not installed", "url": url}
     result = {"url": url}
 
     # Title
@@ -586,8 +599,7 @@ TOOL_HANDLERS = {
 
 # ─── MCP Server Entry Point ────────────────────────────────────────────────────
 
-def main():
-    import asyncio
+async def main():
     from mcp.server import Server, NotificationOptions
     from mcp.server.stdio import stdio_server
     from mcp.types import Tool, TextContent
@@ -621,22 +633,20 @@ def main():
             return [TextContent(type="text", text=json.dumps(
                 {"error": str(exc)}, ensure_ascii=False))]
 
-    async def amain():
-        async with stdio_server() as (read_stream, write_stream):
-            await server.run(
-                read_stream, write_stream,
-                InitializationOptions(
-                    server_name="user-wanfang",
-                    server_version="1.0.0",
-                    capabilities=server.get_capabilities(
-                        notification_options=NotificationOptions(),
-                        experimental_capabilities={},
-                    ),
+    async with stdio_server() as (read_stream, write_stream):
+        await server.run(
+            read_stream, write_stream,
+            InitializationOptions(
+                server_name="user-wanfang",
+                server_version="1.0.0",
+                capabilities=server.get_capabilities(
+                    notification_options=NotificationOptions(),
+                    experimental_capabilities={},
                 ),
-            )
-
-    asyncio.run(amain())
+            ),
+        )
 
 
 if __name__ == "__main__":
-    main()
+    import asyncio
+    asyncio.run(main())

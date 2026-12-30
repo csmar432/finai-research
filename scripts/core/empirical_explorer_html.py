@@ -173,6 +173,41 @@ def collect_figure_assets(figures_dir: Path | str | None) -> list[FigureAsset]:
     return assets
 
 
+def _sanitize_and_namespace_svg(raw_svg: str, fig_idx: int) -> str:
+    """Strip executable tags/attributes and namespace internal IDs (e.g. clipPath) per figure."""
+    cleaned = re.sub(r"<\?xml[^>]*\?>", "", raw_svg, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<!DOCTYPE[^>]*>", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<script[\s\S]*?</script\s*>", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<foreignObject[\s\S]*?</foreignObject\s*>", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(
+        r"""\s+on[a-zA-Z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(
+        r"""((?:xlink:)?href\s*=\s*["'])\s*javascript:[^"']*""",
+        r"\1#",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+
+    # Namespace internal IDs (e.g. matplotlib clipPath ids) to avoid cross-figure collisions
+    prefix = f"fig{fig_idx}_"
+    ids = set(re.findall(r"""\bid\s*=\s*["']([^"']+)["']""", cleaned))
+    for old_id in sorted(ids, key=len, reverse=True):
+        new_id = f"{prefix}{old_id}"
+        cleaned = re.sub(
+            rf"""(\bid\s*=\s*["']){re.escape(old_id)}(["'])""",
+            rf"\g<1>{new_id}\g<2>",
+            cleaned,
+        )
+        cleaned = cleaned.replace(f"url(#{old_id})", f"url(#{new_id})")
+        cleaned = cleaned.replace(f'href="#{old_id}"', f'href="#{new_id}"')
+        cleaned = cleaned.replace(f"href='#{old_id}'", f"href='#{new_id}'")
+    return cleaned.strip()
+
+
 def _safe_json_for_script(obj: Any) -> str:
     """Serialize JSON safely for embedding inside an HTML ``<script>`` tag."""
     return (
@@ -461,7 +496,8 @@ def render_empirical_explorer_html(
             else f'<span class="badge badge-warn">经济研究 {asset.chinese_errors} err</span>'
         )
         if asset.svg_markup:
-            preview = f'<div class="fig-preview svg-wrap">{asset.svg_markup}</div>'
+            safe_svg = _sanitize_and_namespace_svg(asset.svg_markup, idx)
+            preview = f'<div class="fig-preview svg-wrap">{safe_svg}</div>'
         elif asset.data_uri:
             preview = f'<div class="fig-preview"><img src="{asset.data_uri}" alt="{html.escape(asset.name)}"/></div>'
         else:
@@ -541,14 +577,21 @@ def render_empirical_explorer_html(
         econ_val_str = "—"
         econ_sub_str = "Add economic_significance"
 
-    # Write-Gate pass rate & traffic-light status
+    # Write-Gate pass rate & traffic-light status (grounded via write_gate(pkg))
     n_present = sum(1 for k in _GOLD_SLOT_KEYS if slots.get(k))
     gold_total = len(_GOLD_SLOT_KEYS)
     pass_pct = round(100 * n_present / gold_total) if gold_total else 0
-    if n_present == gold_total and (not isinstance(main_p, (int, float)) or float(main_p) <= 0.10):
-        wg_state, wg_label = "ok", f"Write-Gate PASS · {n_present}/{gold_total}"
-    elif n_present > 0:
-        wg_state, wg_label = "warn", f"Write-Gate PARTIAL · {n_present}/{gold_total}"
+    if pkg:
+        from scripts.core.empirical_package import write_gate
+
+        wg_findings = write_gate(pkg)
+        wg_errors = [f for f in wg_findings if f.severity == "error"]
+        if not wg_errors:
+            wg_state, wg_label = "ok", f"Write-Gate PASS · {n_present}/{gold_total}"
+        elif n_present > 0:
+            wg_state, wg_label = "warn", f"Write-Gate PARTIAL ({len(wg_errors)} err) · {n_present}/{gold_total}"
+        else:
+            wg_state, wg_label = "miss", f"Write-Gate BLOCKED ({len(wg_errors)} err) · 0/{gold_total}"
     else:
         wg_state, wg_label = "miss", f"Write-Gate BLOCKED · 0/{gold_total}"
 
@@ -1502,7 +1545,7 @@ def render_empirical_explorer_html(
 const EMPIRICAL_DATA = {payload_json};
 
 function escHtml(s) {{
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }}
 
 function getChartTheme() {{
@@ -2149,11 +2192,11 @@ function addVariableJobRow(j) {{
   div.className = 'vj-row';
   div.innerHTML = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;margin-bottom:0.4rem;">
-      <input class="vj-name" placeholder="Variable name" value="${{String(item.name||'').replace(/"/g,'&quot;')}}"/>
-      <input class="vj-trow" placeholder="Chinese table_row" value="${{String(item.table_row||'').replace(/"/g,'&quot;')}}"/>
+      <input class="vj-name" placeholder="Variable name" value="${{escHtml(item.name || '')}}"/>
+      <input class="vj-trow" placeholder="Chinese table_row" value="${{escHtml(item.table_row || '')}}"/>
     </div>
-    <input class="vj-job" placeholder="Job attached to Y / treatment" style="width:100%;margin-bottom:0.4rem;" value="${{String(item.job||'').replace(/"/g,'&quot;')}}"/>
-    <input class="vj-basis" placeholder="Non-sticker basis" style="width:100%;" value="${{String(item.basis||'').replace(/"/g,'&quot;')}}"/>
+    <input class="vj-job" placeholder="Job attached to Y / treatment" style="width:100%;margin-bottom:0.4rem;" value="${{escHtml(item.job || '')}}"/>
+    <input class="vj-basis" placeholder="Non-sticker basis" style="width:100%;" value="${{escHtml(item.basis || '')}}"/>
   `;
   box.appendChild(div);
 }}
@@ -2207,7 +2250,7 @@ function normalizeTraceItems(ti) {{
     kind: 'table_ref',
     section: t.section || 'Manuscript',
     claim: t.snippet || t.raw || `Table ${{t.label || ''}}`,
-    table_ref: t.slot || t.label || '',
+    table_ref: t.resolved_slot || t.slot || t.label || '',
     verified: t.resolved !== false,
     ...t,
   }}));
@@ -2215,9 +2258,17 @@ function normalizeTraceItems(ti) {{
     kind: 'figure_ref',
     section: f.section || 'Manuscript',
     claim: f.snippet || f.raw || `Figure ${{f.label || ''}}`,
-    figure_ref: f.figure_path || f.label || '',
+    figure_ref: (f.figure && (f.figure.path || f.figure.id)) || f.figure_path || f.label || '',
     verified: f.resolved !== false,
     ...f,
+  }}));
+  (ti.inline_numbers || []).forEach(n => out.push({{
+    kind: 'inline_number',
+    section: n.section || 'Manuscript',
+    claim: `${{n.kind || 'number'}}: ${{n.raw ?? n.value}}${{n.expected ? ' (expected ' + n.expected + ')' : ''}}`,
+    table_ref: n.matched_key || '',
+    verified: n.status !== 'drifted' && n.status !== 'unbound',
+    ...n,
   }}));
   (ti.causal_overclaims || []).forEach(c => out.push({{
     kind: 'causal_overclaim',
@@ -2508,6 +2559,8 @@ def build_empirical_explorer_html(
             except (OSError, json.JSONDecodeError):
                 trace_data = None
 
+    base_dir = Path(package_path).parent if package_path is not None else Path(output_html).parent
+
     dag_data: dict[str, Any] | None = (
         dict(causal_dag_payload) if isinstance(causal_dag_payload, Mapping) else None
     )
@@ -2520,6 +2573,20 @@ def build_empirical_explorer_html(
                     dag_data = dict(loaded_dag)
             except (OSError, json.JSONDecodeError):
                 dag_data = None
+    if dag_data is None:
+        if isinstance(pkg.get("causal_dag"), Mapping) and pkg.get("causal_dag"):
+            dag_data = dict(pkg["causal_dag"])
+        else:
+            for cand_name in ("causal_dag_payload.json", "causal_dag.json"):
+                cand_dp = base_dir / cand_name
+                if cand_dp.is_file():
+                    try:
+                        loaded_dag = json.loads(cand_dp.read_text(encoding="utf-8"))
+                        if isinstance(loaded_dag, Mapping):
+                            dag_data = dict(loaded_dag)
+                            break
+                    except (OSError, json.JSONDecodeError):
+                        pass
 
     rr_data: dict[str, Any] | None = (
         dict(rr_workbench_payload) if isinstance(rr_workbench_payload, Mapping) else None
@@ -2533,6 +2600,18 @@ def build_empirical_explorer_html(
                     rr_data = dict(loaded_rr)
             except (OSError, json.JSONDecodeError):
                 rr_data = None
+    if rr_data is None:
+        if isinstance(pkg.get("rr_workbench"), Mapping) and pkg.get("rr_workbench"):
+            rr_data = dict(pkg["rr_workbench"])
+        else:
+            cand_rp = base_dir / "rr_workbench.json"
+            if cand_rp.is_file():
+                try:
+                    loaded_rr = json.loads(cand_rp.read_text(encoding="utf-8"))
+                    if isinstance(loaded_rr, Mapping):
+                        rr_data = dict(loaded_rr)
+                except (OSError, json.JSONDecodeError):
+                    pass
 
     assets = collect_figure_assets(figures_dir)
     html_str = render_empirical_explorer_html(
