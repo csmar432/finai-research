@@ -710,33 +710,42 @@ class CausalMethodRouter:
             _log.debug("[CausalRouter] ModernDiDEngine fallback: %s", exc)
             diagnostics["fallback_reason"] = str(exc)
 
-        # Pure-NumPy/SciPy TWFE fallback (within-transformation by unit & time dummies)
-        cols = [y_var, treat_var, unit_var, time_var] + [c for c in x_vars if c in df.columns]
+        # Pure-NumPy/SciPy TWFE fallback via exact alternating-projection absorption
+        from scripts.research_framework.gold_tables import _absorb_twoway
+
+        valid_x = [c for c in x_vars if c in df.columns]
+        cols = [y_var, treat_var, unit_var, time_var] + valid_x
         sub = df[cols].dropna().copy()
-        y = sub[y_var].to_numpy(dtype=float)
-        d = sub[treat_var].to_numpy(dtype=float)
-        unit_dummies = pd.get_dummies(sub[unit_var], drop_first=True, dtype=float).to_numpy()
-        time_dummies = pd.get_dummies(sub[time_var], drop_first=True, dtype=float).to_numpy()
-        fe_parts = [np.ones((len(sub), 1), dtype=float)]
-        if unit_dummies.size:
-            fe_parts.append(unit_dummies)
-        if time_dummies.size:
-            fe_parts.append(time_dummies)
-        if x_vars:
-            fe_parts.append(sub[x_vars].to_numpy(dtype=float))
-        W = np.hstack(fe_parts)
-        y_res = _residualize(y.reshape(-1, 1), W).reshape(-1)
-        d_res = _residualize(d.reshape(-1, 1), W).reshape(-1)
+        while not sub.empty:
+            u_vc = sub[unit_var].value_counts()
+            t_vc = sub[time_var].value_counts()
+            mask_ns = (sub[unit_var].map(u_vc) > 1) & (sub[time_var].map(t_vc) > 1)
+            if mask_ns.all():
+                break
+            sub = sub.loc[mask_ns]
+        if sub.empty:
+            sub = df[cols].dropna().copy()
+
+        num_cols = [y_var, treat_var] + valid_x
+        work = _absorb_twoway(sub[num_cols].astype(float), num_cols, sub[unit_var], sub[time_var])
+        if valid_x:
+            W_x = work[valid_x].to_numpy(dtype=float)
+            y_res = _residualize(work[y_var].to_numpy(dtype=float).reshape(-1, 1), W_x).reshape(-1)
+            d_res = _residualize(work[treat_var].to_numpy(dtype=float).reshape(-1, 1), W_x).reshape(-1)
+        else:
+            y_res = work[y_var].to_numpy(dtype=float)
+            d_res = work[treat_var].to_numpy(dtype=float)
 
         denom = float(np.dot(d_res, d_res))
         est = float(np.dot(d_res, y_res) / denom) if denom > 1e-12 else 0.0
         resid = y_res - est * d_res
         # Cluster-robust SE by unit
-        units = sub[unit_var].to_numpy()
-        uniq_units = np.unique(units)
-        g = len(uniq_units)
-        scores = np.array([float(np.sum(d_res[units == u] * resid[units == u])) for u in uniq_units])
-        dof_corr = (g / max(g - 1, 1)) * ((len(sub) - 1) / max(len(sub) - W.shape[1] - 1, 1))
+        cl_codes, uniq_units = pd.factorize(sub[unit_var], sort=False)
+        g = int(len(uniq_units))
+        scores = np.zeros(g, dtype=float)
+        np.add.at(scores, cl_codes, d_res * resid)
+        n_fe = max(int(sub[unit_var].nunique() + sub[time_var].nunique() - 1), 0)
+        dof_corr = (g / max(g - 1, 1)) * ((len(sub) - 1) / max(len(sub) - n_fe - len(valid_x) - 1, 1))
         var_cl = dof_corr * float(np.sum(scores**2)) / max(denom**2, 1e-24)
         se = float(math.sqrt(max(var_cl, 1e-18)))
         t_stat = est / se
@@ -783,16 +792,23 @@ class CausalMethodRouter:
         if not iv_vars or any(z not in df.columns for z in iv_vars):
             raise ValueError(f"IV routing requires valid 'iv_vars' in DataFrame (got {iv_vars})")
 
-        cols = [y_var, endog_var] + iv_vars + [c for c in exog_vars if c in df.columns]
+        unit_col = kwargs.get("unit_var")
+        time_col = kwargs.get("time_var")
+        valid_exog = [c for c in exog_vars if c in df.columns]
+        cols = [y_var, endog_var] + iv_vars + valid_exog
+        if unit_col and unit_col in df.columns and unit_col not in cols:
+            cols.append(unit_col)
+        if time_col and time_col in df.columns and time_col not in cols:
+            cols.append(time_col)
         sub = df[cols].dropna().copy()
         n = int(len(sub))
-        if n < len(iv_vars) + len(exog_vars) + 5:
+        if n < len(iv_vars) + len(valid_exog) + 5:
             raise ValueError(f"Insufficient observations ({n}) for 2SLS")
 
         y = sub[y_var].to_numpy(dtype=float)
         d = sub[endog_var].to_numpy(dtype=float)
         Z = sub[iv_vars].to_numpy(dtype=float)
-        W_exog = sub[exog_vars].to_numpy(dtype=float) if exog_vars else np.empty((n, 0), dtype=float)
+        W_exog = sub[valid_exog].to_numpy(dtype=float) if valid_exog else np.empty((n, 0), dtype=float)
         W = np.column_stack([np.ones((n, 1), dtype=float), W_exog])
 
         # Frisch-Waugh-Lovell residualization on exogenous controls + intercept
@@ -826,38 +842,58 @@ class CausalMethodRouter:
         t_stat = est / se
         pval = float(2.0 * stats.t.sf(abs(t_stat), df=max(n - k_total, 1)))
         crit = float(stats.t.ppf(0.975, df=max(n - k_total, 1)))
+        ci_low = float(est - crit * se)
+        ci_high = float(est + crit * se)
 
         # Anderson-Rubin weak-IV test at H0: beta = 0
         ar_test = anderson_rubin_test(y=y, d=d, Z=Z, W=W_exog, beta0=0.0)
 
-        # Optional cross-check with IVPanel if linearmodels is installed and panel vars exist
+        # Only enable panel entity-FE / clustered IVPanel when a real unit_var with repeated obs exists (n_units < n)
         engine_used = "2sls_pure"
-        if kwargs.get("use_iv_panel", True):
+        n_units = int(sub[unit_col].nunique()) if (unit_col and unit_col in sub.columns) else n
+        if kwargs.get("use_iv_panel", True) and unit_col and unit_col in sub.columns and 2 <= n_units < n:
             try:
+                from scripts.research_framework.gold_tables import _absorb_twoway
                 from scripts.research_framework.iv_panel import IVPanel
 
                 iv_df = sub.copy()
-                unit_col = kwargs.get("unit_var") or "_unit"
-                time_col = kwargs.get("time_var") or "_time"
-                if unit_col not in iv_df.columns:
-                    iv_df[unit_col] = np.arange(n)
-                if time_col not in iv_df.columns:
-                    iv_df[time_col] = 2020
+                t_col = time_col if (time_col and time_col in iv_df.columns) else "_time"
+                if t_col not in iv_df.columns:
+                    iv_df[t_col] = iv_df.groupby(unit_col).cumcount()
+                if kwargs.get("entity_effects", True):
+                    num_c = [y_var, endog_var, *iv_vars, *valid_exog]
+                    iv_df[num_c] = _absorb_twoway(
+                        iv_df[num_c].astype(float),
+                        num_c,
+                        iv_df[unit_col],
+                        iv_df[t_col] if (time_col and time_col in sub.columns and sub[time_col].nunique() >= 2) else None,
+                    )
                 panel_iv = IVPanel(
                     iv_df,
                     y_var=y_var,
                     x_vars=[endog_var],
                     iv_vars=iv_vars,
                     unit_var=unit_col,
-                    time_var=time_col,
-                    w_vars=exog_vars or None,
+                    time_var=t_col,
+                    w_vars=valid_exog or None,
                 )
-                lm_res = panel_iv.fit(method="2sls")
-                if hasattr(lm_res, "params") and endog_var in lm_res.params:
-                    engine_used = "IVPanel_2sls"
-                    est = float(lm_res.params[endog_var])
-                    se = float(lm_res.std_errors[endog_var])
-                    pval = float(lm_res.pvalues[endog_var])
+                lm_res = panel_iv.fit(method="iv", cluster_var=unit_col)
+                if lm_res is not None and hasattr(lm_res, "params"):
+                    p_key = (
+                        endog_var
+                        if endog_var in lm_res.params.index
+                        else ("endog" if "endog" in lm_res.params.index else None)
+                    )
+                    if p_key is not None:
+                        cand_est = float(lm_res.params[p_key])
+                        cand_se = float(lm_res.std_errors[p_key])
+                        cand_pval = float(lm_res.pvalues[p_key])
+                        if np.isfinite(cand_est) and np.isfinite(cand_se) and cand_se > 0:
+                            engine_used = "IVPanel_2sls"
+                            est, se, pval = cand_est, cand_se, cand_pval
+                            crit_cl = float(stats.t.ppf(0.975, df=max(n_units - 1, 1)))
+                            ci_low = float(est - crit_cl * se)
+                            ci_high = float(est + crit_cl * se)
             except Exception as exc:
                 _log.debug("[CausalRouter] IVPanel bridge skipped, using pure 2SLS: %s", exc)
 
@@ -893,8 +929,8 @@ class CausalMethodRouter:
             estimate=est,
             se=se,
             pval=pval,
-            ci_low=est - crit * se,
-            ci_high=est + crit * se,
+            ci_low=ci_low,
+            ci_high=ci_high,
             n_obs=n,
             diagnostics={
                 "estimator": engine_used,
@@ -1123,22 +1159,59 @@ class CausalMethodRouter:
 
         est = _sdid_tau(Y_co_pre, Y_co_post, Y_tr_pre, Y_tr_post, omega, lam)
 
-        # Placebo SE across control units (holding weights structure)
+        # Placebo SE per Arkhangelsky et al. (2021, AER, Algorithm 4):
+        # draw size-n_tr control cohorts without replacement per draw when n_co > n_tr,
+        # falling back to size-1 placebos scaled by 1/sqrt(n_tr) when n_co <= n_tr.
         placebo_taus: list[float] = []
-        for idx in range(n_co):
-            others = [j for j in range(n_co) if j != idx]
-            if len(others) < 2:
-                continue
-            p_co_pre = Y_co_pre[others]
-            p_co_post = Y_co_post[others]
-            p_tr_pre = Y_co_pre[[idx]]
-            p_tr_post = Y_co_post[[idx]]
-            w_u_p = _simplex_weights(
-                (p_co_pre - np.mean(p_co_pre, axis=1, keepdims=True)).T,
-                p_tr_pre[0] - float(np.mean(p_tr_pre[0])),
-                ridge=1e-3,
-            )
-            placebo_taus.append(_sdid_tau(p_co_pre, p_co_post, p_tr_pre, p_tr_post, w_u_p, lam))
+        if n_tr == 1:
+            for idx in range(n_co):
+                others = [j for j in range(n_co) if j != idx]
+                if len(others) < 2:
+                    continue
+                p_co_pre = Y_co_pre[others]
+                p_co_post = Y_co_post[others]
+                p_tr_pre = Y_co_pre[[idx]]
+                p_tr_post = Y_co_post[[idx]]
+                w_u_p = _simplex_weights(
+                    (p_co_pre - np.mean(p_co_pre, axis=1, keepdims=True)).T,
+                    p_tr_pre[0] - float(np.mean(p_tr_pre[0])),
+                    ridge=1e-3,
+                )
+                placebo_taus.append(_sdid_tau(p_co_pre, p_co_post, p_tr_pre, p_tr_post, w_u_p, lam))
+        elif n_co > n_tr and (n_co - n_tr) >= 2:
+            n_placebos = int(kwargs.get("n_placebos", 120))
+            rng = np.random.default_rng(int(kwargs.get("seed", 42)))
+            for _ in range(n_placebos):
+                tr_idx = rng.choice(n_co, size=n_tr, replace=False)
+                tr_set = set(tr_idx.tolist())
+                co_idx = [j for j in range(n_co) if j not in tr_set]
+                p_co_pre = Y_co_pre[co_idx]
+                p_co_post = Y_co_post[co_idx]
+                p_tr_pre = Y_co_pre[tr_idx]
+                p_tr_post = Y_co_post[tr_idx]
+                p_tr_mean = np.mean(p_tr_pre, axis=0)
+                w_u_p = _simplex_weights(
+                    (p_co_pre - np.mean(p_co_pre, axis=1, keepdims=True)).T,
+                    p_tr_mean - float(np.mean(p_tr_mean)),
+                    ridge=1e-3,
+                )
+                placebo_taus.append(_sdid_tau(p_co_pre, p_co_post, p_tr_pre, p_tr_post, w_u_p, lam))
+        else:
+            scale_1 = 1.0 / math.sqrt(max(n_tr, 1))
+            for idx in range(n_co):
+                others = [j for j in range(n_co) if j != idx]
+                if len(others) < 2:
+                    continue
+                p_co_pre = Y_co_pre[others]
+                p_co_post = Y_co_post[others]
+                p_tr_pre = Y_co_pre[[idx]]
+                p_tr_post = Y_co_post[[idx]]
+                w_u_p = _simplex_weights(
+                    (p_co_pre - np.mean(p_co_pre, axis=1, keepdims=True)).T,
+                    p_tr_pre[0] - float(np.mean(p_tr_pre[0])),
+                    ridge=1e-3,
+                )
+                placebo_taus.append(scale_1 * _sdid_tau(p_co_pre, p_co_post, p_tr_pre, p_tr_post, w_u_p, lam))
 
         se = float(np.std(placebo_taus, ddof=1)) if len(placebo_taus) >= 2 else float(abs(est) * 0.25 + 1e-6)
         se = max(se, 1e-8)

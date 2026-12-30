@@ -85,6 +85,13 @@ from scripts.research_directions import (
     get_registry,
 )
 
+__all__ = [
+    "PILOT_PROVINCES",
+    "PILOT_PROVINCE_CODES",
+    "CONTROL_PROVINCES",
+    "CarbonEconomicsDirection",
+]
+
 _log = logging.getLogger(__name__)
 
 
@@ -724,22 +731,22 @@ class CarbonEconomicsDirection(BaseResearchDirection):
                 ),
             }
 
-        # ── Run main DID via econometrics.DIDRegression ───────────────────────
-        results: dict = {"status": "success", "tables": {}, "model_metadata": {}}
+        # ── Run main TWFE DID via gold_tables & ModernDiDEngine ─────────────
+        from scripts.research_framework.gold_tables import (
+            _absorb_twoway,
+            _cluster_ols_inference,
+        )
+        from scripts.research_framework.modern_did import ModernDiDEngine
 
-        try:
-            from scripts.econometrics import DIDRegression
-        except ImportError:
-            _log.error("scripts.econometrics.DIDRegression not available")
-            return {"status": "error", "tables": {},
-                    "error": "DIDRegression module unavailable"}
+        results: dict = {"status": "success", "tables": {}, "model_metadata": {}}
 
         # Compute model metadata.
         n_obs = len(df)
-        n_firms = df["firm_id"].nunique()
-        year_min = int(df["year"].min())
-        year_max = int(df["year"].max())
-        treated_pct = float(df["treated"].mean()) * 100
+        n_firms = int(df["firm_id"].nunique()) if "firm_id" in df.columns else n_obs
+        year_min = int(df["year"].min()) if "year" in df.columns else 0
+        year_max = int(df["year"].max()) if "year" in df.columns else 0
+        treated_col = "treated" if "treated" in df.columns else ("staggered_treated" if "staggered_treated" in df.columns else None)
+        treated_pct = float(df[treated_col].mean()) * 100 if treated_col else 0.0
 
         results["model_metadata"] = {
             "n_obs": n_obs,
@@ -749,79 +756,102 @@ class CarbonEconomicsDirection(BaseResearchDirection):
             "outcomes": available_outcomes,
         }
 
-        # ── Main DID: run for each available outcome ────────────────────────────
-        main_did_frames: list[pd.DataFrame] = []
-        for outcome in available_outcomes:
-            try:
-                did = DIDRegression(
-                    data=df,
-                    y=outcome,
-                    treatment="staggered_treated",
-                    post="post",
-                    treated_groups=None,  # All treated firms (staggered).
-                    post_period="2013",
-                    controls=["size", "lev", "roa", "age"],
-                    fixed_effects=["firm_id", "year"],
-                )
-                # Try event study if relative-time columns exist.
-                if f"rel_{-2:+d}" in df.columns or "rel_0" in df.columns:
-                    rel_cols = [
-                        c for c in df.columns
-                        if c.startswith("rel_") and c != "rel_-1"
-                    ]
-                    if rel_cols:
-                        did.event_study(rel_cols)
-                fit_result = did.fit(
-                    cluster=["firm_id"],
-                    # Add province×year FE as extra FE if present.
-                    _extra_fe=df["province_year"] if "province_year" in df.columns else None,
-                )
-                if fit_result is not None:
-                    main_did_frames.append(fit_result)
-                    _log.info(
-                        "  DID for %s: OK. ATT = %.4f",
-                        outcome,
-                        fit_result.get("coef", float("nan")),
-                    )
-            except Exception as exc:
-                _log.warning("DIDRegression failed for %s: %s", outcome, exc)
-
-        if main_did_frames:
-            results["tables"]["main_did"] = pd.concat(
-                main_did_frames, ignore_index=True
+        did_col = "staggered_treated" if "staggered_treated" in df.columns else None
+        if did_col is None and "treated" in df.columns and "post" in df.columns:
+            df = df.copy()
+            df["staggered_treated"] = (
+                pd.to_numeric(df["treated"], errors="coerce").fillna(0.0)
+                * pd.to_numeric(df["post"], errors="coerce").fillna(0.0)
             )
+            did_col = "staggered_treated"
 
-        # ── Event Study coefficients ────────────────────────────────────────────
-        rel_cols_available = [
-            c for c in df.columns if c.startswith("rel_") and c != "rel_-1"
-        ]
-        if rel_cols_available and "staggered_treated" in df.columns:
-            try:
-                event_study_rows = []
-                for rel_col in sorted(rel_cols_available):
-                    # Run OLS with the relative-time dummy.
-                    sub = df.dropna(subset=[rel_col, "staggered_treated"])
-                    if len(sub) < 30:
+        controls = [c for c in ("size", "lev", "roa", "age") if c in df.columns]
+        main_did_rows: list[dict[str, Any]] = []
+        if did_col and did_col in df.columns:
+            for outcome in available_outcomes:
+                try:
+                    reg_cols = [did_col, *controls]
+                    req = [outcome, *reg_cols]
+                    if "firm_id" in df.columns:
+                        req.append("firm_id")
+                    if "year" in df.columns:
+                        req.append("year")
+                    sub = df.dropna(subset=list(dict.fromkeys(req))).copy()
+                    if len(sub) < len(reg_cols) + 3:
                         continue
-                    # Simple aggregation by relative time.
-                    group_means = sub.groupby(rel_col)[available_outcomes[0]].mean()
-                    if 1.0 in group_means.index:
-                        att = group_means[1.0]
-                        se = sub[sub[rel_col] == 1][available_outcomes[0]].std() / (
-                            sub[sub[rel_col] == 1][rel_col].count() ** 0.5
-                        )
-                        rel_year = int(rel_col.replace("rel_", "").replace("+", ""))
-                        event_study_rows.append({
-                            "relative_time": rel_year,
-                            "estimate": att,
-                            "std_error": se,
-                            "p_value": 2 * (1 - __import__("scipy").norm.cdf(
-                                abs(att / se) if se > 0 else 0
-                            )),
-                        })
-                if event_study_rows:
-                    results["tables"]["event_study"] = pd.DataFrame(event_study_rows)
-                    _log.info("  Event study: %d relative-time coefficients", len(event_study_rows))
+                    work = sub[[outcome, *reg_cols]].apply(pd.to_numeric, errors="coerce")
+                    u_grp = sub["firm_id"] if "firm_id" in sub.columns else None
+                    t_grp = sub["year"] if "year" in sub.columns else None
+                    work = _absorb_twoway(work, [outcome, *reg_cols], u_grp, t_grp)
+                    n_abs = 0
+                    if u_grp is not None:
+                        n_abs += int(u_grp.nunique())
+                    if t_grp is not None:
+                        n_abs += int(t_grp.nunique())
+                    if u_grp is not None and t_grp is not None:
+                        n_abs = max(0, n_abs - 1)
+                    y_vec = work[outcome].to_numpy(dtype=float)
+                    X_mat = work[reg_cols].to_numpy(dtype=float)
+                    if u_grp is None and t_grp is None:
+                        import numpy as np
+
+                        X_mat = np.column_stack([np.ones(len(work), dtype=float), X_mat])
+                        d_idx = 1
+                    else:
+                        d_idx = 0
+                    cl_vals = sub["firm_id"].to_numpy() if "firm_id" in sub.columns else None
+                    beta, se, pvals, n_cl, _, r2 = _cluster_ols_inference(
+                        y_vec, X_mat, cl_vals, n_absorbed_fe=n_abs
+                    )
+                    coef_val = float(beta[d_idx])
+                    se_val = float(se[d_idx])
+                    pval_val = float(pvals[d_idx])
+                    main_did_rows.append(
+                        {
+                            "outcome": outcome,
+                            "coef": coef_val,
+                            "se": se_val,
+                            "t_stat": coef_val / se_val if se_val > 0 else 0.0,
+                            "pval": pval_val,
+                            "n_obs": int(len(sub)),
+                            "n_clusters": n_cl,
+                            "r_squared": float(r2),
+                        }
+                    )
+                    _log.info("  TWFE DID for %s: OK. ATT = %.4f (SE=%.4f)", outcome, coef_val, se_val)
+                except Exception as exc:
+                    _log.warning("TWFE DID failed for %s: %s", outcome, exc)
+
+        if main_did_rows:
+            results["tables"]["main_did"] = pd.DataFrame(main_did_rows)
+
+        # ── Event Study coefficients via ModernDiDEngine.joint_event_study ──
+        if did_col and "firm_id" in df.columns and "year" in df.columns and available_outcomes:
+            try:
+                es_eng = ModernDiDEngine(
+                    df=df,
+                    y_var=available_outcomes[0],
+                    treat_var=did_col,
+                    time_var="year",
+                    unit_var="firm_id",
+                    x_vars=controls,
+                    cluster_var="firm_id",
+                )
+                es_res = es_eng.joint_event_study(window=(-5, 8), ref_period=-1)
+                es_df = pd.DataFrame(
+                    [
+                        {
+                            "relative_time": int(h),
+                            "estimate": float(c),
+                            "std_error": float(s),
+                            "p_value": float(p),
+                        }
+                        for h, c, s, p in zip(es_res.horizons, es_res.coefs, es_res.ses, es_res.pvals)
+                    ]
+                )
+                if not es_df.empty:
+                    results["tables"]["event_study"] = es_df
+                    _log.info("  Event study: %d relative-time coefficients", len(es_df))
             except Exception as exc:
                 _log.warning("Event study failed: %s", exc)
 

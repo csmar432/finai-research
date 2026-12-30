@@ -43,6 +43,15 @@ import pandas as pd
 # Launched 2021-07-16, only power generation sector in Phase 1
 # (2,162 entities, ~4.5 billion tons CO2/year, ~40% of national emissions)
 
+__all__ = [
+    "CHINA_NATIONAL_ETS",
+    "CHINA_PILOT_ETS",
+    "EU_ETS_PHASES",
+    "CarbonETSConfig",
+    "build_carbon_ets_panel",
+    "carbon_ets_regression_template",
+]
+
 CHINA_NATIONAL_ETS = {
     "policy_name": "全国碳排放权交易市场",
     "english_name": "China National ETS",

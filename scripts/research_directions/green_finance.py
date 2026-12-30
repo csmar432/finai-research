@@ -29,6 +29,8 @@ from scripts.research_directions import (
     get_registry,
 )
 
+__all__ = ["GreenFinanceDirection"]
+
 _log = logging.getLogger(__name__)
 
 

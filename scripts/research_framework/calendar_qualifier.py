@@ -7,6 +7,12 @@ from datetime import date, datetime
 import pandas as pd
 
 
+__all__ = [
+    "CalendarQualification",
+    "qualify_firm_events",
+    "aggregate_qualifications",
+]
+
 _CN_HOLIDAYS = None
 
 

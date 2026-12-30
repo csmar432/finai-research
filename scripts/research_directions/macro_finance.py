@@ -43,6 +43,8 @@ from scripts.research_directions import (
     get_registry,
 )
 
+__all__ = ["MacroFinanceDirection"]
+
 logger = logging.getLogger(__name__)
 
 

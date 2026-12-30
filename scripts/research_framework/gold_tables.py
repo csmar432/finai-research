@@ -472,6 +472,22 @@ def _column(
     if frame.empty:
         raise ValueError(f"{label}: 去缺失后无观测")
 
+    # Iteratively prune singleton FE observations so CR1 DoF is not biased by zeroed singletons
+    if (unit_fe and unit_col in df.columns) or (time_fe and year_col in df.columns):
+        while not frame.empty:
+            keep_mask = pd.Series(True, index=frame.index)
+            if unit_fe and unit_col in df.columns:
+                u_vc = df.loc[frame.index, unit_col].value_counts()
+                keep_mask &= df.loc[frame.index, unit_col].map(u_vc) > 1
+            if time_fe and year_col in df.columns:
+                t_vc = df.loc[frame.index, year_col].value_counts()
+                keep_mask &= df.loc[frame.index, year_col].map(t_vc) > 1
+            if keep_mask.all():
+                break
+            frame = frame.loc[keep_mask]
+        if frame.empty:
+            raise ValueError(f"{label}: 剔除单观测固定效应(singleton FE)后无有效观测")
+
     idx = frame.index
     y_raw = frame[y_var].copy()
     treat_raw = treat.loc[idx]
@@ -596,18 +612,26 @@ def build_gold_tables(
 
     # ── T2 structure facts before the regression ────────────────────────
     cells: dict[tuple[int, int], dict[str, Any]] = {}
-    for (g, t), grp in est.groupby(
-        [est[treat_var].astype(int), est[time_var].astype(int)]
-    ):
-        cell = {
-            "treat": int(g),
-            "post": int(t),
-            "n": int(len(grp)),
-            "mean": float(grp[y_var].mean()),
-            "sd": float(grp[y_var].std(ddof=1)) if len(grp) > 1 else 0.0,
-        }
-        cells[(int(g), int(t))] = cell
-        tables.facts_before_reg.append(cell)
+    treat_num = pd.to_numeric(est[treat_var], errors="coerce")
+    time_num = pd.to_numeric(est[time_var], errors="coerce")
+    valid_2x2 = treat_num.isin([0, 1, 0.0, 1.0]) & time_num.isin([0, 1, 0.0, 1.0])
+    if valid_2x2.any():
+        est_2x2 = est.loc[valid_2x2]
+        for (g, t), grp in est_2x2.groupby(
+            [treat_num.loc[valid_2x2].astype(int), time_num.loc[valid_2x2].astype(int)]
+        ):
+            y_grp = pd.to_numeric(grp[y_var], errors="coerce").dropna()
+            if y_grp.empty:
+                continue
+            cell = {
+                "treat": int(g),
+                "post": int(t),
+                "n": int(len(y_grp)),
+                "mean": float(y_grp.mean()),
+                "sd": float(y_grp.std(ddof=1)) if len(y_grp) > 1 else 0.0,
+            }
+            cells[(int(g), int(t))] = cell
+            tables.facts_before_reg.append(cell)
     tables.facts_before_reg.sort(key=lambda r: (r["treat"], r["post"]))
     if len(cells) == 4:
         tables.raw_did = (
@@ -660,7 +684,7 @@ def build_gold_tables(
     try:
         tables.tighter = _column(
             est,
-            label="+ 单位×时间固定效应",
+            label="+ 单位与时间固定效应",
             y_var=y_var,
             treat_var=treat_var,
             time_var=time_var,
@@ -731,7 +755,7 @@ def figure_gate_from_event_study(
             hi = float(row.get("ci_upper"))
         except (TypeError, ValueError):
             continue
-        if horizon > 0:
+        if horizon >= 0:
             post_n += 1
             if lo <= 0.0 <= hi:
                 cross0 += 1

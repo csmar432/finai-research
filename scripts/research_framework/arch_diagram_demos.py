@@ -18,6 +18,16 @@ import os
 import sys
 from pathlib import Path
 
+__all__ = [
+    "OUT_DIR",
+    "demo_arch_finresearch_gv",
+    "demo_hierarchy_pipeline_gv",
+    "demo_process_flow_gv",
+    "demo_consort_gv",
+    "demo_org_chart_gv",
+    "main",
+]
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from scripts.research_framework.arch_diagram import (

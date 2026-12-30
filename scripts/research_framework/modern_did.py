@@ -108,6 +108,7 @@ __all__ = [
     "EstimatorUnavailableError",
     "ModernDiDEngine",
     "DiDEstimationResult",
+    "EventStudyResult",
     "record_random_seed",
     "get_random_seeds",
     "CSDIDHTE",
@@ -160,33 +161,37 @@ def _two_way_clustered_se(
         XtX_inv = np.linalg.pinv(XtX)
     bread = XtX_inv
 
-    def _one_way_meat(x_mat, eps, cl):
-        g = cl
-        unique_g = np.unique(g)
-        M = np.zeros((k, k))
-        for gv in unique_g:
-            mask = cl == gv
-            xi = x_mat[mask]
-            ei = eps[mask]
-            mi = xi.T @ ei  # (k,) — inner product: sum over observations in cluster g
-            M += np.outer(mi, mi)  # (k, k) — outer product
-        n_groups = len(unique_g)
-        if n_groups > 1:
-            M *= n_groups / (n_groups - 1)
-        return M
+    def _one_way_meat(x_mat: np.ndarray, eps: np.ndarray, cl: np.ndarray) -> np.ndarray:
+        codes, uniques = pd.factorize(pd.Series(cl), sort=False)
+        n_groups = int(len(uniques))
+        scores = x_mat * eps[:, None]
+        if n_groups > 0:
+            cl_scores = np.zeros((n_groups, k), dtype=float)
+            valid_mask = codes >= 0
+            np.add.at(cl_scores, codes[valid_mask], scores[valid_mask])
+            M = cl_scores.T @ cl_scores
+        else:
+            M = np.zeros((k, k), dtype=float)
+        dof_factor = ((n - 1.0) / max(n - k, 1)) * (
+            (n_groups / max(n_groups - 1, 1)) if n_groups > 1 else 1.0
+        )
+        return M * dof_factor
 
     m1 = _one_way_meat(X, residuals, cluster1)
     m2 = _one_way_meat(X, residuals, cluster2)
 
-    # Pooled (union) one-way
-    combined = np.array([cluster1, cluster2])
-    combined_hash = np.char.add(np.char.add(combined[0].astype(str), "_"), combined[1].astype(str))
-    pooled_labels, inv_pooled = np.unique(combined_hash, return_inverse=True)
-    m_pooled = _one_way_meat(X, residuals, inv_pooled)
+    # Intersection clustering via MultiIndex codes (zero string-join collision)
+    pair_idx = pd.MultiIndex.from_arrays([pd.Series(cluster1), pd.Series(cluster2)])
+    c0 = pair_idx.codes[0].astype(np.int64) + 1
+    c1 = pair_idx.codes[1].astype(np.int64) + 1
+    stride = max(int(c1.max()) + 1, 1) if c1.size else 1
+    pair_codes = c0 * stride + c1
+    m_pooled = _one_way_meat(X, residuals, pair_codes)
 
     meat = m1 + m2 - m_pooled
-    vcov = bread @ meat @ bread / n
-    se = np.sqrt(np.diag(vcov))
+    vcov = bread @ meat @ bread
+    diag_v = np.maximum(np.diag(vcov), 0.0)
+    se = np.sqrt(diag_v)
 
     return params, se
 
@@ -475,6 +480,16 @@ class DiDEstimationResult:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _resolve_calendar_time_col(df: pd.DataFrame, time_var: str) -> str:
+    """Pick a multi-period time column when time_var is a binary post indicator."""
+    if time_var in df.columns and df[time_var].nunique() >= 3:
+        return time_var
+    for cand in ("year", "period", "time", "date"):
+        if cand in df.columns and df[cand].nunique() >= 3:
+            return cand
+    return time_var
+
+
 def _test_parallel_trends(
     df: pd.DataFrame,
     y_var: str,
@@ -486,58 +501,121 @@ def _test_parallel_trends(
     """
     事件研究法检验平行趋势。
 
-    对处理组前各期与对照组进行回归，检验系数的联合显著性。
-    检验方法：F-test（联合 F 检验）或 TOST 等价性检验。
+    优先委托 ``ModernDiDEngine.joint_event_study`` 执行双向固定效应联合 F 检验，
+    确保 ``treat_var="did"`` ($D_{it} = \\text{Treat}_i \\times \\text{Post}_t$) 时准确识别处理组事前趋势。
     """
     if treat_var not in df.columns or time_var not in df.columns:
-        return {"pval": np.nan, "test": "insufficient_data"}
+        return {"pval": np.nan, "p_value": np.nan, "pre_p_val": np.nan, "pre_f_stat": np.nan, "test": "insufficient_data"}
 
-    # 找出所有期
-    periods = sorted(df[time_var].unique())
+    t_col = _resolve_calendar_time_col(df, time_var)
+    if pre_periods is None and unit_var in df.columns and t_col in df.columns and df[t_col].nunique() >= 3:
+        try:
+            eng = ModernDiDEngine(
+                df=df,
+                y_var=y_var,
+                treat_var=treat_var,
+                time_var=t_col,
+                unit_var=unit_var,
+            )
+            es = eng.joint_event_study(time_col=t_col)
+            if es.pre_p_val is not None and np.isfinite(es.pre_p_val):
+                pre_rows = [
+                    {"period": int(h), "diff": float(c), "se": float(s), "pval": float(p)}
+                    for h, c, s, p in zip(es.horizons, es.coefs, es.ses, es.pvals)
+                    if h < es.ref_period
+                ]
+                mean_diff = float(np.mean([r["diff"] for r in pre_rows])) if pre_rows else 0.0
+                y_sd = float(pd.to_numeric(df[y_var], errors="coerce").std(ddof=1)) or 1.0
+                equiv_bound = 0.05 * y_sd
+                pval = float(es.pre_p_val)
+                f_val = float(es.pre_f_stat) if es.pre_f_stat is not None else 0.0
+                return {
+                    "pval": pval,
+                    "p_value": pval,
+                    "pre_p_val": pval,
+                    "pre_f_stat": f_val,
+                    "f_stat": f_val,
+                    "test": "event_study",
+                    "n_pre_periods": int(es.pre_df),
+                    "num_pre": int(es.pre_df),
+                    "num_post": int(sum(1 for h in es.horizons if h >= 0)),
+                    "mean_diff_pre": mean_diff,
+                    "toest_pass": bool(abs(mean_diff) < equiv_bound),
+                    "equiv_bound": float(equiv_bound),
+                    "roth_mde_slope": es.roth_mde_slope,
+                    "details": pre_rows,
+                }
+        except Exception as exc:
+            _log.debug("[ModernDiD] joint_event_study parallel trends fallback: %s", exc)
+
+    # Fallback for 2-period or unit-less data: identify ever-treated units
+    periods = sorted(df[t_col].dropna().unique())
+    d_num = pd.to_numeric(df[treat_var], errors="coerce").fillna(0)
+    if unit_var in df.columns:
+        ever_treated_units = set(df.loc[d_num > 0, unit_var].unique())
+        treat_mask = df[unit_var].isin(ever_treated_units)
+        control_mask = ~treat_mask
+    else:
+        treat_mask = d_num > 0
+        control_mask = d_num == 0
+
     if pre_periods is None:
-        pre_periods = [p for p in periods if p < df[df[treat_var] == 1][time_var].min()]
+        treated_rows = df[d_num > 0]
+        if treated_rows.empty:
+            return {"pval": np.nan, "p_value": np.nan, "pre_p_val": np.nan, "pre_f_stat": np.nan, "test": "no_pre_periods"}
+        min_treat_t = treated_rows[t_col].min()
+        pre_periods = [p for p in periods if p < min_treat_t]
     if len(pre_periods) < 1:
-        return {"pval": np.nan, "test": "no_pre_periods"}
-
-    treat_mask = df[treat_var] == 1
-    control_mask = df[treat_var] == 0
+        return {"pval": np.nan, "p_value": np.nan, "pre_p_val": np.nan, "pre_f_stat": np.nan, "test": "no_pre_periods"}
 
     results = []
     for t in pre_periods:
-        t_data = df[df[time_var] == t]
-        y_treat = t_data.loc[treat_mask, y_var].dropna()
-        y_ctrl = t_data.loc[control_mask, y_var].dropna()
+        t_mask = df[t_col] == t
+        y_treat = pd.to_numeric(df.loc[t_mask & treat_mask, y_var], errors="coerce").dropna()
+        y_ctrl = pd.to_numeric(df.loc[t_mask & control_mask, y_var], errors="coerce").dropna()
         if len(y_treat) > 0 and len(y_ctrl) > 0:
             diff = float(y_treat.mean()) - float(y_ctrl.mean())
             results.append({"period": t, "diff": diff})
         else:
             results.append({"period": t, "diff": np.nan})
 
-    # 联合 F 检验（简化为均值差异检验）
     valid_diffs = [r["diff"] for r in results if not np.isnan(r["diff"])]
     if not valid_diffs:
-        return {"pval": np.nan, "test": "no_valid_comparisons", "details": results}
+        return {"pval": np.nan, "p_value": np.nan, "pre_p_val": np.nan, "pre_f_stat": np.nan, "test": "no_valid_comparisons", "details": results}
 
-    # H0: 所有 pre_period 差异 = 0
-    # 使用 t 检验
     from scipy import stats
-    if len(valid_diffs) <= 1:
-        t_stat, p_val = 0.0, 1.0
-    else:
-        se = np.std(valid_diffs) / np.sqrt(len(valid_diffs))
-        t_stat = np.mean(valid_diffs) / se if se > 0 else 0.0
-        p_val = 2 * (1 - stats.t.cdf(abs(t_stat), df=len(valid_diffs) - 1))
 
-    # TOST 等价性检验：|mean_diff| < 0.05σ
-    pooled_std = np.std(valid_diffs) if len(valid_diffs) > 1 else 1.0
+    if len(valid_diffs) == 1:
+        # Two-sample t-test in the single pre-period
+        t0 = pre_periods[0]
+        t_mask = df[t_col] == t0
+        y_tr0 = pd.to_numeric(df.loc[t_mask & treat_mask, y_var], errors="coerce").dropna()
+        y_co0 = pd.to_numeric(df.loc[t_mask & control_mask, y_var], errors="coerce").dropna()
+        if len(y_tr0) >= 2 and len(y_co0) >= 2:
+            t_res = stats.ttest_ind(y_tr0, y_co0, equal_var=False)
+            t_stat = float(t_res.statistic) if np.isfinite(t_res.statistic) else 0.0
+            p_val = float(t_res.pvalue) if np.isfinite(t_res.pvalue) else 1.0
+        else:
+            t_stat, p_val = 0.0, 1.0
+    else:
+        se = np.std(valid_diffs, ddof=1) / np.sqrt(len(valid_diffs))
+        t_stat = float(np.mean(valid_diffs) / se) if se > 0 else 0.0
+        p_val = float(2 * (1 - stats.t.cdf(abs(t_stat), df=len(valid_diffs) - 1)))
+
+    f_stat = float(t_stat ** 2)
+    pooled_std = float(np.std(valid_diffs, ddof=1)) if len(valid_diffs) > 1 else (float(pd.to_numeric(df[y_var], errors="coerce").std(ddof=1)) or 1.0)
     equiv_bound = 0.05 * pooled_std
-    tost_pass = abs(np.mean(valid_diffs)) < equiv_bound
+    tost_pass = bool(abs(np.mean(valid_diffs)) < equiv_bound)
 
     return {
         "pval": float(p_val),
+        "p_value": float(p_val),
+        "pre_p_val": float(p_val),
+        "pre_f_stat": f_stat,
+        "f_stat": f_stat,
         "test": "event_study",
         "n_pre_periods": len(pre_periods),
-        "mean_diff_pre": float(np.mean(valid_diffs)) if valid_diffs else 0.0,
+        "mean_diff_pre": float(np.mean(valid_diffs)),
         "toest_pass": tost_pass,
         "equiv_bound": float(equiv_bound),
         "details": results,
@@ -558,105 +636,178 @@ def _bacon_decomposition(
     control_var: str | None = None,
 ) -> pd.DataFrame:
     """
-    Goodman-Bacon (2021) 权重分解。
+    Goodman-Bacon (2021, Journal of Econometrics) 队列级 2×2 DID 权重分解。
 
-    将 2x2 DID 的权重分解为：
-      - 后期处理组 vs 早期处理组
-      - 后期处理组 vs 晚期对照
-      - 早期处理组 vs 早期对照
-    返回每个 2x2 比较的系数和权重。
+    将交错处理 TWFE DID 估计量分解为三类干净的 2×2 队列比较（权重和严格为 1.0）：
+      - ``Earlier vs Later`` (``earlier_vs_later_treated``)
+      - ``Later vs Earlier`` (``later_vs_earlier_treated``)
+      - ``Treated vs Never Treated`` (``treated_vs_never_treated``)
 
-    用于诊断交错处理中的权重异质性问题。
+    同时输出 ``("estimate", "weight", "type")`` 与 ``("coef", "comparison_type")`` 列，
+    兼容 ``plot_bacon_decomposition`` 与历史调用方（audit_fix_2026_07_12）。
     """
-    try:
-        import statsmodels.api as sm
-    except ImportError:
-        _log.warning("[ModernDiD] statsmodels not installed — Bacon decomposition skipped")
-        return pd.DataFrame()
+    cols_out = [
+        "cohort_treated",
+        "cohort_control",
+        "estimate",
+        "coef",
+        "weight",
+        "type",
+        "comparison_type",
+        "n_obs",
+    ]
+    if any(c not in df.columns for c in (y_var, treat_var, time_var, unit_var)):
+        return pd.DataFrame(columns=cols_out)
 
-    decomp_rows = []
+    t_col = _resolve_calendar_time_col(df, time_var)
+    work = df.copy()
+    work["_y"] = pd.to_numeric(work[y_var], errors="coerce")
+    work["_t"] = pd.to_numeric(work[t_col], errors="coerce")
+    d_raw = pd.to_numeric(work[treat_var], errors="coerce").fillna(0.0)
 
-    units = df[unit_var].unique()
-    periods = sorted(df[time_var].unique())
+    # Detect whether treat_var is a time-invariant group indicator while did/post carries timing
+    varies_within_unit = bool(
+        work.groupby(unit_var, observed=True)[treat_var].nunique().max() > 1
+    )
+    if not varies_within_unit:
+        for alt in ("did", "post"):
+            if alt in work.columns and work.groupby(unit_var, observed=True)[alt].nunique().max() > 1:
+                alt_num = pd.to_numeric(work[alt], errors="coerce").fillna(0.0)
+                d_raw = ((d_raw > 0) & (alt_num > 0)).astype(float)
+                break
 
-    # 找出每个单位的处理时间
-    treat_times = {}
-    for uid in units:
-        unit_data = df[df[unit_var] == uid].sort_values(time_var)
-        treat_rows = unit_data[unit_data[treat_var] == 1]
-        if len(treat_rows) > 0:
-            treat_times[uid] = treat_rows[time_var].min()
-        else:
-            treat_times[uid] = None
+    work["_d"] = (d_raw > 0).astype(float)
+    work = work.dropna(subset=["_y", "_t", unit_var])
+    if work.empty:
+        return pd.DataFrame(columns=cols_out)
 
-    # 生成所有 2x2 比较
-    for uid_i in units:
-        t_i = treat_times.get(uid_i)
-        if t_i is None:
-            continue
-        for uid_j in units:
-            t_j = treat_times.get(uid_j)
-            if t_j is None or uid_i == uid_j:
+    periods = sorted(float(t) for t in work["_t"].unique())
+    t_total = len(periods)
+    if t_total < 2:
+        return pd.DataFrame(columns=cols_out)
+
+    # Identify each unit's first treatment period g_i (np.inf for never-treated)
+    treated_rows = work[work["_d"] > 0]
+    first_t = treated_rows.groupby(unit_var, observed=True)["_t"].min()
+    all_units = pd.Index(work[unit_var].unique())
+    unit_g = pd.Series(all_units, index=all_units).map(first_t).fillna(np.inf).astype(float)
+
+    n_units_total = float(len(all_units))
+    if n_units_total < 2:
+        return pd.DataFrame(columns=cols_out)
+
+    work["_g"] = work[unit_var].map(unit_g)
+    cohort_unit_counts = unit_g.value_counts().to_dict()
+    cohort_shares = {float(g): float(cnt) / n_units_total for g, cnt in cohort_unit_counts.items()}
+
+    # Cohort-by-time cell means y_bar_{g, t}
+    cell_means = work.groupby(["_g", "_t"], observed=True)["_y"].mean().unstack("_t")
+    treated_cohorts = sorted(g for g in cohort_shares if np.isfinite(g))
+    has_never = any(np.isinf(g) for g in cohort_shares)
+
+    def _window_mean(g_val: float, win_periods: list[float]) -> float | None:
+        if g_val not in cell_means.index or not win_periods:
+            return None
+        vals = cell_means.loc[g_val].reindex(win_periods).dropna()
+        return float(vals.mean()) if not vals.empty else None
+
+    raw_rows: list[dict[str, Any]] = []
+
+    # 1. Treated cohort k vs Never-Treated U (g = inf)
+    if has_never:
+        n_u = cohort_shares[np.inf]
+        cnt_u = int(cohort_unit_counts[np.inf])
+        for g_k in treated_cohorts:
+            pre_p = [p for p in periods if p < g_k]
+            post_p = [p for p in periods if p >= g_k]
+            if not pre_p or not post_p:
                 continue
+            yk_pre, yk_post = _window_mean(g_k, pre_p), _window_mean(g_k, post_p)
+            yu_pre, yu_post = _window_mean(np.inf, pre_p), _window_mean(np.inf, post_p)
+            if any(v is None for v in (yk_pre, yk_post, yu_pre, yu_post)):
+                continue
+            est = float((yk_post - yk_pre) - (yu_post - yu_pre))
+            d_bar_k = len(post_p) / float(t_total)
+            raw_w = cohort_shares[g_k] * n_u * d_bar_k * (1.0 - d_bar_k)
+            n_obs_pair = int(((work["_g"] == g_k) | np.isinf(work["_g"])).sum())
+            raw_rows.append(
+                {
+                    "cohort_treated": g_k,
+                    "cohort_control": np.inf,
+                    "estimate": est,
+                    "coef": est,
+                    "raw_weight": raw_w,
+                    "type": "Treated vs Never Treated",
+                    "comparison_type": "treated_vs_never_treated",
+                    "n_obs": n_obs_pair if n_obs_pair > 0 else (int(cohort_unit_counts[g_k]) + cnt_u) * t_total,
+                }
+            )
 
-            # 共同参照期
-            common = sorted(set(periods) - {t_i, t_j})
-            for t_0 in common:
-                if t_0 >= min(t_i, t_j):
-                    continue
+    # 2. Timing-group pairs: Earlier cohort k vs Later cohort l (g_k < g_l)
+    for idx_k, g_k in enumerate(treated_cohorts):
+        for g_l in treated_cohorts[idx_k + 1 :]:
+            pre_k = [p for p in periods if p < g_k]
+            mid_kl = [p for p in periods if g_k <= p < g_l]
+            post_l = [p for p in periods if p >= g_l]
+            n_k = cohort_shares[g_k]
+            n_l = cohort_shares[g_l]
 
-                # 提取 2x2 数据
-                mask_i_pre = (df[unit_var] == uid_i) & (df[time_var] <= t_0)
-                mask_i_post = (df[unit_var] == uid_i) & (df[time_var] == t_i)
-                mask_j_pre = (df[unit_var] == uid_j) & (df[time_var] <= t_0)
-                mask_j_post = (df[unit_var] == uid_j) & (df[time_var] == t_j)
+            # (a) Earlier vs Later on window t < g_l
+            if pre_k and mid_kl:
+                yk_pre, yk_mid = _window_mean(g_k, pre_k), _window_mean(g_k, mid_kl)
+                yl_pre, yl_mid = _window_mean(g_l, pre_k), _window_mean(g_l, mid_kl)
+                if all(v is not None for v in (yk_pre, yk_mid, yl_pre, yl_mid)):
+                    est_el = float((yk_mid - yk_pre) - (yl_mid - yl_pre))
+                    t_sub = float(len(pre_k) + len(mid_kl))
+                    d_sub = len(mid_kl) / t_sub
+                    raw_w_el = n_k * n_l * ((t_sub / float(t_total)) ** 2) * d_sub * (1.0 - d_sub)
+                    n_obs_el = int((((work["_g"] == g_k) | (work["_g"] == g_l)) & (work["_t"] < g_l)).sum())
+                    raw_rows.append(
+                        {
+                            "cohort_treated": g_k,
+                            "cohort_control": g_l,
+                            "estimate": est_el,
+                            "coef": est_el,
+                            "raw_weight": raw_w_el,
+                            "type": "Earlier vs Later",
+                            "comparison_type": "earlier_vs_later_treated",
+                            "n_obs": n_obs_el,
+                        }
+                    )
 
-                data = df[mask_i_pre | mask_i_post | mask_j_pre | mask_j_post]
-                if len(data) < 4:
-                    continue
+            # (b) Later vs Earlier (already-treated control) on window t >= g_k
+            if mid_kl and post_l:
+                yl_mid, yl_post = _window_mean(g_l, mid_kl), _window_mean(g_l, post_l)
+                yk_mid, yk_post = _window_mean(g_k, mid_kl), _window_mean(g_k, post_l)
+                if all(v is not None for v in (yl_mid, yl_post, yk_mid, yk_post)):
+                    est_le = float((yl_post - yl_mid) - (yk_post - yk_mid))
+                    t_sub = float(len(mid_kl) + len(post_l))
+                    d_sub = len(post_l) / t_sub
+                    raw_w_le = n_k * n_l * ((t_sub / float(t_total)) ** 2) * d_sub * (1.0 - d_sub)
+                    n_obs_le = int((((work["_g"] == g_k) | (work["_g"] == g_l)) & (work["_t"] >= g_k)).sum())
+                    raw_rows.append(
+                        {
+                            "cohort_treated": g_l,
+                            "cohort_control": g_k,
+                            "estimate": est_le,
+                            "coef": est_le,
+                            "raw_weight": raw_w_le,
+                            "type": "Later vs Earlier",
+                            "comparison_type": "later_vs_earlier_treated",
+                            "n_obs": n_obs_le,
+                        }
+                    )
 
-                y = data[y_var].values
-                D = data[treat_var].values
-                # Bug fix (audit_fix_2026_07_12, P0-B): The previous code used
-                # `data[time_var] >= data[unit_var].map(lambda u: t_i if u == uid_i else t_j)`
-                # which is a row-by-row comparison: for each row, look up the
-                # treatment time of THAT row's unit. That's correct in intent, but
-                # `.map(lambda u: ...)` was being called on a *Series of integers*
-                # (the time_var values), not on the unit column. The correct
-                # expression is to map the unit column to per-unit treatment time.
-                # Use the canonical form: T = 1 if current time >= this unit's treat time.
-                unit_to_treat = {uid_i: t_i, uid_j: t_j}
-                per_unit_treat = data[unit_var].map(unit_to_treat)
-                T = (data[time_var] >= per_unit_treat).astype(float).values
-                X = np.column_stack([np.ones(len(y)), D, T, D * T])
+    if not raw_rows:
+        return pd.DataFrame(columns=cols_out)
 
-                try:
-                    model = sm.OLS(y, X).fit()
-                    coef = float(model.params[3]) if len(model.params) > 3 else 0.0
-                    n_obs = len(y)
-                    weight = n_obs / len(df)
-
-                    # 分类
-                    if t_j > t_i:
-                        comp_type = "later_vs_earlier_treated"
-                    elif t_j < t_i:
-                        comp_type = "earlier_vs_later_treated"
-                    else:
-                        comp_type = "same_timing"
-
-                    decomp_rows.append({
-                        "unit_i": uid_i, "time_i": t_i,
-                        "unit_j": uid_j, "time_j": t_j,
-                        "ref_period": t_0,
-                        "coef": coef,
-                        "weight": weight,
-                        "n_obs": n_obs,
-                        "comparison_type": comp_type,
-                    })
-                except (KeyError, IndexError, TypeError, ValueError):
-                    continue
-
-    return pd.DataFrame(decomp_rows)
+    out_df = pd.DataFrame(raw_rows)
+    total_w = float(out_df["raw_weight"].sum())
+    if total_w > 0:
+        out_df["weight"] = out_df["raw_weight"] / total_w
+    else:
+        out_df["weight"] = 1.0 / len(out_df)
+    return out_df[cols_out]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -914,15 +1065,19 @@ def _honest_did_simplified(
             "delta": float(delta),
             "ci_lower": float(ci_lower),
             "ci_upper": float(ci_upper),
-            "contains_zero": bool(ci_lower < 0 < ci_upper),
+            "contains_zero": bool(ci_lower <= 0.0 <= ci_upper),
         })
 
     df_bounds = pd.DataFrame(ci_bounds)
-    non_zero = df_bounds[~df_bounds["contains_zero"]]
-    breakdown_value = (
-        float(non_zero["delta"].min()) if len(non_zero) > 0
-        else float(delta_grid.max())
-    )
+    if (coef - half_width) <= 0.0 <= (coef + half_width):
+        breakdown_value = 0.0
+    elif not df_bounds.empty:
+        zero_rows = df_bounds[df_bounds["contains_zero"]]
+        breakdown_value = (
+            float(zero_rows["delta"].min()) if len(zero_rows) > 0 else float(delta_grid.max())
+        )
+    else:
+        breakdown_value = 0.0
 
     base_ci_lower = coef - t_crit * se
     base_ci_upper = coef + t_crit * se
@@ -1117,6 +1272,44 @@ def _wild_cluster_bootstrap(
         [-np.sqrt(1.5), -np.sqrt(1.0), -np.sqrt(0.5), np.sqrt(0.5), np.sqrt(1.0), np.sqrt(1.5)]
     )
 
+    # Precompute fast 1D two-way / one-way FE projection for bootstrap draws
+    u_codes_fe: np.ndarray | None = None
+    u_counts_fe: np.ndarray | None = None
+    t_codes_fe: np.ndarray | None = None
+    t_counts_fe: np.ndarray | None = None
+    if use_u:
+        u_codes_fe, _ = pd.factorize(df_sub[unit_var], sort=False)
+        u_counts_fe = np.bincount(u_codes_fe).astype(float)
+        u_counts_fe[u_counts_fe == 0] = 1.0
+    if use_t:
+        t_codes_fe, _ = pd.factorize(df_sub[time_var], sort=False)
+        t_counts_fe = np.bincount(t_codes_fe).astype(float)
+        t_counts_fe[t_counts_fe == 0] = 1.0
+
+    def _project_fe_1d(vec: np.ndarray) -> np.ndarray:
+        if not use_u and not use_t:
+            return vec
+        out = vec.copy()
+        if use_u and not use_t:
+            assert u_codes_fe is not None and u_counts_fe is not None
+            u_sums = np.bincount(u_codes_fe, weights=out, minlength=len(u_counts_fe))
+            return out - (u_sums / u_counts_fe)[u_codes_fe]
+        if use_t and not use_u:
+            assert t_codes_fe is not None and t_counts_fe is not None
+            t_sums = np.bincount(t_codes_fe, weights=out, minlength=len(t_counts_fe))
+            return out - (t_sums / t_counts_fe)[t_codes_fe]
+        assert u_codes_fe is not None and u_counts_fe is not None
+        assert t_codes_fe is not None and t_counts_fe is not None
+        for _ in range(100):
+            prev = out.copy()
+            u_sums = np.bincount(u_codes_fe, weights=out, minlength=len(u_counts_fe))
+            out -= (u_sums / u_counts_fe)[u_codes_fe]
+            t_sums = np.bincount(t_codes_fe, weights=out, minlength=len(t_counts_fe))
+            out -= (t_sums / t_counts_fe)[t_codes_fe]
+            if np.max(np.abs(out - prev)) < 1e-10:
+                break
+        return out
+
     t_stars = np.empty(B, dtype=float)
     valid = 0
     for _ in range(B):
@@ -1130,8 +1323,9 @@ def _wild_cluster_bootstrap(
             v = rng.choice((-1.0, 1.0), size=n_clusters)
 
         y_star = y_hat_0 + resid_0 * v[cl_codes]
-        b_star = xtx_inv @ (X.T @ y_star)
-        r_star = y_star - X @ b_star
+        y_star_proj = _project_fe_1d(y_star)
+        b_star = xtx_inv @ (X.T @ y_star_proj)
+        r_star = y_star_proj - X @ b_star
         scores_star = X * r_star[:, None]
         cl_scores = np.zeros((n_clusters, k_reg), dtype=float)
         np.add.at(cl_scores, cl_codes, scores_star)
@@ -1367,7 +1561,18 @@ class ModernDiDEngine:
         X_parts = [np.ones((len(y), 1))]  # constant
 
         treat = df_sub[self.treat_var].values.astype(float)
-        post = df_sub[self.time_var].values.astype(float)
+        raw_time = df_sub[self.time_var].values.astype(float)
+        if not set(np.unique(raw_time[~np.isnan(raw_time)])).issubset({0.0, 1.0}):
+            if "post" in df_sub.columns and set(
+                pd.to_numeric(df_sub["post"], errors="coerce").dropna().unique()
+            ).issubset({0.0, 1.0}):
+                post = pd.to_numeric(df_sub["post"], errors="coerce").fillna(0.0).values.astype(float)
+            else:
+                tr_times = raw_time[treat > 0]
+                cutoff_t = float(np.min(tr_times)) if tr_times.size > 0 else float(np.median(raw_time))
+                post = (raw_time >= cutoff_t).astype(float)
+        else:
+            post = raw_time
         X_parts.append(treat.reshape(-1, 1))
         X_parts.append(post.reshape(-1, 1))
         X_parts.append((treat * post).reshape(-1, 1))
@@ -1378,7 +1583,6 @@ class ModernDiDEngine:
                     X_parts.append(df_sub[xv].values.astype(float).reshape(-1, 1))
 
         X = np.column_stack(X_parts)
-        ["const", self.treat_var, self.time_var, self.treat_var + "_x_" + self.time_var] + self.x_vars
 
         # Determine active cluster variables
         cl1 = cluster_var or self.cluster_var
@@ -1392,26 +1596,26 @@ class ModernDiDEngine:
             and cl2 in df_sub.columns
         )
         if two_way:
+            from scipy import stats as _stats
+
             _log.info(
                 f"[ModernDiD] {estimator} using two-way clustered SE ({cl1} × {cl2})"
             )
             cl1_arr = df_sub[cl1].values
             cl2_arr = df_sub[cl2].values
-            # OLS point estimates via statsmodels
             model_sm = sm.OLS(y, X).fit(cov_type="HC1")
             params = model_sm.params
-            # Two-way clustered SEs via CGM
             params_arr, se_arr = _two_way_clustered_se(X, y, cl1_arr, cl2_arr)
             did_idx = 3 if len(params) > 3 else len(params) - 1
             coef = float(params_arr[did_idx])
             se = float(se_arr[did_idx])
-            # DOF: min(n_cl1, n_cl2) - 1
-            n_cl1 = len(np.unique(cl1_arr))
-            n_cl2 = len(np.unique(cl2_arr))
+            n_cl1 = len(pd.unique(cl1_arr))
+            n_cl2 = len(pd.unique(cl2_arr))
             dof = max(1, min(n_cl1, n_cl2) - 1)
-            tstat = coef / se
+            tstat = coef / se if se > 0 else 0.0
             pval = 2 * (1 - _t_cdf(abs(tstat), dof))
-            ci = (coef - 1.96 * se, coef + 1.96 * se)
+            t_crit = float(_stats.t.ppf(0.975, df=dof))
+            ci = (coef - t_crit * se, coef + t_crit * se)
             cov_type = "two_way_clustered"
             r2 = float(model_sm.rsquared)
         else:
@@ -1570,16 +1774,23 @@ class ModernDiDEngine:
                     install_hint=_STAGGERED_DID_HINT,
                 ) from exc
             raise
+        from scipy import stats as _stats
+
         n_clusters = df_sub[self.unit_var].nunique()
         self._warn_cluster_count(n_clusters, "CS")
         att = float(getattr(result_obj, "att", getattr(result_obj, "estimate", result_obj[0] if hasattr(result_obj, "__getitem__") else result_obj)))
         se = float(getattr(result_obj, "se", getattr(result_obj, "std_error", np.nan)))
         pval = float(getattr(result_obj, "pval", getattr(result_obj, "pvalue", np.nan)))
+        t_crit = float(_stats.t.ppf(0.975, df=max(n_clusters - 1, 1))) if n_clusters > 1 else 1.96
+        ci_lo = float(att - t_crit * se) if (np.isfinite(att) and np.isfinite(se)) else 0.0
+        ci_hi = float(att + t_crit * se) if (np.isfinite(att) and np.isfinite(se)) else 0.0
         result = DiDEstimationResult(
             estimator="cs",
             coef=att,
             se=se,
             pval=pval,
+            ci_lower=ci_lo,
+            ci_upper=ci_hi,
             n_obs=len(df_sub),
             additional={
                 "method": "Callaway-Sant'Anna (2021) with IPW covariates",
@@ -1605,6 +1816,8 @@ class ModernDiDEngine:
                 install_hint=_STAGGERED_DID_HINT,
             )
         try:
+            from scipy import stats as _stats
+
             df_sub = self.df.dropna(subset=[self.y_var, self.treat_var, self.time_var] + self.x_vars)
             result_obj = did2.bjs(
                 data=df_sub,
@@ -1616,11 +1829,19 @@ class ModernDiDEngine:
             )
             n_clusters = df_sub[self.unit_var].nunique()
             self._warn_cluster_count(n_clusters, "BJS")
+            att = float(result_obj["att"])
+            se = float(result_obj["se"])
+            pval = float(result_obj["pval"])
+            t_crit = float(_stats.t.ppf(0.975, df=max(n_clusters - 1, 1))) if n_clusters > 1 else 1.96
+            ci_lo = float(att - t_crit * se) if (np.isfinite(att) and np.isfinite(se)) else 0.0
+            ci_hi = float(att + t_crit * se) if (np.isfinite(att) and np.isfinite(se)) else 0.0
             result = DiDEstimationResult(
                 estimator="bjs",
-                coef=float(result_obj["att"]),
-                se=float(result_obj["se"]),
-                pval=float(result_obj["pval"]),
+                coef=att,
+                se=se,
+                pval=pval,
+                ci_lower=ci_lo,
+                ci_upper=ci_hi,
                 n_obs=len(df_sub),
                 additional={"method": "Borusyak-Jaravel-Spinks (2024)"},
             )
@@ -1650,6 +1871,8 @@ class ModernDiDEngine:
                 install_hint=_STAGGERED_DID_HINT,
             )
         try:
+            from scipy import stats as _stats
+
             df_sub = self.df.dropna(subset=[self.y_var, self.treat_var, self.time_var] + self.x_vars)
             result_obj = did2.gardner(
                 data=df_sub,
@@ -1659,11 +1882,20 @@ class ModernDiDEngine:
                 d=self.treat_var,
                 n_placebos=n_placebos,
             )
+            n_clusters = df_sub[self.unit_var].nunique() if self.unit_var in df_sub.columns else 0
+            att = float(result_obj["att"])
+            se = float(result_obj["se"])
+            pval = float(result_obj["pval"])
+            t_crit = float(_stats.t.ppf(0.975, df=max(n_clusters - 1, 1))) if n_clusters > 1 else 1.96
+            ci_lo = float(att - t_crit * se) if (np.isfinite(att) and np.isfinite(se)) else 0.0
+            ci_hi = float(att + t_crit * se) if (np.isfinite(att) and np.isfinite(se)) else 0.0
             result = DiDEstimationResult(
                 estimator="gardner",
-                coef=float(result_obj["att"]),
-                se=float(result_obj["se"]),
-                pval=float(result_obj["pval"]),
+                coef=att,
+                se=se,
+                pval=pval,
+                ci_lower=ci_lo,
+                ci_upper=ci_hi,
                 n_obs=len(df_sub),
                 additional={"method": "Gardner (2022)", "n_placebos": n_placebos},
             )
@@ -1773,10 +2005,49 @@ class ModernDiDEngine:
         return result
 
     def parallel_trends_test(self) -> dict:
-        """运行完整的平行趋势检验。"""
-        df_sub = self.df.dropna(subset=[self.y_var, self.treat_var, self.time_var])
+        """运行完整的平行趋势检验（优先委托 joint_event_study）。"""
+        t_col = _resolve_calendar_time_col(self.df, self.time_var)
+        req_cols = list(dict.fromkeys([self.y_var, self.treat_var, self.time_var] + ([t_col] if t_col in self.df.columns else [])))
+        df_sub = self.df.dropna(subset=req_cols)
+        if self.unit_var in df_sub.columns and t_col in df_sub.columns and df_sub[t_col].nunique() >= 3:
+            try:
+                es = self.joint_event_study(time_col=t_col)
+                if es.pre_p_val is not None and np.isfinite(es.pre_p_val):
+                    pre_rows = [
+                        {"period": int(h), "diff": float(c), "se": float(s), "pval": float(p)}
+                        for h, c, s, p in zip(es.horizons, es.coefs, es.ses, es.pvals)
+                        if h < es.ref_period
+                    ]
+                    mean_diff = float(np.mean([r["diff"] for r in pre_rows])) if pre_rows else 0.0
+                    y_sd = float(pd.to_numeric(df_sub[self.y_var], errors="coerce").std(ddof=1)) or 1.0
+                    equiv_bound = 0.05 * y_sd
+                    pval = float(es.pre_p_val)
+                    f_val = float(es.pre_f_stat) if es.pre_f_stat is not None else 0.0
+                    result = {
+                        "pval": pval,
+                        "p_value": pval,
+                        "pre_p_val": pval,
+                        "pre_f_stat": f_val,
+                        "f_stat": f_val,
+                        "test": "event_study",
+                        "n_pre_periods": int(es.pre_df),
+                        "num_pre": int(es.pre_df),
+                        "num_post": int(sum(1 for h in es.horizons if h >= 0)),
+                        "mean_diff_pre": mean_diff,
+                        "toest_pass": bool(abs(mean_diff) < equiv_bound),
+                        "equiv_bound": float(equiv_bound),
+                        "roth_mde_slope": es.roth_mde_slope,
+                        "details": pre_rows,
+                    }
+                    _log.info(
+                        f"[ModernDiD] Parallel trends test (joint_event_study): F={f_val:.3f}, p={pval:.3f}"
+                    )
+                    return result
+            except Exception as exc:
+                _log.debug("[ModernDiD] parallel_trends_test joint_event_study fallback: %s", exc)
+
         result = _test_parallel_trends(
-            df_sub, self.y_var, self.treat_var, self.time_var, self.unit_var
+            df_sub, self.y_var, self.treat_var, t_col, self.unit_var
         )
         _log.info(
             f"[ModernDiD] Parallel trends test: p={result['pval']:.3f}, "
@@ -1945,12 +2216,15 @@ class ModernDiDEngine:
         df_t = max(n_clusters - 1, 1)
         t_stat = att / se if se > 0 else 0.0
         pval = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df=df_t)))
+        t_crit_att = float(stats.t.ppf(0.975, df=df_t))
 
         result = DiDEstimationResult(
             estimator="sun_abraham",
             coef=att,
             se=se,
             pval=pval,
+            ci_lower=float(att - t_crit_att * se),
+            ci_upper=float(att + t_crit_att * se),
             n_obs=int(len(df_sub)),
             additional={
                 "method": "Sun & Abraham (2021) Interaction-Weighted (pure Python)",
@@ -2068,6 +2342,7 @@ class ModernDiDEngine:
         df_t = max(n_clusters - 1, 1)
         t_stat = att / se if se > 0 else 0.0
         pval = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df=df_t)))
+        t_crit = float(stats.t.ppf(0.975, df=df_t))
 
         dynamic_att = [
             {"horizon": int(h), "att": float(grp["_tau"].mean()), "n_obs": int(len(grp))}
@@ -2079,6 +2354,8 @@ class ModernDiDEngine:
             coef=att,
             se=se,
             pval=pval,
+            ci_lower=float(att - t_crit * se),
+            ci_upper=float(att + t_crit * se),
             n_obs=int(len(untreated) + len(treated)),
             additional={
                 "method": "Borusyak, Jaravel & Spinks (2024) Imputation (pure Python)",
@@ -2158,12 +2435,15 @@ class ModernDiDEngine:
         df_t = max(n_clusters - 1, 1)
         t_stat = att / se if se > 0 else 0.0
         pval = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df=df_t)))
+        t_crit = float(stats.t.ppf(0.975, df=df_t))
 
         result = DiDEstimationResult(
             estimator="stacked_did",
             coef=att,
             se=se,
             pval=pval,
+            ci_lower=float(att - t_crit * se),
+            ci_upper=float(att + t_crit * se),
             n_obs=int(len(stacked)),
             additional={
                 "method": "Cengiz et al. (2019, QJE) Stacked DID (pure Python)",

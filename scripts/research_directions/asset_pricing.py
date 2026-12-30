@@ -72,6 +72,8 @@ from scripts.research_directions import (
     get_registry,
 )
 
+__all__ = ["AssetPricingDirection"]
+
 log = logging.getLogger(__name__)
 
 

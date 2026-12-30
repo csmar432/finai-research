@@ -264,8 +264,10 @@ class MediationTest:
         tail = (1 - ci_level) / 2
         ci_lower = float(np.percentile(ab_boots, tail * 100))
         ci_upper = float(np.percentile(ab_boots, (1 - tail) * 100))
-        # P-value: if CI excludes 0, p < (1 - ci_level); else p >= (1 - ci_level)
-        p_value = 1 - ci_level if (ci_lower > 0 or ci_upper < 0) else ci_level
+        b_count = max(len(ab_boots), 1)
+        p_le = (float(np.sum(ab_boots <= 0.0)) + 1.0) / (b_count + 1.0)
+        p_ge = (float(np.sum(ab_boots >= 0.0)) + 1.0) / (b_count + 1.0)
+        p_value = float(min(1.0, 2.0 * min(p_le, p_ge)))
         prop: float | None = self._prop_mediated(alpha, indirect)
 
         return MediationResult(
@@ -372,9 +374,10 @@ class MediationTest:
         resid = y_arr - X @ beta
         n, k = X.shape
         sigma2 = float(np.sum(resid**2) / max(n - k, 1))
-        var_beta = float(sigma2) * np.linalg.inv(X.T @ X)
-        se = np.sqrt(np.diag(var_beta))
-        t = beta / se
+        var_beta = float(sigma2) * np.linalg.pinv(X.T @ X)
+        se = np.sqrt(np.maximum(np.diag(var_beta), 0.0))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = np.where(se > 1e-15, beta / se, 0.0)
         df = max(n - k, 1)
         p = 2 * (1 - stats.t.cdf(np.abs(t), df=df))
         return float(beta[1]), float(se[1]), float(t[1]), float(p[1])
@@ -395,9 +398,10 @@ class MediationTest:
         resid = y_arr - X @ beta
         n, k = X.shape
         sigma2 = float(np.sum(resid**2) / max(n - k, 1))
-        var_beta = float(sigma2) * np.linalg.inv(X.T @ X)
-        se = np.sqrt(np.diag(var_beta))
-        t = beta / se
+        var_beta = float(sigma2) * np.linalg.pinv(X.T @ X)
+        se = np.sqrt(np.maximum(np.diag(var_beta), 0.0))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = np.where(se > 1e-15, beta / se, 0.0)
         df = max(n - k, 1)
         p = 2 * (1 - stats.t.cdf(np.abs(t), df=df))
         return OLS2DResult(
@@ -434,15 +438,15 @@ class MediationTest:
         """
         ab_boots = np.empty(n_bootstrap)
         if self.cluster is not None:
-            unique_clusters = np.unique(self.cluster)
+            _, cl_inv = np.unique(self.cluster, return_inverse=True)
+            n_cl = int(cl_inv.max()) + 1
+            cl_rows = [np.flatnonzero(cl_inv == j) for j in range(n_cl)]
             for i in range(n_bootstrap):
-                boot_clusters = rng.choice(
-                    unique_clusters, size=len(unique_clusters), replace=True
-                )
-                mask = np.isin(self.cluster, boot_clusters)
-                a_hat = self._regress_ols(self.m[mask], self.x[mask])[0]
+                draw = rng.integers(0, n_cl, size=n_cl)
+                idx = np.concatenate([cl_rows[j] for j in draw])
+                a_hat = self._regress_ols(self.m[idx], self.x[idx])[0]
                 b_hat = self._regress_ols_2d(
-                    self.y[mask], self.m[mask], self.x[mask]
+                    self.y[idx], self.m[idx], self.x[idx]
                 ).b1
                 ab_boots[i] = a_hat * b_hat
         else:
@@ -781,13 +785,50 @@ def jiang_two_step_suite(
         y_hat_0_list.append(yh)
         resid_0_list.append(y_m - yh)
 
+    u_codes_fe: np.ndarray | None = None
+    u_counts_fe: np.ndarray | None = None
+    t_codes_fe: np.ndarray | None = None
+    t_counts_fe: np.ndarray | None = None
+    if u_grp is not None:
+        u_codes_fe, _ = pd.factorize(u_grp, sort=False)
+        u_counts_fe = np.bincount(u_codes_fe).astype(float)
+        u_counts_fe[u_counts_fe == 0] = 1.0
+    if t_grp is not None:
+        t_codes_fe, _ = pd.factorize(t_grp, sort=False)
+        t_counts_fe = np.bincount(t_codes_fe).astype(float)
+        t_counts_fe[t_counts_fe == 0] = 1.0
+
+    def _project_fe(vec: np.ndarray) -> np.ndarray:
+        if u_codes_fe is None and t_codes_fe is None:
+            return vec
+        out = vec.copy()
+        if u_codes_fe is not None and t_codes_fe is None:
+            assert u_counts_fe is not None
+            u_sums = np.bincount(u_codes_fe, weights=out, minlength=len(u_counts_fe))
+            return out - (u_sums / u_counts_fe)[u_codes_fe]
+        if t_codes_fe is not None and u_codes_fe is None:
+            assert t_counts_fe is not None
+            t_sums = np.bincount(t_codes_fe, weights=out, minlength=len(t_counts_fe))
+            return out - (t_sums / t_counts_fe)[t_codes_fe]
+        assert u_codes_fe is not None and u_counts_fe is not None
+        assert t_codes_fe is not None and t_counts_fe is not None
+        for _ in range(100):
+            prev = out.copy()
+            u_sums = np.bincount(u_codes_fe, weights=out, minlength=len(u_counts_fe))
+            out -= (u_sums / u_counts_fe)[u_codes_fe]
+            t_sums = np.bincount(t_codes_fe, weights=out, minlength=len(t_counts_fe))
+            out -= (t_sums / t_counts_fe)[t_codes_fe]
+            if np.max(np.abs(out - prev)) < 1e-10:
+                break
+        return out
+
     rng = np.random.default_rng(seed)
     boot_t = np.zeros((n_boot, s_count), dtype=float)
     for b in range(n_boot):
         v = rng.choice((-1.0, 1.0), size=n_clusters)
         w = v[cl_codes]
         for s_idx in range(s_count):
-            y_star = y_hat_0_list[s_idx] + resid_0_list[s_idx] * w
+            y_star = _project_fe(y_hat_0_list[s_idx] + resid_0_list[s_idx] * w)
             beta_s, se_s, _, _, _, _ = _cluster_ols_inference(
                 y_star, X_mat, cl_vals, n_absorbed_fe=n_abs
             )

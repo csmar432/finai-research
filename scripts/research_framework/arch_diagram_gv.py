@@ -29,6 +29,16 @@ import warnings
 from pathlib import Path
 from typing import Optional
 
+__all__ = [
+    "graphviz_available",
+    "THEME_LIGHT",
+    "swim_lane_gv",
+    "process_flow_gv",
+    "hierarchy_tree_gv",
+    "safe_render",
+    "draw_diagram",
+]
+
 _log = logging.getLogger("arch_diagram_gv")
 _log.setLevel(logging.INFO)
 

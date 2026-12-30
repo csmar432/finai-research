@@ -23,6 +23,8 @@ from scripts.research_directions import (
 
 from scripts.core.data_warning_notifier import warn as _data_warn
 
+__all__ = ["PoliticalEconomyFinanceDirection"]
+
 
 # ── Table cell formatting helpers ─────────────────────────────────────────────
 
@@ -271,93 +273,183 @@ class PoliticalEconomyFinanceDirection(BaseResearchDirection):
         return base
 
     def run_regressions(self, panel: dict) -> dict:
-        """Run OLS, PSM, IV, and heterogeneity regressions."""
+        """Run real statsmodels OLS, PSMDID, IVPanel, and heterogeneity regressions."""
         try:
-            df = panel.get("df")
+            df = panel.get("df", panel.get("panel"))
             if df is None or (hasattr(df, "__len__") and len(df) == 0):
                 return {"status": "no_data", "tables": {}}
 
+            import numpy as np
             import pandas as pd
+            import statsmodels.api as sm
 
             if isinstance(df, list):
                 df = pd.DataFrame(df)
             if df.empty:
                 return {"status": "no_data", "tables": {}}
 
-            tables = {}
+            work = df.copy()
+            if "year" not in work.columns and "ann_date" in work.columns:
+                work["year"] = pd.to_datetime(work["ann_date"], errors="coerce").dt.year
 
-            # ── OLS: political connection → firm performance ──────────────────────
+            def _fit_ols_table(frame: pd.DataFrame, y_col: str, x_cols: list[str], cluster_col: str = "ts_code") -> dict:
+                eff_x = [c for c in x_cols if c in frame.columns]
+                if y_col not in frame.columns or not eff_x:
+                    return {"status": "skipped", "reason": f"missing {y_col} or regressors"}
+                req = [y_col, *eff_x] + ([cluster_col] if cluster_col in frame.columns else [])
+                sub = frame.dropna(subset=req).copy()
+                if len(sub) <= len(eff_x) + 1:
+                    return {"status": "skipped", "reason": "insufficient_observations"}
+                y_ser = pd.to_numeric(sub[y_col], errors="coerce")
+                X_df = sm.add_constant(sub[eff_x].apply(pd.to_numeric, errors="coerce"), has_constant="add")
+                valid = y_ser.notna() & X_df.notna().all(axis=1)
+                sub = sub.loc[valid]
+                y_ser, X_df = y_ser.loc[valid], X_df.loc[valid]
+                if len(sub) <= X_df.shape[1]:
+                    return {"status": "skipped", "reason": "insufficient_observations"}
+                if cluster_col in sub.columns and sub[cluster_col].nunique() >= 2:
+                    res = sm.OLS(y_ser, X_df).fit(cov_type="cluster", cov_kwds={"groups": sub[cluster_col]})
+                else:
+                    res = sm.OLS(y_ser, X_df).fit(cov_type="HC1")
+                coefs = {
+                    col: {
+                        "coef": float(res.params[col]),
+                        "se": float(res.bse[col]),
+                        "t": float(res.tvalues[col]),
+                        "pval": float(res.pvalues[col]),
+                    }
+                    for col in X_df.columns
+                }
+                return {
+                    "status": "ok",
+                    "coefficients": coefs,
+                    "n_obs": int(len(sub)),
+                    "r_squared": float(res.rsquared),
+                }
+
+            tables: dict = {}
+            base_x = ["political_connection", "size", "age", "leverage"]
+
+            # ── 1. OLS: political connection → firm performance ─────────────
+            tables["table1_ols"] = _fit_ols_table(work, "roa", base_x)
+
+            # ── 2. Matching: PSMDID / propensity-score matched ATT ──────────
             try:
-                from scripts.econometrics import OLSRegression
+                from scripts.research_framework.psm_did import PSMDID
 
-                ols = OLSRegression(df, y="roa")
-                results_ols = ols.fit(
-                    formula="roa ~ political_connection + size + age + leverage",
-                    cluster="ts_code",
-                )
-                tables["table1_ols"] = results_ols
-            except Exception as exc:
-                tables["table1_ols"] = {"status": "error", "error": str(exc)}
-
-            # ── Matching: PSM on political connection ───────────────────────────
-            try:
-                from scripts.econometrics import PSMRegression
-
-                psm = PSMRegression(
-                    data=df,
-                    treatment="political_connection",
-                    covariates=["size", "age", "leverage"],
-                )
-                results_psm = psm.fit()
-                tables["table1_psm"] = results_psm
-            except Exception as exc:
-                tables["table1_psm"] = {"status": "error", "error": str(exc)}
-
-            # ── IV: exogenous political turnover events ──────────────────────────
-            try:
-                from scripts.econometrics import IVRegression
-
-                iv = IVRegression(df, y="loan_availability", endog="political_connection")
-                results_iv = iv.fit(
-                    instrument="turnover_shock",
-                    controls=["size", "age", "leverage"],
-                    cluster="ts_code",
-                )
-                tables["table1_iv"] = results_iv
-            except Exception as exc:
-                tables["table1_iv"] = {"status": "error", "error": str(exc)}
-
-            # ── Mechanism: bank loan channel ───────────────────────────────────
-            try:
-                ols_loan = OLSRegression(df, y="loan_availability")
-                results_loan = ols_loan.fit(
-                    formula="loan_availability ~ political_connection + size + age + leverage",
-                    cluster="ts_code",
-                )
-                tables["table2_loan"] = results_loan
-            except Exception as exc:
-                tables["table2_loan"] = {"status": "error", "error": str(exc)}
-
-            # ── Heterogeneity: SOE vs. private firms ──────────────────────────
-            if "is_soe" in df.columns:
+                covs = [c for c in ("size", "age", "leverage") if c in work.columns]
+                unit_col = "ts_code" if "ts_code" in work.columns else ("firm_id" if "firm_id" in work.columns else None)
+                if (
+                    "roa" in work.columns
+                    and "political_connection" in work.columns
+                    and covs
+                    and unit_col
+                    and "year" in work.columns
+                    and work["year"].nunique() >= 2
+                ):
+                    psm_df = work.dropna(subset=["roa", "political_connection", unit_col, "year", *covs]).copy()
+                    # PSMDID requires unit-level binary treatment and pre/post periods
+                    psm_df["_unit_treat"] = psm_df.groupby(unit_col)["political_connection"].transform("max").clip(0, 1).astype(int)
+                    med_yr = int(psm_df["year"].median())
+                    psm_df["_post"] = (psm_df["year"] >= med_yr).astype(int)
+                    if psm_df["_unit_treat"].nunique() == 2 and psm_df["_post"].nunique() == 2:
+                        psm_eng = PSMDID(
+                            outcome="roa",
+                            treatment="_unit_treat",
+                            time="_post",
+                            unit=unit_col,
+                        )
+                        psm_res = psm_eng.fit(psm_df, covariates=covs, pre_period=0, post_period=1)
+                        tables["table1_psm"] = {
+                            "status": "ok",
+                            "coefficients": {
+                                "ATE": {
+                                    "coef": float(psm_res.did_coefficient),
+                                    "se": float(psm_res.did_se),
+                                    "pval": float(psm_res.did_pvalue),
+                                }
+                            },
+                            "n_obs": int(psm_res.n_obs_after_match),
+                        }
+                    else:
+                        raise ValueError("insufficient treatment/post variation for PSMDID")
+                else:
+                    raise ValueError("falling back to cross-sectional propensity matching")
+            except Exception:
+                # Propensity-score nearest-neighbor matched ATT via statsmodels Logit
                 try:
-                    df_soe = df[df["is_soe"] == 1]
-                    df_priv = df[df["is_soe"] == 0]
-
-                    if not df_soe.empty:
-                        ols_soe = OLSRegression(df_soe, y="roa")
-                        tables["table4_soe"] = ols_soe.fit(
-                            formula="roa ~ political_connection + size + age + leverage",
-                            cluster="ts_code",
-                        )
-                    if not df_priv.empty:
-                        ols_priv = OLSRegression(df_priv, y="roa")
-                        tables["table4_private"] = ols_priv.fit(
-                            formula="roa ~ political_connection + size + age + leverage",
-                            cluster="ts_code",
-                        )
+                    covs = [c for c in ("size", "age", "leverage") if c in work.columns]
+                    sub_m = work.dropna(subset=["roa", "political_connection", *covs]).copy()
+                    d_vec = (pd.to_numeric(sub_m["political_connection"], errors="coerce") > 0).astype(int)
+                    X_ps = sm.add_constant(sub_m[covs].apply(pd.to_numeric, errors="coerce"), has_constant="add")
+                    ps = sm.Logit(d_vec, X_ps).fit(disp=0).predict(X_ps).to_numpy(dtype=float)
+                    y_m = pd.to_numeric(sub_m["roa"], errors="coerce").to_numpy(dtype=float)
+                    tr_idx = np.flatnonzero(d_vec.to_numpy() == 1)
+                    co_idx = np.flatnonzero(d_vec.to_numpy() == 0)
+                    nn = np.argmin(np.abs(ps[tr_idx, None] - ps[None, co_idx]), axis=1)
+                    diffs = y_m[tr_idx] - y_m[co_idx[nn]]
+                    att_m = float(np.mean(diffs))
+                    se_m = float(np.std(diffs, ddof=1) / max(np.sqrt(len(diffs)), 1.0)) if len(diffs) > 1 else 0.0
+                    tables["table1_psm"] = {
+                        "status": "ok",
+                        "coefficients": {"ATE": {"coef": att_m, "se": se_m}},
+                        "n_obs": int(2 * len(tr_idx)),
+                    }
                 except Exception as exc:
-                    tables["table4_heterogeneity"] = {"status": "error", "error": str(exc)}
+                    tables["table1_psm"] = {"status": "error", "error": str(exc)}
+
+            # ── 3. IV: exogenous political turnover events via IVPanel ──────
+            iv_col = next((c for c in ("turnover_shock", "iv", "instrument") if c in work.columns), None)
+            if iv_col and "loan_availability" in work.columns and "political_connection" in work.columns:
+                try:
+                    from scripts.research_framework.iv_panel import IVPanel
+
+                    covs = [c for c in ("size", "age", "leverage") if c in work.columns]
+                    u_col = "ts_code" if "ts_code" in work.columns else "_unit"
+                    t_col = "year" if "year" in work.columns else "_year"
+                    iv_df = work.copy()
+                    if u_col not in iv_df.columns:
+                        iv_df[u_col] = np.arange(len(iv_df))
+                    if t_col not in iv_df.columns:
+                        iv_df[t_col] = 2020
+                    iv_mod = IVPanel(
+                        iv_df,
+                        y_var="loan_availability",
+                        x_vars=["political_connection"],
+                        iv_vars=[iv_col],
+                        unit_var=u_col,
+                        time_var=t_col,
+                        w_vars=covs,
+                    )
+                    iv_res = iv_mod.fit(method="iv")
+                    p_key = "political_connection" if "political_connection" in iv_res.params.index else "endog"
+                    tables["table1_iv"] = {
+                        "status": "ok",
+                        "coefficients": {
+                            "political_connection": {
+                                "coef": float(iv_res.params[p_key]),
+                                "se": float(iv_res.std_errors[p_key]),
+                                "pval": float(iv_res.pvalues[p_key]),
+                            }
+                        },
+                        "n_obs": int(iv_res.nobs),
+                    }
+                except Exception as exc:
+                    tables["table1_iv"] = {"status": "error", "error": str(exc)}
+            else:
+                tables["table1_iv"] = {"status": "skipped", "reason": "no excluded instrument column (turnover_shock)"}
+
+            # ── 4. Mechanism: bank loan channel ─────────────────────────────
+            tables["table2_loan"] = _fit_ols_table(work, "loan_availability", base_x)
+
+            # ── 5. Heterogeneity: SOE vs. private firms ─────────────────────
+            if "is_soe" in work.columns:
+                df_soe = work[work["is_soe"] == 1]
+                df_priv = work[work["is_soe"] == 0]
+                if not df_soe.empty:
+                    tables["table4_soe"] = _fit_ols_table(df_soe, "roa", base_x)
+                if not df_priv.empty:
+                    tables["table4_private"] = _fit_ols_table(df_priv, "roa", base_x)
 
             return {"status": "success", "tables": tables}
 

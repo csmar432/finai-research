@@ -55,6 +55,9 @@ __all__ = [
     "RobustnessTest",
     "RobustnessReport",
     "oster_bounds",
+    "apply_fdr_correction",
+    "summarize_robustness_with_fdr",
+    "run_with_fdr_correction",
 ]
 
 _log = logging.getLogger("robustness_runner")
@@ -861,29 +864,118 @@ class RobustnessRunner:
         """Return the inventory of orphan-engine method names."""
         return list(cls._METHOD_DISPATCH.keys())
 
-    def _get_result(self, df_sub: pd.DataFrame) -> tuple[float, float, float]:
-        """在子样本上运行 DID 回归。"""
+    def _build_did_series(self, df_sub: pd.DataFrame) -> pd.Series:
+        """Build the DID treatment regressor column aligned with df_sub.index.
+
+        When ``treat_var`` is a time-invariant unit group dummy (``Treat_i``) and
+        ``time_var`` is binary ``{0, 1}`` (``Post_t``), forms ``Treat_i * Post_t``.
+        When ``treat_var`` is already a time-varying DID indicator (``D_{it}``) or
+        ``time_var`` is a multi-period calendar column (e.g. ``year``), uses
+        ``df_sub[self.treat_var]`` directly so calendar years do not rescale ``D_{it}``.
+        """
+        d_ser = pd.to_numeric(df_sub[self.treat_var], errors="coerce").astype(float)
+        t_ser = pd.to_numeric(df_sub[self.time_var], errors="coerce").astype(float)
+        is_binary_time = set(t_ser.dropna().unique()).issubset({0.0, 1.0})
+        if not is_binary_time:
+            return d_ser.rename("__did_target__")
+
+        # Determine on self.df whether treat_var is a time-invariant group indicator
+        if self.unit_var and self.unit_var in self.df.columns and self.df[self.unit_var].nunique() >= 2:
+            varies_within_unit = bool(
+                self.df.groupby(self.unit_var, observed=True)[self.treat_var].nunique().max() > 1
+            )
+            is_group_dummy = not varies_within_unit
+        else:
+            base_d = pd.to_numeric(self.df[self.treat_var], errors="coerce")
+            base_t = pd.to_numeric(self.df[self.time_var], errors="coerce")
+            is_group_dummy = bool(((base_d > 0) & (base_t == 0)).any())
+
+        if is_group_dummy:
+            return (d_ser * t_ser).rename("__did_target__")
+        return d_ser.rename("__did_target__")
+
+    def _fit_ols_did(
+        self,
+        df_sub: pd.DataFrame,
+        *,
+        y_var: str | None = None,
+        x_vars: list[str] | None = None,
+    ) -> tuple[float, float, float]:
+        """Run OLS/TWFE DID regression resolving treatment coefficient by exact column name."""
         try:
             import statsmodels.api as sm
 
-            did_col = df_sub[self.treat_var].astype(float) * df_sub[self.time_var].astype(float)
-            X = sm.add_constant(
-                pd.concat([df_sub[self.x_vars], did_col], axis=1).fillna(0)
-            )
-            y = df_sub[self.y_var].astype(float).values
-            model = sm.OLS(y, X.values).fit(cov_type="HC1")
+            y_col = y_var or self.y_var
+            covs = [c for c in (self.x_vars if x_vars is None else x_vars) if c in df_sub.columns]
+            did_col = self._build_did_series(df_sub)
+            y_ser = pd.to_numeric(df_sub[y_col], errors="coerce").astype(float)
+            x_raw = pd.concat(
+                [df_sub[covs].apply(pd.to_numeric, errors="coerce"), did_col],
+                axis=1,
+            ).fillna(0.0)
+            valid = y_ser.notna()
+            if int(valid.sum()) <= x_raw.shape[1] + 1:
+                return (np.nan, np.nan, 1.0)
 
-            # 找 DID 系数（第 len(x_vars)+1 个）
-            did_idx = len(self.x_vars)
-            if did_idx < len(model.params):
-                return (
-                    float(model.params[did_idx]),
-                    float(model.bse[did_idx]),
-                    float(model.pvalues[did_idx]),
-                )
+            y_v = y_ser.loc[valid].to_numpy(dtype=float)
+            x_df_v = x_raw.loc[valid].copy()
+
+            # Absorb unit & time FEs on genuine multi-period panels when DID varies within FE
+            u_col = self.unit_var if (self.unit_var and self.unit_var in df_sub.columns) else None
+            t_col = None
+            if self.time_var and self.time_var in df_sub.columns:
+                if self.time_var == "post" and "year" in df_sub.columns and df_sub.loc[valid, "year"].nunique() >= 2:
+                    t_col = "year"
+                elif df_sub.loc[valid, self.time_var].nunique() >= 2:
+                    t_col = self.time_var
+
+            fe_dof = 0
+            if (
+                u_col is not None
+                and t_col is not None
+                and u_col != t_col
+                and df_sub.loc[valid, u_col].nunique() >= 2
+                and len(y_v) > df_sub.loc[valid, u_col].nunique() + df_sub.loc[valid, t_col].nunique() + x_df_v.shape[1]
+            ):
+                from scripts.research_framework.gold_tables import _absorb_twoway
+
+                u_grp = df_sub.loc[valid, u_col]
+                t_grp = df_sub.loc[valid, t_col]
+                work_df = pd.concat([pd.Series(y_v, index=x_df_v.index, name="__y__"), x_df_v], axis=1)
+                dm_df = _absorb_twoway(work_df, list(work_df.columns), u_grp, t_grp)
+                if float(dm_df["__did_target__"].std(ddof=0)) > 1e-10:
+                    y_v = dm_df["__y__"].to_numpy(dtype=float)
+                    x_df_v = dm_df.drop(columns=["__y__"])
+                    fe_dof = int(u_grp.nunique()) + int(t_grp.nunique()) - 1
+            elif t_col is not None and t_col not in x_df_v.columns and t_col != self.treat_var:
+                t_num = pd.to_numeric(df_sub.loc[valid, t_col], errors="coerce").fillna(0.0)
+                if float(t_num.std()) > 1e-10:
+                    x_df_v.insert(0, "__time_ctrl__", t_num)
+
+            X_df = sm.add_constant(x_df_v, prepend=True, has_constant="add")
+            model = sm.OLS(y_v, X_df).fit(cov_type="HC1")
+            if "__did_target__" in model.params.index:
+                coef = float(model.params["__did_target__"])
+                se = float(model.bse["__did_target__"])
+                if fe_dof > 0:
+                    n_obs = len(y_v)
+                    k_x = X_df.shape[1]
+                    adj = np.sqrt(max(n_obs - k_x, 1) / max(n_obs - k_x - fe_dof + 1, 1))
+                    se *= float(adj)
+                    from scipy import stats as _sp_stats
+
+                    t_stat = coef / se if se > 0 else 0.0
+                    pval = float(2.0 * (1.0 - _sp_stats.t.cdf(abs(t_stat), df=max(n_obs - k_x - fe_dof + 1, 1))))
+                else:
+                    pval = float(model.pvalues["__did_target__"])
+                return (coef, se, pval)
         except Exception as exc:
             _log.warning(f"[RobustnessRunner] DID regression failed: {exc}")
         return (np.nan, np.nan, 1.0)
+
+    def _get_result(self, df_sub: pd.DataFrame) -> tuple[float, float, float]:
+        """在子样本上运行 DID 回归。"""
+        return self._fit_ols_did(df_sub)
 
     # ── Test implementations ──────────────────────────────────────────
 
@@ -913,35 +1005,113 @@ class RobustnessRunner:
         )
 
     def _test_placebo(self, config: dict) -> RobustnessTest:
-        """Permutation-based placebo test (randomized treatment assignment).
+        """Permutation-based placebo test (unit-level randomized treatment assignment).
 
-        Repeats the treatment assignment 500 times and compares the observed
-        DID coefficient to the distribution of placebo coefficients.
+        Permutes treatment assignment across units (preserving panel time structure)
+        and compares the observed DID coefficient against the randomization distribution.
         """
-        n_permutations = 500
-        # 硬编码随机种子（确保可复现性；之前 SEED 未定义触发 NameError）
-        rng = np.random.default_rng(42)
+        n_permutations = int(config.get("n_permutations", 500))
+        seed = int(config.get("seed", 42))
+        rng = np.random.default_rng(seed)
         df_p = self.df.copy()
-        p_treat = float(df_p[self.treat_var].mean())
 
-        # Store results from all permutations
-        placebo_coefs = np.zeros(n_permutations)
+        obs_coef, _, _ = self._get_result(df_p)
 
-        for i in range(n_permutations):
-            df_b = df_p.copy()
-            df_b["placebo_treat"] = rng.choice(
-                [0, 1], size=len(df_p), p=[1 - p_treat, p_treat]
+        placebo_coefs = np.full(n_permutations, np.nan, dtype=float)
+        placebo_pvals = np.full(n_permutations, np.nan, dtype=float)
+
+        has_units = bool(
+            self.unit_var and self.unit_var in df_p.columns and df_p[self.unit_var].nunique() >= 2
+        )
+        t_ser_raw = pd.to_numeric(df_p[self.time_var], errors="coerce") if self.time_var in df_p.columns else pd.Series(dtype=float)
+        is_binary_time = not t_ser_raw.empty and set(t_ser_raw.dropna().unique()).issubset({0.0, 1.0})
+
+        # Precompute unit-level permutation structure for speed and exactness
+        u_codes = None
+        unit_vals_to_permute = None
+        cal_vals = None
+        post_for_perm = None
+        perm_mode = "row"
+
+        if has_units:
+            u_codes, uniques = pd.factorize(df_p[self.unit_var], sort=False)
+            n_units = len(uniques)
+            d_num = pd.to_numeric(df_p[self.treat_var], errors="coerce").fillna(0.0)
+            varies_within_unit = bool(
+                df_p.groupby(self.unit_var, observed=True)[self.treat_var].nunique().max() > 1
             )
+            cal_col = None
+            if not is_binary_time and self.time_var in df_p.columns and df_p[self.time_var].nunique() >= 2:
+                cal_col = self.time_var
+            else:
+                for cand in ("year", "period", "time", "date"):
+                    if cand in df_p.columns and df_p[cand].nunique() >= 2:
+                        cal_col = cand
+                        break
+
+            if not varies_within_unit:
+                # treat_var is a unit-level group indicator (Treat_i)
+                unit_df = pd.DataFrame({"u": u_codes, "d": d_num.to_numpy(dtype=float)})
+                unit_vals_to_permute = unit_df.groupby("u", sort=True)["d"].max().to_numpy(dtype=float)
+                if "post" in df_p.columns and not is_binary_time:
+                    post_for_perm = pd.to_numeric(df_p["post"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+                    perm_mode = "unit_times_post"
+                else:
+                    perm_mode = "unit_direct"
+            elif cal_col is not None:
+                # Permute first-treatment time g_i (inf for never-treated) across units
+                cal_vals = pd.to_numeric(df_p[cal_col], errors="coerce").to_numpy(dtype=float)
+                unit_g = np.full(n_units, np.inf, dtype=float)
+                treated_mask = d_num.to_numpy(dtype=float) > 0
+                if np.any(treated_mask):
+                    tr_df = pd.DataFrame({"u": u_codes[treated_mask], "t": cal_vals[treated_mask]})
+                    g_min = tr_df.groupby("u")["t"].min()
+                    unit_g[g_min.index.to_numpy(dtype=int)] = g_min.to_numpy(dtype=float)
+                unit_vals_to_permute = unit_g
+                perm_mode = "unit_cohort"
+            else:
+                # Binary time without separate calendar column: permute unit ever-treated * post
+                unit_df = pd.DataFrame({"u": u_codes, "d": (d_num.to_numpy(dtype=float) > 0).astype(float)})
+                unit_vals_to_permute = unit_df.groupby("u", sort=True)["d"].max().to_numpy(dtype=float)
+                if "post" in df_p.columns and df_p["post"].nunique() >= 2:
+                    p_raw = pd.to_numeric(df_p["post"], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+                    # Guard against post==did (0 on all controls): if post equals treat_var, infer period from row order within unit
+                    if np.array_equal(p_raw, (d_num.to_numpy(dtype=float) > 0).astype(float)):
+                        within_idx = df_p.groupby(self.unit_var, sort=False).cumcount().to_numpy(dtype=float)
+                        med_idx = float(np.median(within_idx))
+                        post_for_perm = (within_idx >= max(med_idx, 1.0)).astype(float)
+                    else:
+                        post_for_perm = p_raw
+                    perm_mode = "unit_times_post"
+                else:
+                    perm_mode = "row"
+
+        raw_treat_arr = pd.to_numeric(df_p[self.treat_var], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+        df_b = df_p.copy()
+        for i in range(n_permutations):
+            if perm_mode == "unit_direct" and unit_vals_to_permute is not None and u_codes is not None:
+                perm_u = rng.permutation(unit_vals_to_permute)
+                df_b[self.treat_var] = perm_u[u_codes]
+            elif perm_mode == "unit_times_post" and unit_vals_to_permute is not None and u_codes is not None and post_for_perm is not None:
+                perm_u = rng.permutation(unit_vals_to_permute)
+                df_b[self.treat_var] = perm_u[u_codes] * post_for_perm
+            elif perm_mode == "unit_cohort" and unit_vals_to_permute is not None and u_codes is not None and cal_vals is not None:
+                perm_g = rng.permutation(unit_vals_to_permute)
+                df_b[self.treat_var] = (cal_vals >= perm_g[u_codes]).astype(float)
+            else:
+                df_b[self.treat_var] = rng.permutation(raw_treat_arr)
+
             try:
-                coef, se, pval = self._get_result(df_b)
-                if not np.isnan(coef):
+                coef, _, pval = self._get_result(df_b)
+                if np.isfinite(coef):
                     placebo_coefs[i] = coef
+                    placebo_pvals[i] = float(pval) if np.isfinite(pval) else 1.0
             except Exception:
                 placebo_coefs[i] = np.nan
+                placebo_pvals[i] = np.nan
 
-        # Remove failed permutations
-        valid = ~np.isnan(placebo_coefs)
-        if valid.sum() < 10:
+        valid = np.isfinite(placebo_coefs)
+        if int(valid.sum()) < 10 or not np.isfinite(obs_coef):
             return RobustnessTest(
                 test_name="Placebo (Randomized)",
                 test_type="Placebo",
@@ -950,33 +1120,32 @@ class RobustnessRunner:
                 did_pval=1.0,
                 is_consistent=False,
                 is_significant=False,
-                note=f"Only {valid.sum()} valid permutations (need ≥10)",
+                note=f"Only {int(valid.sum())} valid permutations (need ≥10)",
                 details={"n_permutations": n_permutations, "valid": int(valid.sum())},
             )
 
-        # Get observed coefficient
-        obs_result = self._get_result(df_p)
-        obs_coef = obs_result[0]
-
-        # Compute p-value: fraction of |placebo| >= |observed|
-        p_value = np.mean(np.abs(placebo_coefs[valid]) >= np.abs(obs_coef))
+        valid_coefs = placebo_coefs[valid]
+        valid_pvals = placebo_pvals[valid]
+        p_value = float((1 + np.sum(np.abs(valid_coefs) >= abs(obs_coef))) / (len(valid_coefs) + 1))
 
         return RobustnessTest(
             test_name="Placebo (Randomized)",
             test_type="Placebo",
-            did_coef=obs_coef,
-            did_se=np.nan,
+            did_coef=float(obs_coef),
+            did_se=float(np.std(valid_coefs, ddof=1)),
             did_pval=p_value,
             is_consistent=True,
-            is_significant=p_value < 0.05,
-            note=f"{p_value:.3f} of {valid.sum()} placebo |coef| >= |{obs_coef:.3f}|",
+            is_significant=bool(p_value < 0.05),
+            note=f"p={p_value:.3f} across {len(valid_coefs)} unit-level permutations (|obs|={abs(obs_coef):.3f})",
             details={
                 "n_permutations": n_permutations,
-                "valid_permutations": int(valid.sum()),
-                "placebo_mean": float(np.mean(placebo_coefs[valid])),
-                "placebo_std": float(np.std(placebo_coefs[valid])),
-                "placebo_5pct": float(np.percentile(placebo_coefs[valid], 5)),
-                "placebo_95pct": float(np.percentile(placebo_coefs[valid], 95)),
+                "valid_permutations": int(len(valid_coefs)),
+                "placebo_mean": float(np.mean(valid_coefs)),
+                "placebo_std": float(np.std(valid_coefs)),
+                "placebo_5pct": float(np.percentile(valid_coefs, 5)),
+                "placebo_95pct": float(np.percentile(valid_coefs, 95)),
+                "placebo_coefs": valid_coefs.tolist(),
+                "placebo_pvals": valid_pvals.tolist(),
                 "interpretation": "Significant if p_value < 0.05",
             },
         )
@@ -1065,120 +1234,163 @@ class RobustnessRunner:
         )
 
     def _get_result_with_y(self, df: pd.DataFrame, y_var: str) -> tuple[float, float, float]:
-        try:
-            import statsmodels.api as sm
-            did_col = df[self.treat_var].astype(float) * df[self.time_var].astype(float)
-            X = sm.add_constant(pd.concat([df[self.x_vars], did_col], axis=1).fillna(0))
-            y = df[y_var].astype(float).values
-            model = sm.OLS(y, X.values).fit(cov_type="HC1")
-            did_idx = len(self.x_vars)
-            if did_idx < len(model.params):
-                return (
-                    float(model.params[did_idx]),
-                    float(model.bse[did_idx]),
-                    float(model.pvalues[did_idx]),
-                )
-        except Exception:  # noqa: S110
-            pass
-        return (np.nan, np.nan, 1.0)
+        return self._fit_ols_did(df, y_var=y_var)
+
+    @staticmethod
+    def _extract_iv_param(iv_result: Any, target_name: str) -> tuple[float, float, float]:
+        """Extract (coef, se, pval) for target_name (or linearmodels 'endog') from IVPanel result."""
+        if iv_result is None or not hasattr(iv_result, "params"):
+            return (np.nan, np.nan, 1.0)
+        params = iv_result.params
+        pvals = getattr(iv_result, "pvalues", None)
+        ses = getattr(iv_result, "std_errors", getattr(iv_result, "bse", None))
+        key = None
+        for cand in (target_name, "endog"):
+            if cand in params.index:
+                key = cand
+                break
+        if key is None:
+            for idx_name in params.index:
+                s_name = str(idx_name)
+                if target_name in s_name or s_name.startswith("endog"):
+                    key = idx_name
+                    break
+        if key is None:
+            return (np.nan, np.nan, 1.0)
+        coef = float(params[key])
+        se = float(ses[key]) if ses is not None and key in ses.index else np.nan
+        pval = float(pvals[key]) if pvals is not None and key in pvals.index else 1.0
+        return (coef, se, pval)
+
+    def _resolve_iv_cols(self, df_sub: pd.DataFrame, config: dict) -> list[str]:
+        """Find valid excluded instrument columns in df_sub."""
+        explicit = config.get("iv_vars")
+        if isinstance(explicit, str):
+            explicit = [explicit]
+        if explicit:
+            return [c for c in explicit if c in df_sub.columns]
+        if config.get("iv_var") and config["iv_var"] in df_sub.columns:
+            return [config["iv_var"]]
+        reserved = {self.y_var, self.treat_var, self.time_var, self.unit_var, *self.x_vars}
+        iv_candidates = ["iv", "instrument", "z", "excluded_iv", "instrument_var"]
+        for c in iv_candidates:
+            if c in df_sub.columns and c not in reserved:
+                return [c]
+        return []
 
     def _test_iv(self, config: dict) -> RobustnessTest:
         """工具变量检验：委托 IVPanel 执行 2SLS。
 
-        Falls back to NaN (with informative note) if IVPanel is unavailable
-        or the data lacks an instrument column.
+        Skips cleanly with informative status if no valid instrument column exists.
         """
-        # Look for an instrument column in df (common conventions: iv, instrument, z, excluded)
-        iv_candidates = ["iv", "instrument", "z", "excluded_iv", "instrument_var"]
-        iv_col = next(
-            (c for c in iv_candidates if c in self.df.columns),
-            config.get("iv_var"),
-        )
-        if iv_col is None or iv_col not in self.df.columns:
+        iv_cols = self._resolve_iv_cols(self.df, config)
+        if not iv_cols:
             return RobustnessTest(
                 test_name="IV Robustness",
                 test_type="Instrumental Variable",
                 did_coef=np.nan, did_se=np.nan, did_pval=1.0,
-                note="No instrument column found (looked for: iv, instrument, z, excluded_iv)",
+                is_consistent=False, is_significant=False,
+                note="Skipped: no instrument column found (looked for: iv, instrument, z, excluded_iv)",
+                details={"status": "skipped", "reason": "no_valid_instrument"},
             )
         try:
             from scripts.research_framework.iv_panel import IVPanel
+
+            w_vars = [c for c in self.x_vars if c in self.df.columns and c not in iv_cols and c != self.treat_var]
             iv_engine = IVPanel(
                 df=self.df,
                 y_var=self.y_var,
-                treat_var=self.treat_var,
-                instrument_var=iv_col,
-                x_vars=self.x_vars,
+                x_vars=[self.treat_var],
+                iv_vars=iv_cols,
                 unit_var=self.unit_var,
                 time_var=self.time_var,
-                cluster_var=self.unit_var,
+                w_vars=w_vars,
             )
-            iv_result = iv_engine.fit(method="2sls")
-            coef = float(getattr(iv_result, "coef", np.nan))
-            se = float(getattr(iv_result, "se", np.nan))
-            pval = float(getattr(iv_result, "pval", 1.0))
+            cl = self.unit_var if (self.unit_var and self.unit_var in self.df.columns) else None
+            iv_result = iv_engine.fit(method="iv", cluster_var=cl)
+            coef, se, pval = self._extract_iv_param(iv_result, self.treat_var)
             if not np.isfinite(coef):
-                raise ValueError("IVPanel returned non-finite coefficient")
+                from scripts.research_framework.causal_router import CausalMethodRouter
+
+                contract = CausalMethodRouter().route(
+                    self.df,
+                    method="iv",
+                    y_var=self.y_var,
+                    endog_var=self.treat_var,
+                    iv_vars=iv_cols,
+                    exog_vars=w_vars,
+                    use_iv_panel=False,
+                )
+                coef, se, pval = contract.estimate, contract.se, contract.pval
+            if not np.isfinite(coef):
+                raise ValueError("IV estimation returned non-finite coefficient")
             return RobustnessTest(
                 test_name="IV Robustness (2SLS)",
                 test_type="Instrumental Variable",
                 did_coef=coef, did_se=se, did_pval=pval,
-                is_consistent=(coef * self.baseline_result.get("coef", 0) > 0),
-                is_significant=(pval < 0.05),
-                note=f"iv_col={iv_col}",
+                is_consistent=bool(coef * self.baseline_result.get("coef", 0) > 0),
+                is_significant=bool(pval < 0.05),
+                note=f"iv_cols={iv_cols}",
+                details={"status": "ok", "iv_vars": iv_cols},
             )
         except Exception as exc:
             return RobustnessTest(
                 test_name="IV Robustness",
                 test_type="Instrumental Variable",
                 did_coef=np.nan, did_se=np.nan, did_pval=1.0,
+                is_consistent=False, is_significant=False,
                 note=f"IVPanel failed: {type(exc).__name__}: {exc}",
+                details={"status": "error", "error": str(exc)},
             )
 
     def _test_wild_bootstrap(self, config: dict) -> RobustnessTest:
-        """Wild Cluster Bootstrap：委托 ModernDiDEngine.wild_bootstrap()。
-
-        Falls back to NaN with informative note if engine is unavailable,
-        no cluster_var is set, or the underlying TWFE fit fails.
-        """
+        """Wild Cluster Bootstrap：委托 ModernDiDEngine.wild_bootstrap()。"""
         B = int(config.get("B", 999))
-        int(config.get("seed", 42))
+        seed = int(config.get("seed", 42))
         bootstrap_type = config.get("bootstrap_type", "rademacher")
         cluster_var = config.get("cluster_var", self.unit_var)
         try:
             from scripts.research_framework.modern_did import ModernDiDEngine
+
+            df_wb = self.df.copy()
+            # Ensure target DID variable is materialized when treat_var is a group indicator
+            df_wb["__wb_did__"] = self._build_did_series(df_wb)
+            t_col = "year" if ("year" in df_wb.columns and df_wb["year"].nunique() > 2) else self.time_var
             engine = ModernDiDEngine(
-                df=self.df,
+                df=df_wb,
                 y_var=self.y_var,
-                treat_var=self.treat_var,
-                time_var=self.time_var,
+                treat_var="__wb_did__",
+                time_var=t_col,
                 unit_var=self.unit_var,
+                x_vars=self.x_vars,
                 cluster_var=cluster_var,
             )
-            # fit() is the entry point; pass df explicitly per signature
-            engine.fit(df=self.df, y=self.y_var, treat=self.treat_var,
-                       post=self.time_var, cluster=cluster_var)
             boot = engine.wild_bootstrap(
-                cluster_var=cluster_var, B=B, bootstrap_type=bootstrap_type
+                cluster_var=cluster_var, B=B, bootstrap_type=bootstrap_type, seed=seed
             )
             coef = float(boot.get("coef", np.nan))
-            se = float(boot.get("se", np.nan))
+            se = float(boot.get("se_cluster", boot.get("se", np.nan)))
             pval = float(boot.get("pval", 1.0))
+            if not np.isfinite(coef):
+                base = engine.did_2x2(cluster_var=cluster_var)
+                coef, se, pval = float(base.coef), float(base.se), float(base.pval)
             if not np.isfinite(coef):
                 raise ValueError(f"Wild bootstrap returned non-finite coefficient: {boot}")
             return RobustnessTest(
                 test_name=f"Wild Bootstrap (B={B})",
                 test_type="Wild Cluster Bootstrap",
                 did_coef=coef, did_se=se, did_pval=pval,
-                is_consistent=(coef * self.baseline_result.get("coef", 0) > 0),
-                is_significant=(pval < 0.05),
+                is_consistent=bool(coef * self.baseline_result.get("coef", 0) > 0),
+                is_significant=bool(pval < 0.05),
                 note=f"bootstrap_type={bootstrap_type}, cluster={cluster_var}",
+                details=boot if isinstance(boot, dict) else {},
             )
         except Exception as exc:
             return RobustnessTest(
                 test_name="Wild Bootstrap",
                 test_type="Wild Cluster Bootstrap",
                 did_coef=np.nan, did_se=np.nan, did_pval=1.0,
+                is_consistent=False, is_significant=False,
                 note=f"ModernDiDEngine.wild_bootstrap failed: {type(exc).__name__}: {exc}",
             )
 
@@ -1298,22 +1510,7 @@ class RobustnessRunner:
         )
 
     def _get_result_with_x(self, df: pd.DataFrame, x_vars: list) -> tuple[float, float, float]:
-        try:
-            import statsmodels.api as sm
-            did_col = df[self.treat_var].astype(float) * df[self.time_var].astype(float)
-            X = sm.add_constant(pd.concat([df[x_vars], did_col], axis=1).fillna(0))
-            y = df[self.y_var].astype(float).values
-            model = sm.OLS(y, X.values).fit(cov_type="HC1")
-            did_idx = len(x_vars)
-            if did_idx < len(model.params):
-                return (
-                    float(model.params[did_idx]),
-                    float(model.bse[did_idx]),
-                    float(model.pvalues[did_idx]),
-                )
-        except Exception:  # noqa: S110
-            pass
-        return (np.nan, np.nan, 1.0)
+        return self._fit_ols_did(df, x_vars=list(x_vars))
 
     # ── Report ──────────────────────────────────────────────────────
 
@@ -1394,23 +1591,24 @@ class RobustnessRunner:
 
         try:
             import statsmodels.api as sm
-            did_col = self.df[self.treat_var].astype(float) * self.df[self.time_var].astype(float)
-            X = sm.add_constant(
-                pd.concat([self.df[self.x_vars], did_col], axis=1).fillna(0)
-            )
-            y = self.df[self.y_var].astype(float).values
-            groups = self.df[new_cluster].values
-            model = sm.OLS(y, X.values).fit(cov_type="cluster", cov_kwds={"groups": groups})
-            did_idx = len(self.x_vars)
-            coef = float(model.params[did_idx])
-            se = float(model.bse[did_idx])
             from scipy import stats
-            t = coef / se
-            # Bug fix: cluster-robust SE 的 p 值自由度应为 G-1（聚类数-1），而非 n-k
-            # 原: df = len(y) - X.shape[1]，高估自由度会使 p 值偏小
-            n_clusters = len(np.unique(groups))
-            dof = max(1, n_clusters - 1)  # 最小为 1，防止除零
-            pval = 2 * (1 - stats.t.cdf(abs(t), df=dof))
+
+            did_col = self._build_did_series(self.df)
+            covs = [c for c in self.x_vars if c in self.df.columns]
+            X_df = sm.add_constant(
+                pd.concat([self.df[covs].apply(pd.to_numeric, errors="coerce"), did_col], axis=1).fillna(0.0),
+                prepend=True,
+                has_constant="add",
+            )
+            y = pd.to_numeric(self.df[self.y_var], errors="coerce").astype(float).values
+            groups = self.df[new_cluster].values
+            model = sm.OLS(y, X_df).fit(cov_type="cluster", cov_kwds={"groups": groups})
+            coef = float(model.params["__did_target__"])
+            se = float(model.bse["__did_target__"])
+            t = coef / se if se > 0 else 0.0
+            n_clusters = len(pd.unique(groups))
+            dof = max(1, n_clusters - 1)
+            pval = float(2 * (1 - stats.t.cdf(abs(t), df=dof)))
         except Exception:
             return RobustnessTest(
                 test_name=f"Cluster ({new_cluster})",
@@ -1443,15 +1641,25 @@ class RobustnessRunner:
 
         try:
             from scripts.research_framework.triple_diff_did import TripleDiffDIDEngine
+
+            df_ddd = self.df.copy()
+            if not pd.api.types.is_numeric_dtype(df_ddd[group3_var]):
+                df_ddd[group3_var] = pd.factorize(df_ddd[group3_var])[0].astype(float)
             engine = TripleDiffDIDEngine(
-                outcome_var=self.y_var, treatment_var=self.treat_var,
-                time_var=self.time_var, unit_var=self.unit_var,
+                df=df_ddd,
+                y_var=self.y_var,
+                treat_var=self.treat_var,
+                time_var=self.time_var,
+                unit_var=self.unit_var,
                 group3_var=group3_var,
             )
-            result = engine.fit(x_vars=self.x_vars, cluster_var=config.get("cluster"))
-            coef = result.get("coef", np.nan)
-            se = result.get("se", np.nan)
-            pval = result.get("pval", np.nan)
+            result = engine.fit(
+                x_vars=self.x_vars,
+                cluster_var=config.get("cluster") or config.get("cluster_var"),
+            )
+            coef = float(result.coef if hasattr(result, "coef") else result.get("coef", np.nan))
+            se = float(result.se if hasattr(result, "se") else result.get("se", np.nan))
+            pval = float(result.pval if hasattr(result, "pval") else result.get("pval", np.nan))
         except Exception as exc:
             return RobustnessTest(
                 test_name=f"Triple DiD ({group3_var})",
@@ -1677,19 +1885,27 @@ class RobustnessRunner:
                 continue
             try:
                 from scripts.research_framework.triple_diff_did import TripleDiffDIDEngine
+
+                df_ddd = self.df.copy()
+                if not pd.api.types.is_numeric_dtype(df_ddd[gvar]):
+                    df_ddd[gvar] = pd.factorize(df_ddd[gvar])[0].astype(float)
                 engine = TripleDiffDIDEngine(
-                    outcome_var=self.y_var,
-                    treatment_var=self.treat_var,
+                    df=df_ddd,
+                    y_var=self.y_var,
+                    treat_var=self.treat_var,
                     time_var=self.time_var,
                     unit_var=self.unit_var,
                     group3_var=gvar,
                 )
-                result = engine.fit(x_vars=self.x_vars, cluster_var=cluster)
+                result = engine.fit(x_vars=[c for c in self.x_vars if c != gvar], cluster_var=cluster)
+                c_val = float(result.coef if hasattr(result, "coef") else result.get("coef", np.nan))
+                s_val = float(result.se if hasattr(result, "se") else result.get("se", np.nan))
+                p_val = float(result.pval if hasattr(result, "pval") else result.get("pval", np.nan))
                 results.append({
                     "group3_var": gvar,
-                    "coef": result.get("coef", np.nan),
-                    "se": result.get("se", np.nan),
-                    "pval": result.get("pval", np.nan),
+                    "coef": c_val,
+                    "se": s_val,
+                    "pval": p_val,
                 })
             except Exception:
                 continue
@@ -1766,7 +1982,6 @@ class RobustnessRunner:
         """
         exclude_var = config.get("exclude_var", None)
         exclude_values = config.get("exclude_values", [])
-        iv_vars = config.get("iv_vars", None)
 
         df_i = self.df.copy()
 
@@ -1782,18 +1997,53 @@ class RobustnessRunner:
                 note=f"剔除后样本量不足 (N={len(df_i)})",
             )
 
+        iv_cols = self._resolve_iv_cols(df_i, config)
+        if not iv_cols:
+            return RobustnessTest(
+                test_name="IV Subsample",
+                test_type="IV Robustness",
+                did_coef=np.nan, did_se=np.nan, did_pval=1.0,
+                is_consistent=False, is_significant=False,
+                note="Skipped: no valid excluded instrument column found",
+                details={
+                    "status": "skipped",
+                    "reason": "no_valid_instrument",
+                    "exclude_var": exclude_var,
+                    "exclude_values": exclude_values,
+                },
+            )
+
         try:
             from scripts.research_framework.iv_panel import IVPanel
 
             endog_vars = [self.treat_var]
-            w_vars = iv_vars if iv_vars else self.x_vars
+            w_vars = [c for c in self.x_vars if c in df_i.columns and c not in iv_cols and c != self.treat_var]
 
             panel = IVPanel(
-                df_i, y_var=self.y_var, x_vars=endog_vars,
-                unit_var=self.unit_var, time_var=self.time_var,
-                iv_vars=[], w_vars=w_vars,
+                df_i,
+                y_var=self.y_var,
+                x_vars=endog_vars,
+                iv_vars=iv_cols,
+                unit_var=self.unit_var,
+                time_var=self.time_var,
+                w_vars=w_vars,
             )
-            iv_result = panel.fit(method="iv")
+            cl = self.unit_var if (self.unit_var and self.unit_var in df_i.columns) else None
+            iv_result = panel.fit(method="iv", cluster_var=cl)
+            did_coef, did_se, did_pval = self._extract_iv_param(iv_result, self.treat_var)
+            if not np.isfinite(did_coef):
+                from scripts.research_framework.causal_router import CausalMethodRouter
+
+                contract = CausalMethodRouter().route(
+                    df_i,
+                    method="iv",
+                    y_var=self.y_var,
+                    endog_var=self.treat_var,
+                    iv_vars=iv_cols,
+                    exog_vars=w_vars,
+                    use_iv_panel=False,
+                )
+                did_coef, did_se, did_pval = contract.estimate, contract.se, contract.pval
         except Exception as exc:
             return RobustnessTest(
                 test_name="IV Subsample",
@@ -1802,25 +2052,6 @@ class RobustnessRunner:
                 is_consistent=False, is_significant=False,
                 note=f"IV estimation failed: {exc}",
             )
-
-        did_coef = np.nan
-        did_se = np.nan
-        did_pval = np.nan
-
-        if iv_result is not None and hasattr(iv_result, "params"):
-            params_dict = dict(zip([str(n) for n in iv_result.params.index], iv_result.params.values))
-            pvals_dict = dict(zip([str(n) for n in iv_result.pvalues.index], iv_result.pvalues.values))
-            for name, val in params_dict.items():
-                if self.treat_var in name:
-                    did_coef = float(val)
-                    did_pval = float(pvals_dict.get(name, 1.0))
-                    try:
-                        if hasattr(iv_result, "bse"):
-                            se_dict = dict(zip([str(n) for n in iv_result.bse.index], iv_result.bse.values))
-                            did_se = float(se_dict.get(name, np.nan))
-                    except Exception:  # noqa: S110
-                        pass
-                    break
 
         if np.isnan(did_coef):
             return RobustnessTest(
@@ -1837,7 +2068,7 @@ class RobustnessRunner:
         note_parts = []
         if exclude_values:
             note_parts.append(f"excl.{exclude_var}={exclude_values}")
-        note_parts.append(f"IV on {self.treat_var}, N={len(df_i)}")
+        note_parts.append(f"IV={iv_cols} on {self.treat_var}, N={len(df_i)}")
 
         return RobustnessTest(
             test_name="IV Subsample",
@@ -1846,6 +2077,8 @@ class RobustnessRunner:
             is_consistent=is_consistent, is_significant=is_significant,
             note=", ".join(note_parts),
             details={
+                "status": "ok",
+                "iv_vars": iv_cols,
                 "exclude_var": exclude_var,
                 "exclude_values": exclude_values,
                 "n_obs": len(df_i),
@@ -1885,28 +2118,29 @@ class RobustnessRunner:
         if drop_incomplete:
             df_l = df_l.dropna(subset=[lag_col])
 
-        x_vars_lagged = [lag_col] + self.x_vars
+        x_vars_lagged = [lag_col] + [c for c in self.x_vars if c in df_l.columns and c != lag_col]
 
         try:
             import statsmodels.api as sm
 
-            did_col = df_l[self.treat_var].astype(float) * df_l[self.time_var].astype(float)
-            x_data = pd.concat([df_l[x_vars_lagged], did_col], axis=1).fillna(0)
-            X = sm.add_constant(x_data.values)
-            y = df_l[self.y_var].astype(float).values
-            model = sm.OLS(y, X).fit(cov_type="HC1")
+            did_col = self._build_did_series(df_l)
+            X_df = sm.add_constant(
+                pd.concat(
+                    [df_l[x_vars_lagged].apply(pd.to_numeric, errors="coerce"), did_col],
+                    axis=1,
+                ).fillna(0.0),
+                prepend=True,
+                has_constant="add",
+            )
+            y = pd.to_numeric(df_l[self.y_var], errors="coerce").astype(float)
+            model = sm.OLS(y, X_df).fit(cov_type="HC1")
 
-            did_idx = len(x_vars_lagged)
-            if did_idx < len(model.params):
-                did_coef = float(model.params[did_idx])
-                did_se = float(model.bse[did_idx])
-                did_pval = float(model.pvalues[did_idx])
-            else:
-                did_coef, did_se, did_pval = np.nan, np.nan, 1.0
+            did_coef = float(model.params["__did_target__"])
+            did_se = float(model.bse["__did_target__"])
+            did_pval = float(model.pvalues["__did_target__"])
 
-            lag_idx = 0 if did_idx > 0 else None
-            lag_coef = float(model.params[lag_idx]) if lag_idx is not None and lag_idx < len(model.params) else np.nan
-            lag_pval = float(model.pvalues[lag_idx]) if lag_idx is not None and lag_idx < len(model.pvalues) else np.nan
+            lag_coef = float(model.params[lag_col]) if lag_col in model.params.index else np.nan
+            lag_pval = float(model.pvalues[lag_col]) if lag_col in model.pvalues.index else np.nan
         except Exception as exc:
             return RobustnessTest(
                 test_name=f"Lagged DV (lag-{n_lags})",
@@ -1935,38 +2169,73 @@ class RobustnessRunner:
 
     def _test_oster_bounds(self, config: dict) -> RobustnessTest:
         """Oster (2019) 敏感性分析：选择偏差边界检验。"""
+        df_oster = self.df.copy()
+        df_oster["__oster_treat__"] = self._build_did_series(df_oster)
+        full_controls = list(config.get("control_vars") or self.x_vars)
+        full_controls = [c for c in full_controls if c in df_oster.columns and c != "__oster_treat__"]
+
+        fe_cols = config.get("fe_cols")
+        if fe_cols is None:
+            cand_time = "year" if ("year" in df_oster.columns and df_oster["year"].nunique() > 2) else self.time_var
+            fe_cols = [
+                c
+                for c in (self.unit_var, cand_time)
+                if c and c in df_oster.columns and c not in {self.y_var, self.treat_var, "__oster_treat__", *full_controls}
+            ]
+            # Avoid absorbing unit FE if treatment does not vary within units
+            if self.unit_var in fe_cols and df_oster.groupby(self.unit_var, observed=True)["__oster_treat__"].nunique().max() <= 1:
+                fe_cols = [c for c in fe_cols if c != self.unit_var]
+
         oster_res = oster_bounds(
-            df=self.df,
+            df=df_oster,
             y_var=self.y_var,
-            treatment_var=self.treat_var,
-            x_vars=self.x_vars,
-            control_vars=config.get("control_vars", []),
+            treatment_var="__oster_treat__",
+            x_vars=[],
+            control_vars=full_controls,
             r2_max_options=config.get("r2_max_options"),
             cluster_var=None,
+            fe_cols=fe_cols or None,
         )
-        r2_key = str(config.get("r2_max_options", [0.5, 0.7, 0.9, 1.0])[-1])
-        adjusted_beta = oster_res["delta_values"].get(r2_key, {}).get(
-            "adjusted_beta", oster_res["beta_full"]
-        )
-        delta_val = oster_res["delta_values"].get(r2_key, {}).get("delta", "inf")
+        oster_13 = oster_res.get("oster_13")
+        if isinstance(oster_13, dict) and config.get("r2_max_options") is None:
+            adjusted_beta = float(oster_13.get("adjusted_beta", oster_res["beta_full"]))
+            delta_val = oster_13.get("delta", "inf")
+            r2_label = f"{float(oster_13.get('r2_max', 1.0)):.3f}"
+            is_consistent = bool(
+                oster_13.get("passes_delta_1", True)
+                and (
+                    (adjusted_beta > 0 and oster_res["beta_full"] > 0)
+                    or (adjusted_beta < 0 and oster_res["beta_full"] < 0)
+                )
+            )
+            is_sig = bool(oster_13.get("excludes_zero", not np.isnan(adjusted_beta) and abs(adjusted_beta) > 1e-6))
+        else:
+            opts = config.get("r2_max_options") or [0.5, 0.7, 0.9, 1.0]
+            r2_label = str(opts[-1])
+            entry = oster_res["delta_values"].get(r2_label, {})
+            adjusted_beta = float(entry.get("adjusted_beta", oster_res["beta_full"]))
+            delta_val = entry.get("delta", "inf")
+            is_consistent = bool(
+                (adjusted_beta > 0 and oster_res["beta_restricted"] > 0)
+                or (adjusted_beta < 0 and oster_res["beta_restricted"] < 0)
+            )
+            is_sig = bool(not np.isnan(adjusted_beta) and abs(adjusted_beta) > 1e-6)
 
         return RobustnessTest(
-            test_name=f"Oster Bounds (R²_max={r2_key})",
+            test_name=f"Oster Bounds (R²_max={r2_label})",
             test_type="Oster (2019)",
             did_coef=float(adjusted_beta),
             did_se=0.0,
             did_pval=np.nan,
-            is_consistent=(
-                (adjusted_beta > 0 and oster_res["beta_restricted"] > 0) or
-                (adjusted_beta < 0 and oster_res["beta_restricted"] < 0)
-            ),
-            is_significant=not np.isnan(adjusted_beta) and abs(adjusted_beta) > 1e-6,
+            is_consistent=is_consistent,
+            is_significant=is_sig,
             note=f"delta={delta_val}",
             details={
                 "beta_restricted": oster_res["beta_restricted"],
                 "beta_full": oster_res["beta_full"],
                 "r2_restricted": oster_res["r2_restricted"],
                 "r2_full": oster_res["r2_full"],
+                "oster_13": oster_13,
                 "delta_values": oster_res["delta_values"],
                 "interpretation": oster_res["interpretation"],
             },
@@ -1974,65 +2243,66 @@ class RobustnessRunner:
 
     # ── v2.2 (2026-07-13, PR-3.5): pseudo-event-day randomization ────
     def _test_pseudo_event_day(self, config: dict) -> RobustnessTest:
-        """Pseudo-event-day randomization test (MacKinlay 1997).
-
-        For each of ``n_simulations`` rounds, randomly permute the
-        event date for every firm (subject to the same
-        event-window geometry as the original) and recompute the
-        average CAR over the window.  Under H0 (no event effect),
-        the distribution of pseudo-event CARs should be centred on
-        zero, so the observed CAR should be in the tail.
-
-        Parameters
-        ----------
-        config : dict
-            ``n_simulations`` (default 1000) — number of permutations.
-            ``window`` (default (0, 0)) — (start, end) offsets
-            relative to the pseudo event date.
-        """
+        """Pseudo-event-day randomization test (MacKinlay 1997)."""
         n_simulations = int(config.get("n_simulations", 1000))
         window = tuple(config.get("window", (0, 0)))
         if len(window) != 2:
             window = (0, 0)
 
-        observed_car = float(self.df[self.y_var].mean()) if self.y_var in self.df.columns else 0.0
+        y_all = pd.to_numeric(self.df[self.y_var], errors="coerce").dropna().to_numpy(dtype=float) if self.y_var in self.df.columns else np.zeros(1)
+        if len(y_all) == 0:
+            y_all = np.zeros(1)
+
+        event_mask = None
+        if self.treat_var in self.df.columns:
+            cand_mask = (self._build_did_series(self.df) > 0).to_numpy(dtype=bool)
+            if 0 < int(cand_mask.sum()) < len(self.df):
+                event_mask = cand_mask
+
+        if event_mask is not None:
+            y_clean = pd.to_numeric(self.df[self.y_var], errors="coerce").fillna(float(np.mean(y_all))).to_numpy(dtype=float)
+            observed_car = float(y_clean[event_mask].mean() - y_clean[~event_mask].mean())
+        else:
+            y_clean = y_all.copy()
+            observed_car = float(y_clean.mean())
+
         pseudo_cars = np.zeros(n_simulations, dtype=float)
         rng = np.random.default_rng(seed=20260713)
 
-        # If we don't have a date column, fall back to a "shuffle-y"
-        # placebo: randomly permute the y values within the panel.
-        if "date" not in self.df.columns and self.year_col not in self.df.columns:
-            y = self.df[self.y_var].to_numpy(dtype=float, copy=True)
-            for i in range(n_simulations):
-                rng.shuffle(y)
-                pseudo_cars[i] = float(y.mean())
-        else:
-            date_col = "date" if "date" in self.df.columns else self.year_col
+        date_col = (
+            "date"
+            if "date" in self.df.columns
+            else (self.time_var if self.time_var in self.df.columns else ("year" if "year" in self.df.columns else None))
+        )
+
+        if date_col is not None and self.df[date_col].nunique() >= 3 and event_mask is not None:
             unique_dates = np.sort(self.df[date_col].unique())
             n_dates = unique_dates.size
-            if n_dates < 3:
-                # Degenerate: fall back to y-shuffle.
-                y = self.df[self.y_var].to_numpy(dtype=float, copy=True)
-                for i in range(n_simulations):
-                    rng.shuffle(y)
-                    pseudo_cars[i] = float(y.mean())
-            else:
-                # Build a (date -> array of y) lookup once.
-                grouped = self.df.groupby(date_col)[self.y_var].apply(np.array).to_dict()
-                date_arrays = [grouped.get(d, np.array([])) for d in unique_dates]
-                for i in range(n_simulations):
-                    # For each date, shift its y values by a random offset
-                    # so the per-date composition is preserved (only the
-                    # cross-date alignment changes).
-                    shifted = [None] * n_dates
-                    perm = rng.permutation(n_dates)
-                    for src, dst in enumerate(perm):
-                        shifted[dst] = date_arrays[src]
-                    pseudo_cars[i] = float(np.concatenate(shifted).mean())
+            grouped = self.df.groupby(date_col)[self.y_var].apply(lambda s: pd.to_numeric(s, errors="coerce").dropna().to_numpy(dtype=float)).to_dict()
+            date_arrays = [grouped.get(d, np.array([], dtype=float)) for d in unique_dates]
+            ev_dates_count = max(1, min(n_dates - 1, int(round(event_mask.mean() * n_dates))))
+            for i in range(n_simulations):
+                perm = rng.permutation(n_dates)
+                ev_arr = np.concatenate([date_arrays[idx] for idx in perm[:ev_dates_count]])
+                ct_arr = np.concatenate([date_arrays[idx] for idx in perm[ev_dates_count:]])
+                pseudo_cars[i] = float(ev_arr.mean() - ct_arr.mean()) if (ev_arr.size and ct_arr.size) else 0.0
+        elif event_mask is not None:
+            n_ev = int(event_mask.sum())
+            for i in range(n_simulations):
+                perm_idx = rng.permutation(len(y_clean))
+                pseudo_cars[i] = float(y_clean[perm_idx[:n_ev]].mean() - y_clean[perm_idx[n_ev:]].mean())
+        else:
+            # Sign-randomization under H0: E[CAR] = 0
+            for i in range(n_simulations):
+                signs = rng.choice((-1.0, 1.0), size=len(y_clean))
+                pseudo_cars[i] = float((y_clean * signs).mean())
 
         abs_obs = abs(observed_car)
-        p_two = float(np.mean(np.abs(pseudo_cars) >= abs_obs - 1e-12))
-        p_greater = float(np.mean(pseudo_cars >= observed_car - 1e-12))
+        p_two = float((1 + np.sum(np.abs(pseudo_cars) >= abs_obs - 1e-12)) / (n_simulations + 1))
+        p_greater = float((1 + np.sum(pseudo_cars >= observed_car - 1e-12)) / (n_simulations + 1))
+        percentile_95 = float(np.percentile(np.abs(pseudo_cars), 95))
+        base_coef = float(self.baseline_result.get("coef", 0.0) or 0.0)
+        is_consistent = bool(abs_obs > percentile_95) if abs(base_coef) > 1e-12 else bool(abs_obs <= percentile_95)
 
         return RobustnessTest(
             test_name=f"Pseudo-event-day (n={n_simulations})",
@@ -2040,7 +2310,7 @@ class RobustnessRunner:
             did_coef=float(observed_car),
             did_se=float(pseudo_cars.std(ddof=1)) if n_simulations > 1 else 0.0,
             did_pval=float(p_two),
-            is_consistent=(abs(observed_car) <= float(np.percentile(np.abs(pseudo_cars), 95))),
+            is_consistent=is_consistent,
             is_significant=bool(p_two < 0.05),
             note=f"simulations={n_simulations}, window={window}",
             details={
