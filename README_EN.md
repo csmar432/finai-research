@@ -208,7 +208,7 @@ All repository metrics are deterministically audited from disk by `python script
 | Econometric method modules | **63** | 61/63 modules unit-tested (96.83%); staggered DID, IV/2SLS, RDD, SDID, GMM, Causal Forest, DSL/PPI++ |
 | Journal templates | **30** | *AER*, *JF*, *JFE*, *RFS*, *JAE*, *JFQA*, *JPE*, *Econometrica*, 经济研究, 金融研究, 管理世界, 中国工业经济 |
 | 18 AI Skills (multi-IDE) | **18** | 5-way zero-drift sync across `knowledge/skills/`, `.cursor/skills/`, `.claude/skills/`, `.github/skills/`, `.agents/skills/` |
-| Automated test suite | **702 test files** | 13,097 test functions · 7 CI jobs · Ubuntu + macOS + Windows matrix + DGP numerical correctness tests |
+| Automated test suite | **704 test files** | 13,097 test functions · 7 CI jobs · Ubuntu + macOS + Windows matrix + DGP numerical correctness tests |
 | Coverage | **60%** | Aggregate CI gate (`fail-under=60`); critical governance paths >80% |
 | Deterministic audit guard | **26 checks** | `python scripts/audit_guard.py --offline` blocks stale metrics, broken badges & version drift |
 
@@ -242,7 +242,7 @@ If FinAI accelerates your empirical research, please star the repository and cit
   title   = {FinAI Research Workflow: An End-to-End Trustworthy AI Pipeline for Economic and Financial Research},
   author  = {csmar432},
   year    = {2026},
-  version = {0.6.2},
+  version = {0.6.3},
   doi     = {10.5281/zenodo.21262689},
   url     = {https://github.com/csmar432/finai-research}
 }

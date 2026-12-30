@@ -16,6 +16,33 @@ def run_cmd(cmd: list[str]) -> tuple[int, str, str]:
     except Exception as e:
         return -1, "", str(e)
 
+# Audited medium/low advisories that currently have NO upstream fix (fix_versions == [])
+# and whose affected submodule is verified unreachable in FinAI.
+# Fail-closed invariant: as soon as upstream ships a fix (fix_versions non-empty),
+# the exemption automatically expires and blocks CI until the lockfile is upgraded.
+AUDITED_UNFIXED_UNREACHABLE: dict[str, str] = {
+    "CVE-2026-137940": (
+        "Pillow <=13.0.0 PIL.ImageMath (medium, GHSA-rr9w-vmjp-9cg9): "
+        "0 PIL.ImageMath usages across repo; auto-expires when fix_versions is non-empty"
+    ),
+    "GHSA-rr9w-vmjp-9cg9": (
+        "Pillow <=13.0.0 PIL.ImageMath (medium, CVE-2026-137940): "
+        "0 PIL.ImageMath usages across repo; auto-expires when fix_versions is non-empty"
+    ),
+}
+
+
+def _is_audited_unfixed_unreachable(vuln: dict) -> str | None:
+    """Return audit note iff vuln has no upstream fix yet and is in AUDITED_UNFIXED_UNREACHABLE."""
+    if vuln.get("fix_versions"):
+        return None
+    candidates = [vuln.get("id", ""), *(vuln.get("aliases") or [])]
+    for cid in candidates:
+        if cid in AUDITED_UNFIXED_UNREACHABLE:
+            return AUDITED_UNFIXED_UNREACHABLE[cid]
+    return None
+
+
 def check_pip_audit() -> bool:
     """Return True when pip-audit finds a blocking issue or cannot be trusted."""
     print("=== pip-audit ===")
@@ -44,19 +71,27 @@ def check_pip_audit() -> bool:
             print("pip-audit: unexpected JSON schema — blocking")
             return True
         deps = data["dependencies"]
-        all_vulns = [v for d in deps for v in d.get("vulns", [])]
-        high_crit = [
-            v for v in all_vulns
-            if str(v.get("cvss_severity", "")).upper() in ("CRITICAL", "HIGH")
-            or (v.get("cvss_score") or 0) >= 7.0
-            or not v.get("cvss_severity") and v.get("cvss_score") is None
+        all_vulns: list[tuple[str, dict]] = [
+            (d.get("name", "?"), v) for d in deps for v in d.get("vulns", [])
         ]
+        high_crit: list[tuple[str, dict]] = []
+        for pkg_name, v in all_vulns:
+            note = _is_audited_unfixed_unreachable(v)
+            if note is not None:
+                print(f"  [AUDITED-UNFIXED] {pkg_name} {v.get('id', '?')}: {note}")
+                continue
+            if (
+                str(v.get("cvss_severity", "")).upper() in ("CRITICAL", "HIGH")
+                or (v.get("cvss_score") or 0) >= 7.0
+                or (not v.get("cvss_severity") and v.get("cvss_score") is None)
+            ):
+                high_crit.append((pkg_name, v))
         print(f"pip-audit: {len(all_vulns)} total vulns across {len(deps)} packages, "
               f"{len(high_crit)} CRITICAL/HIGH")
         if high_crit:
-            for v in high_crit[:10]:
+            for pkg_name, v in high_crit[:10]:
                 sev = v.get("cvss_severity") or f"score={v.get('cvss_score', '?')}"
-                print(f"  [{sev}] {v.get('name', '?')} {v.get('id', '?')}")
+                print(f"  [{sev}] {pkg_name} {v.get('id', '?')}")
             return True
         return rc not in (0, 1)
     except json.JSONDecodeError as e:

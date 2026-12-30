@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-30
+
+Security hardening (closing CWE-95 expression-evaluation escapes), econometric accuracy & inference fixes, HITL/CLI/Studio contract alignment, wheel packaging & Docker runtime fixes, and Chinese journal LaTeX template compliance.
+
+### Security
+- **AST-Only Expression Evaluators & Sandbox Isolation (`#290`, CWE-95)**:
+  - Replaced `eval()` in `mcp_servers/user_e2b_mcp/server.py` (`e2b_safe_eval`) with a bounded `ast.parse(..., mode="eval")` evaluator (rejecting attribute walking, subscripts, comprehensions, lambdas, and dunder identifiers, with PEP-508 package validation and shell quoting). Credit: Dilanka Kaushal Hewage (`r3vpwnx`).
+  - Replaced `DataFrame.eval()` in `mcp_servers/user_pandas_mcp/server.py` (`pd_filter`, `pd_transform`) with a pure AST Series evaluator (`_safe_df_eval`) and enforced `--data-dir` path-traversal containment.
+  - Added `-no-shell-escape` and dangerous TeX primitive blocking (`\write18`, `\input`, `\openin`, `\openout`) in `mcp_servers/user_latex_mcp/server.py`.
+  - Blocked dunder attribute traversal and unsafe reflection builtins in `scripts/core/sandbox.py`, restored global `matplotlib.pyplot.savefig` on exit, fixed macOS subprocess resource-limit handling, and hardened `sandbox_runner.py` and `sandbox_executor.py`.
+
+### Fixed
+- **Econometric & Causal Inference Accuracy** (`scripts/research_framework/`, `scripts/research_directions/`):
+  - Fixed `ModernDiDEngine._two_way_clustered_se` variance scaling (removed erroneous `/ n` factor, added CR1 DoF & PSD diagonal guard), populated 95% CIs across all 6 staggered DID estimators, fixed `_honest_did_simplified` breakdown logic, re-projected two-way FEs in wild cluster bootstrap draws, and upgraded cohort-level Goodman-Bacon decomposition & parallel-trends delegation.
+  - Fixed `RobustnessRunner` constant-offset treatment coefficient indexing, unit-level randomization in `_test_placebo`, non-degenerate `_test_oster_bounds`, and `MediationTest` cluster bootstrap resampling multiplicity.
+  - Separated executable `BaseResearchDirection` runners from `DirectionFactory` metadata entries and replaced legacy stub calls across domain modules.
+- **Core Pipeline, HITL, CLI, MCP Protocol & Studio Contracts** (`scripts/cli.py`, `scripts/agent_pipeline.py`, `scripts/core/`, `mcp_servers/`):
+  - Fixed `HITLGate` SQLite state reload, enforced `_run_writing_pre_gate` on `AgentPipeline.resume_pipeline()`, supported `finai studio <path>` and `finai review --draft`, preserved `LLMGateway.generate_batch` ordering and `:8000/health` runtime server, aligned `empirical_package.json` → `NumericLedger` / `AdversarialRefereeAgent` / Studio v2.5 contracts, added platform-native IDE config paths & Continue YAML list merging, and routed all 43 MCP startup diagnostics to `stderr` with fail-closed mock gating.
+- **Wheel Packaging, Docker, LaTeX Templates & Documentation** (`pyproject.toml`, `docker/`, `docker-compose.yml`, `templates/latex/`, `docs/`):
+  - Anchored root-only Hatchling wheel exclusions so `scripts/data/policy_registry/canonical_policies.json` ships in PyPI wheels; added Python 3.10 `tomli` dependency marker.
+  - Fixed `Dockerfile.{dashboard,gateway,sse}` & `.devcontainer/Dockerfile`, disabled opt-in legal-risk scrapers (`mcp_cnki`, `mcp_wanfang`) by default in `docker-compose.yml`, and wired MCP container healthchecks.
+  - Fixed compilation and Convention-#5 two-step $T \to M$ mechanism compliance across `ctex_article.tex`, `guanli_shijie.tex`, and `jinrong_yanjiu.tex`; resolved post-`v0.6.2` path & MkDocs asset references.
+
+
 ## [0.6.2] - 2026-12-01
 
 Visual identity, README rendering, and repository-root declutter release. No changes to the econometric engine or public Python APIs.
